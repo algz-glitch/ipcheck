@@ -82,7 +82,7 @@ test('边缘定位、内容地区、注册市场和套餐市场分开标注，Ge
   });
   assert.match(entries[0].detail, /未验证回复/);
   assert.match(entries[3].detail, /未验证正片/);
-  assert.match(entries[4].detail, /待核验/);
+  assert.match(entries[4].detail, /未验证会员权益/);
 });
 
 test('匿名证据不能单独标为解锁，限流、失败、拒绝和人机验证也不等于地区被封', () => {

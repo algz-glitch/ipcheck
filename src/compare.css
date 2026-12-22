@@ -4,85 +4,22 @@
   font-variant-numeric:tabular-nums;line-height:1.6
 }
 #homeCompare:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
-#homeCompare :is(h2,h3),#scoreTitle{margin:0;color:var(--text);font-weight:650;letter-spacing:-.01em}
-#homeCompare h2,#scoreTitle{font-size:18px}
-#homeCompare h3{font-size:15px}
+#homeCompare h2{margin:0;color:var(--text);font-size:18px;font-weight:650;letter-spacing:-.01em}
 #homeCompare a{font-size:13px;color:var(--blue);text-underline-offset:3px;text-decoration:none}
 #homeCompare a:hover,#dashboard #homeCompare button:hover{text-decoration:underline;text-underline-offset:4px}
 #dashboard #homeCompare button{width:auto;min-height:30px;color:var(--blue);font-size:13px;font-weight:550}
-#homeCompare :is(.fc-heading,.fc-top,.fc-bottom),.fc-footer{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap}
-#homeCompare .fc-heading{justify-content:flex-start}
+#homeCompare .fc-heading{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}
 #homeCompare .fc-heading button{margin-left:auto}
 #homeCompare .fc-ip{background:var(--tint);color:var(--blue);font-weight:600;border-radius:5px;padding:2px 8px;font-size:13px;overflow-wrap:anywhere}
-.fc-summary,.fc-note,.fc-kind,.fc-bottom span{color:var(--muted);font-size:13px;line-height:1.65}
-#homeCompare .fc-summary{margin:5px 0 17px}
-#homeCompare .fc-note{margin:10px 0 0}
-#scoreCards,#publicMatches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-#scoreCards{background:color-mix(in srgb,var(--surface) 52%,var(--tint));border-radius:14px;padding:19px 0}
-.fc-col{padding:0 21px;min-width:0;display:flex;flex-direction:column;--bar:var(--blue)}
-.fc-col.high{--bar:var(--warn)}
-.fc-col+.fc-col{border-inline-start:1px solid var(--line)}
-.fc-top{min-height:26px}
-.fc-kind{margin:2px 0 auto}
-.fc-score{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;min-height:39px;color:var(--muted);font-size:13px;margin:11px 0 6px}
-.fc-score strong{color:var(--text);font-size:31px;font-weight:650;line-height:1.2}
-.fc-score .fc-grade{font-size:12px;margin-left:auto;align-self:center}
-.fc-empty{font-size:18px;align-self:center;font-weight:550}
-.fc-meter{background:var(--line);height:5px;border-radius:4px;overflow:hidden}
-.fc-meter i{display:block;height:100%;background:var(--bar);border-radius:inherit}
-.fc-bottom{margin-top:12px;min-height:32px}
-#dashboard #homeCompare [data-import]{background:var(--surface);border-radius:7px;padding:4px 12px;box-shadow:0 0 0 1px var(--line)}
-#dashboard #homeCompare [data-remove]{color:var(--muted)}
-#scoreFlags{margin:18px 0 0}
-#scoreFlags table{border-spacing:0;width:100%;table-layout:fixed;font-size:13px}
-#scoreFlags :is(td,th){padding:9px 8px;text-align:center;overflow-wrap:anywhere;vertical-align:middle;border-bottom:1px solid var(--line)}
-#scoreFlags th:first-child{text-align:left;width:32%}
-#scoreFlags th{font-weight:550}
-#scoreFlags thead th{color:var(--muted)}
-#scoreFlags small{display:inline-block;margin-inline-start:7px;font-size:12px;color:var(--warn)}
-#scoreFlags td[data-mark=hit],#publicMatches [data-match=hit]{color:var(--warn);font-weight:600}
-#scoreFlags td[data-mark=na],#publicMatches :is([data-match=na],[data-match=error],[data-match=pending]){color:var(--muted)}
-.fc-lists{border-top:1px solid var(--line);margin-top:18px;padding-top:14px}
-#publicMatches{gap:8px 24px;margin-top:8px}
+#homeCompare .fc-note{margin:10px 0 0;color:var(--muted);font-size:13px;line-height:1.65}
+#publicMatches [data-match=hit]{color:var(--warn);font-weight:600}
+#publicMatches :is([data-match=na],[data-match=error],[data-match=pending]){color:var(--muted)}
+#publicMatches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 24px;margin-top:8px}
 #publicMatches>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
 #publicMatches b{font-size:13px;white-space:nowrap;font-weight:550}
-#scoreModal{width:min(530px,94%);overflow-wrap:anywhere}
-#scoreModal .modal-head{display:flex;justify-content:space-between;align-items:center;gap:8px;z-index:1}
-.fc-entry{padding:14px 23px 23px;font-size:14px;line-height:1.55}
-.fc-entry>p:first-child{margin:0 0 16px;color:var(--sub)}
-#scoreTarget{color:var(--text)}
-#scoreInput{display:block;margin:7px 0 13px;resize:vertical;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:12px;font-size:14px;line-height:1.55}
-#scoreFile{display:block;margin-top:7px;font-size:13px;padding:0}
-#scoreFile::file-selector-button{border:1px solid var(--line);border-radius:7px;padding:7px 11px;background:var(--soft);color:var(--blue);margin-right:10px;cursor:pointer}
-#scoreModal :is(textarea,input):focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-#scoreError{color:var(--warn);font-weight:550}
-#scoreConsent{display:flex;gap:7px;align-items:center;padding:8px 1px}
-#scoreConfirm{width:18px;height:18px;accent-color:var(--blue)}
-.fc-footer{margin-top:16px;justify-content:flex-end}
-#applyScore{background:var(--blue);color:var(--surface);font-weight:600;border-radius:10px;min-height:40px;padding:0 21px}
 @container overview (max-width:840px){
-  .fc-col{padding-inline:15px}
-  #scoreCards .fc-top{display:grid;gap:0}
   #publicMatches{grid-template-columns:1fr;gap:10px}
 }
 @container overview (max-width:660px){
   #homeCompare{padding:18px 16px}
-  #scoreCards{display:block;padding:0 15px}
-  #scoreCards .fc-top{display:flex}
-  .fc-col{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;align-items:center;padding:14px 0}
-  .fc-col+.fc-col{border-left:none;border-top:1px solid var(--line)}
-  .fc-col :is(.fc-top,.fc-meter,.fc-bottom){grid-column:1/-1}
-  .fc-score{margin:0;min-height:35px;align-items:center;gap:4px;font-size:12px;justify-content:flex-end}
-  .fc-score strong{font-size:23px}
-  .fc-kind{margin:auto 0}
-  .fc-score .fc-grade{margin-left:3px}
-  .fc-empty{font-size:15px}
-  .fc-meter{margin-top:5px}
-  .fc-bottom{margin:8px 0 0;min-height:22px}
-  #scoreFlags table{font-size:12px}
-  #scoreFlags :is(td,th){padding:8px 2px}
-  #scoreFlags th:first-child{width:28%}
-  #scoreFlags th:last-child{width:29%}
-  #scoreFlags small{display:block;margin:0}
 }
-@media(max-width:520px){#scoreInput{font-size:16px}.fc-entry{padding:14px 16px 17px}}

@@ -772,109 +772,42 @@ header{background:none;border:0}
 .home-info .hero-tags{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .home-info .hero-tags .pr-good::before{background:none;border-radius:0;margin:0}
 .score-main .pr-good{vertical-align:middle}
-#homeTraffic{scroll-margin-top:16px;margin-top:22px;padding:22px 26px;border-radius:20px;background:var(--surface);box-shadow:0 0 0 1px var(--line)}
-#homeTraffic:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
-#homeTraffic h2{font-size:18px;margin:0}
-#homeTraffic :is(.pr-traffic-head,.pr-credit){display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
-#homeTraffic p,#homeTraffic .pr-credit{font-size:13px;color:var(--muted);line-height:1.65}
-#homeTraffic p{margin:10px 0 14px}
-#homeTraffic a{font-size:13px;color:var(--blue);text-underline-offset:3px}
-#homeTraffic .pr-traffic-head a{margin-left:auto}
-#homeTraffic .pr-credit{justify-content:space-between;margin-top:12px}
-#homeTraffic iframe{display:block;border:0;border-radius:12px;width:100%;max-width:100%;height:484px;background:var(--tint)}
-@container overview (max-width:640px){
-  #homeTraffic{padding:18px 14px}
-  #homeTraffic .pr-traffic-head a{margin-left:0}
-  #homeTraffic iframe{height:660px}
-}
+#dashboard .ov-facts dd[data-tone="low"],.pr-fraud.low{color:var(--green)}
+#dashboard .ov-facts dd[data-tone="high"],.pr-fraud.high{color:var(--red)}
+#dashboard .ov-facts dd[data-tone="muted"],.pr-fraud.muted{color:var(--muted)}
+.pr-fraud.alert{color:var(--warn)}
+#dashboard .ov-facts dd[data-tone="partial"],.pr-fraud.partial{color:var(--blue)}
+.pr-fraud{display:inline-flex;align-items:baseline;gap:9px;flex-wrap:wrap}
+.pr-fraud b{font-size:18px;font-weight:650}
+.pr-fraud span{font-weight:600;font-size:13px;padding:3px 8px;border-radius:6px;background:color-mix(in srgb,currentColor 8%,transparent)}
+.pr-fraud-meter{width:100px;height:5px;align-self:center;overflow:hidden;border-radius:5px;background:var(--line)}
+.pr-fraud-meter i{display:block;height:100%;border-radius:5px;background:currentColor}
+@container overview (max-width:535px){.pr-fraud-meter{display:none}}
 #homeCompare{
   margin-top:22px;padding:25px 28px 22px;border-radius:20px;scroll-margin-top:16px;
   background:var(--surface);box-shadow:0 0 0 1px var(--line);font-size:14px;
   font-variant-numeric:tabular-nums;line-height:1.6
 }
 #homeCompare:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
-#homeCompare :is(h2,h3),#scoreTitle{margin:0;color:var(--text);font-weight:650;letter-spacing:-.01em}
-#homeCompare h2,#scoreTitle{font-size:18px}
-#homeCompare h3{font-size:15px}
+#homeCompare h2{margin:0;color:var(--text);font-size:18px;font-weight:650;letter-spacing:-.01em}
 #homeCompare a{font-size:13px;color:var(--blue);text-underline-offset:3px;text-decoration:none}
 #homeCompare a:hover,#dashboard #homeCompare button:hover{text-decoration:underline;text-underline-offset:4px}
 #dashboard #homeCompare button{width:auto;min-height:30px;color:var(--blue);font-size:13px;font-weight:550}
-#homeCompare :is(.fc-heading,.fc-top,.fc-bottom),.fc-footer{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap}
-#homeCompare .fc-heading{justify-content:flex-start}
+#homeCompare .fc-heading{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}
 #homeCompare .fc-heading button{margin-left:auto}
 #homeCompare .fc-ip{background:var(--tint);color:var(--blue);font-weight:600;border-radius:5px;padding:2px 8px;font-size:13px;overflow-wrap:anywhere}
-.fc-summary,.fc-note,.fc-kind,.fc-bottom span{color:var(--muted);font-size:13px;line-height:1.65}
-#homeCompare .fc-summary{margin:5px 0 17px}
-#homeCompare .fc-note{margin:10px 0 0}
-#scoreCards,#publicMatches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-#scoreCards{background:color-mix(in srgb,var(--surface) 52%,var(--tint));border-radius:14px;padding:19px 0}
-.fc-col{padding:0 21px;min-width:0;display:flex;flex-direction:column;--bar:var(--blue)}
-.fc-col.high{--bar:var(--warn)}
-.fc-col+.fc-col{border-inline-start:1px solid var(--line)}
-.fc-top{min-height:26px}
-.fc-kind{margin:2px 0 auto}
-.fc-score{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;min-height:39px;color:var(--muted);font-size:13px;margin:11px 0 6px}
-.fc-score strong{color:var(--text);font-size:31px;font-weight:650;line-height:1.2}
-.fc-score .fc-grade{font-size:12px;margin-left:auto;align-self:center}
-.fc-empty{font-size:18px;align-self:center;font-weight:550}
-.fc-meter{background:var(--line);height:5px;border-radius:4px;overflow:hidden}
-.fc-meter i{display:block;height:100%;background:var(--bar);border-radius:inherit}
-.fc-bottom{margin-top:12px;min-height:32px}
-#dashboard #homeCompare [data-import]{background:var(--surface);border-radius:7px;padding:4px 12px;box-shadow:0 0 0 1px var(--line)}
-#dashboard #homeCompare [data-remove]{color:var(--muted)}
-#scoreFlags{margin:18px 0 0}
-#scoreFlags table{border-spacing:0;width:100%;table-layout:fixed;font-size:13px}
-#scoreFlags :is(td,th){padding:9px 8px;text-align:center;overflow-wrap:anywhere;vertical-align:middle;border-bottom:1px solid var(--line)}
-#scoreFlags th:first-child{text-align:left;width:32%}
-#scoreFlags th{font-weight:550}
-#scoreFlags thead th{color:var(--muted)}
-#scoreFlags small{display:inline-block;margin-inline-start:7px;font-size:12px;color:var(--warn)}
-#scoreFlags td[data-mark=hit],#publicMatches [data-match=hit]{color:var(--warn);font-weight:600}
-#scoreFlags td[data-mark=na],#publicMatches :is([data-match=na],[data-match=error],[data-match=pending]){color:var(--muted)}
-.fc-lists{border-top:1px solid var(--line);margin-top:18px;padding-top:14px}
-#publicMatches{gap:8px 24px;margin-top:8px}
+#homeCompare .fc-note{margin:10px 0 0;color:var(--muted);font-size:13px;line-height:1.65}
+#publicMatches [data-match=hit]{color:var(--warn);font-weight:600}
+#publicMatches :is([data-match=na],[data-match=error],[data-match=pending]){color:var(--muted)}
+#publicMatches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 24px;margin-top:8px}
 #publicMatches>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
 #publicMatches b{font-size:13px;white-space:nowrap;font-weight:550}
-#scoreModal{width:min(530px,94%);overflow-wrap:anywhere}
-#scoreModal .modal-head{display:flex;justify-content:space-between;align-items:center;gap:8px;z-index:1}
-.fc-entry{padding:14px 23px 23px;font-size:14px;line-height:1.55}
-.fc-entry>p:first-child{margin:0 0 16px;color:var(--sub)}
-#scoreTarget{color:var(--text)}
-#scoreInput{display:block;margin:7px 0 13px;resize:vertical;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:12px;font-size:14px;line-height:1.55}
-#scoreFile{display:block;margin-top:7px;font-size:13px;padding:0}
-#scoreFile::file-selector-button{border:1px solid var(--line);border-radius:7px;padding:7px 11px;background:var(--soft);color:var(--blue);margin-right:10px;cursor:pointer}
-#scoreModal :is(textarea,input):focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-#scoreError{color:var(--warn);font-weight:550}
-#scoreConsent{display:flex;gap:7px;align-items:center;padding:8px 1px}
-#scoreConfirm{width:18px;height:18px;accent-color:var(--blue)}
-.fc-footer{margin-top:16px;justify-content:flex-end}
-#applyScore{background:var(--blue);color:var(--surface);font-weight:600;border-radius:10px;min-height:40px;padding:0 21px}
 @container overview (max-width:840px){
-  .fc-col{padding-inline:15px}
-  #scoreCards .fc-top{display:grid;gap:0}
   #publicMatches{grid-template-columns:1fr;gap:10px}
 }
 @container overview (max-width:660px){
   #homeCompare{padding:18px 16px}
-  #scoreCards{display:block;padding:0 15px}
-  #scoreCards .fc-top{display:flex}
-  .fc-col{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;align-items:center;padding:14px 0}
-  .fc-col+.fc-col{border-left:none;border-top:1px solid var(--line)}
-  .fc-col :is(.fc-top,.fc-meter,.fc-bottom){grid-column:1/-1}
-  .fc-score{margin:0;min-height:35px;align-items:center;gap:4px;font-size:12px;justify-content:flex-end}
-  .fc-score strong{font-size:23px}
-  .fc-kind{margin:auto 0}
-  .fc-score .fc-grade{margin-left:3px}
-  .fc-empty{font-size:15px}
-  .fc-meter{margin-top:5px}
-  .fc-bottom{margin:8px 0 0;min-height:22px}
-  #scoreFlags table{font-size:12px}
-  #scoreFlags :is(td,th){padding:8px 2px}
-  #scoreFlags th:first-child{width:28%}
-  #scoreFlags th:last-child{width:29%}
-  #scoreFlags small{display:block;margin:0}
 }
-@media(max-width:520px){#scoreInput{font-size:16px}.fc-entry{padding:14px 16px 17px}}
 .bar .pages{margin-left:clamp(21px,3.7vw,62px);gap:clamp(17px,2vw,35px);margin-right:clamp(18px,2vw,35px)}
 .bar{white-space:nowrap}#matrixSpace{max-width:1120px;margin:0 auto 35px}
 .env-total,.identity .route-head,.criteria,.observation,.identity summary{display:flex;align-items:center;gap:15px;justify-content:space-between}
@@ -1305,23 +1238,7 @@ header{background:none;border:0}
 <p>检测工具使用系统网络，浏览器代理可能采用其他线路。macOS 或 Linux 可在解压目录运行 <code>node --use-system-ca verify.cjs</code> 后导入结果码。<a href="https://github.com/algz-glitch/ipcheck/tree/main/local" target="_blank" rel="noopener noreferrer">查看源码 ↗</a></p>
 </details></article></section>
 </main>
-<footer class="wrap"><span>IPCheck <span class="ver">v5.7</span></span><button id="privacy">数据来源与隐私<svg class="ico"><use href="#i-info"/></svg></button></footer>
-<dialog id="scoreModal" aria-labelledby="scoreTitle">
-<form id="scoreForm" autocomplete="off">
-<div class="modal-head"><h2 id="scoreTitle">导入 <span id="scoreProvider"></span> 结果</h2>
-<button class="icon" type="button" id="dismissScore" aria-label="关闭导入"><svg class="ico"><use href="#i-x"/></svg></button></div>
-<div class="fc-entry">
-<p>查询目标　<strong id="scoreTarget"></strong></p>
-<label for="scoreInput">粘贴一份查询结果</label>
-<textarea id="scoreInput" rows="6" autocapitalize="off" spellcheck="false" autocomplete="off" autocorrect="off" required></textarea>
-<label class="fc-file" for="scoreFile">或选择 JSON / TXT 文件（最多 64 KB）</label>
-<input type="file" id="scoreFile" accept="application/json,text/plain,.txt,.json">
-<p class="fc-note">仅在浏览器中解析，换 IP 或刷新即清除。请勿粘贴密钥、登录信息或带凭据的网址。</p>
-<div id="scoreError" role="alert"></div>
-<label id="scoreConsent" hidden><input id="scoreConfirm" type="checkbox">我确认这条结果属于上方 IP</label>
-<div class="fc-footer"><button class="minor" id="cancelScore" type="button">取消</button>
-<button id="applyScore" type="submit">导入对比</button></div>
-</div></form></dialog>
+<footer class="wrap"><span>IPCheck <span class="ver">v5.8</span></span><button id="privacy">数据来源与隐私<svg class="ico"><use href="#i-info"/></svg></button></footer>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="modal-head"><h2 id="modalTitle"></h2><button class="icon" id="close" aria-label="关闭"><svg class="ico"><use href="#i-x"/></svg></button></div><div id="body"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <noscript>请允许 JavaScript 运行以使用检测功能。</noscript>
@@ -1895,21 +1812,36 @@ header{background:none;border:0}
     if(sample?.status==='ok'&&sample.total>=4&&sample.completed===sample.total&&sample.resi===0)
       cut(10,'同 /24 网段的完整抽样中未见住宅宽带反解','邻居采样');
     else if(sample&&!['ok','na'].includes(sample.status))missing.push('完整邻居采样');
-    const usable=rows.filter(r=>r.status==='ok').length>=2 && !!asn
-      && (geo.n>0 || !!reg.org) && (count>0 || !!reg.org || infrastructure);
+    const sources=rows.filter(r=>r.status==='ok').length;
+    const failure=!sources?'没有来源返回有效记录。':
+      sources<2?'只有一个有效来源，无法交叉核对。':
+      !asn?(networks.conflict?'来源报告的 ASN 冲突，无法确定路由归属。':'没有取得网络归属 ASN。'):
+      !geo.n&&!reg.org?'缺少定位和登记机构记录。':
+      !count&&!reg.org&&!infrastructure?'缺少代理类标记和登记机构记录。':'';
+    const usable=!failure;
     const total=deductions.reduce((s,d)=>s+d.points,0);
     const score=usable?Math.max(0,100-total):null;
-    const likely=usable&&isp&&!!reg.org&&residential&&count===4&&flags.mobile===false&&
-      !hits.length&&risk!=null&&risk<=25&&geo.n>=2&&networks.n>=2&&
-      !networks.conflict&&!geo.conflict&&!businessReg&&score>=75;
-    let verdict='待确认',reason='公开证据不足，无法确认是否为固定住宅接入。';
-    if(usable&&!networks.conflict&&(infrastructure||flags.hosting===true||flags.mobile===true)) {
+    // An unmet criterion describes this report, not a negative identification.
+    let verdict='未达住宅标准',reason;
+    if(!usable) {
+      verdict='检测失败';reason=failure;
+    } else if(!networks.conflict&&(infrastructure||flags.hosting===true||flags.mobile===true)) {
       verdict='否';reason=infrastructure?'路由归属云服务或公共基础设施。':flags.hosting?'来源标注为数据中心。':'来源标注为移动网络。';
-    } else if(likely) {
+    } else if(networks.conflict)reason='各来源报告的 ASN 不一致。';
+    else if(geo.conflict)reason='各来源报告的国家或地区不一致。';
+    else if(hits.length)reason='检出'+hits.join('、')+'标记，无法由出口推断底层接入类型。';
+    else if(!isp)reason='网络归属未匹配已收录的接入运营商。';
+    else if(!reg.org)reason='缺少登记机构名称。';
+    else if(businessReg)reason='登记机构名称含托管、机构或租赁特征。';
+    else if(!residential)reason=ptr?.status==='empty'?'反向 DNS 没有该地址的记录。':
+      ptr?.status==='ok'&&ptr?.data?.ptr?'反向域名未匹配住宅宽带特征。':'没有取得可核对的反向域名。';
+    else if(count!==4||flags.mobile!==false||!Number.isFinite(risk))reason='IPQuery 风险分或网络标记不完整。';
+    else if(risk>25)reason='IPQuery 风险分超过住宅判定上限 25 分。';
+    else if(geo.n<2||networks.n<2)reason='定位和 ASN 各需至少两个来源交叉核对。';
+    else if(score<75)reason='纯度分低于住宅判定所需的 75 分。';
+    else {
       verdict='是';reason='运营商、宽带反解和多源记录相互印证，较符合固定住宅宽带特征。';
-    } else if(usable&&hits.length)reason='有代理相关标记，无法仅凭出口确认底层线路。';
-    else if(usable&&isp&&!residential)reason='可识别运营商，尚无法区分家庭和商业宽带。';
-    else if(usable&&(networks.conflict||geo.conflict)) reason='数据来源存在分歧，暂不判定。';
+    }
     return {score,total,deductions,missing,partial:usable&&missing.length>0,verdict,reason};
   }
   const supplemental={neighbors:'邻居采样',shodan:'端口暴露',dnsbl:'邮件黑名单'};
@@ -1953,11 +1885,13 @@ header{background:none;border:0}
       {label:'宽带域名特征',match:get('dns').ptr?residential:null}
     ].map(s=>({...s,text:s.match===null?'资料不足':s.match?'匹配':'未匹配'}));
     const errors=rows.filter(r=>!['ok','empty'].includes(r.status)).length;
-    let network='待确认',explain='现有资料无法区分家庭宽带、商业接入或托管网络。';
-    if (good.length<2) {
-      explain='有效来源不足，暂不判断网络类型。请稍后重试。';
+    let network,explain;
+    if (!good.length) {
+      network='检测失败'; explain='没有来源返回有效记录。请核对网络连接或稍后重试。';
+    } else if (good.length===1) {
+      network='仅单一来源'; explain='只有一个有效来源，无法交叉核对网络类型。';
     } else if (networks.conflict) {
-      explain='各来源返回的 ASN 不一致。上方优先展示 RIPEstat 的路由公告，请对照下方明细。';
+      network='ASN 冲突'; explain='各来源返回的 ASN 不一致。'+(get('ripe').asn?'上方展示 RIPEstat 的路由公告。':'请对照下方各来源明细。');
     } else if (backbone.has(asn)) {
       network='公共基础设施'; explain='路由归属公共网络服务商，常见于 DNS、CDN 等基础设施。';
     } else if (f.hosting===true||cloud.has(asn)) {
@@ -1968,6 +1902,10 @@ header{background:none;border:0}
       network='住宅宽带特征'; explain='运营商信息和反向域名均带有宽带接入特征，仍无法确认实际用户身份或线路独享性。';
     } else if (isp) {
       network='运营商网络'; explain='运营商归属可辨认，仅凭这项资料无法区分家庭与商业宽带。';
+    } else if (asn) {
+      network='已识别 ASN'; explain='已取得 '+as(asn)+'，现有记录未匹配已收录的网络类型。';
+    } else {
+      network='缺少 ASN'; explain='来源未提供 ASN，无法核对网络归属。';
     }
     const notices=[];
     if (places.conflict) notices.push('定位库对国家或地区的记录有分歧，可能与数据更新或分布式服务有关。');
@@ -1985,7 +1923,7 @@ header{background:none;border:0}
       network='运营商网络';explain=rating.reason;
     }
     return {place,area,signals,rating,asn:as(asn)||'暂无 ASN',org,network,flags,flagLabel,risk,count,hits,conflict,
-      summary:good.length?explain+notices.join(''):'没有取得有效数据，请核对网络连接或稍后重试。本次不作判断。',
+      summary:explain+notices.join(''),
       tone,received:good.length,errors,geo:places,asCompare:networks};
   }
   function plain(report) {
@@ -2101,30 +2039,57 @@ header{background:none;border:0}
     const countries = unique(geo.map(r => country(r.data.country)));
     const voters = new Set(geo.filter(r => country(r.data.country)).map(r => r.id));
     const cc = country(reg.country);
-    const conflict = countries.length > 1 || analysis.geo.conflict;
-    const location = !conflict && voters.size >= 2 ? countries[0] : '';
-    const native = { value: '待确认', detail: '需至少两个独立定位来源一致，并取得 RDAP 登记地区。' };
-    if (!target || mismatch) native.detail = '无法核实登记网段与该地址的对应关系。';
-    else if (conflict) native.detail = '定位来源存在分歧，无法判断登记地和使用地是否一致。';
-    else if (location && cc) {
-      native.value = location === cc ? '原生特征' : '跨区广播特征';
-      native.detail = '登记地 ' + cc + '，' + voters.size + ' 个定位来源指向 ' + location + '。仅为地区比对推断，不能确定实际广播位置。';
+    const conflict = countries.length > 1;
+    const invalid = !target ? { value: '地址无效', detail: '报告缺少有效的 IPv4 或 IPv6 地址。' } :
+      mismatch ? { value: '登记网段不匹配', detail: 'RDAP 返回的网段无效或不包含该 IP，已排除这份登记资料。' } : null;
+    let native = invalid;
+    if (!invalid) {
+      const location = countries[0];
+      const registrationInfo = cc ? 'RDAP 登记地为 ' + cc + '。' : '未取得有效的 RDAP 登记地区。';
+      if (conflict) {
+        native = { value: '定位来源有分歧', detail: '定位结果分别指向 ' + countries.join('、') + '。' + registrationInfo };
+      } else if (voters.size < 2) {
+        native = { value: voters.size ? '仅一个定位来源' : '缺少定位记录',
+          detail: (voters.size ? '仅一个来源指向 ' + location + '。' : '未取得有效的定位地区。') +
+            registrationInfo + '比对需要至少两个独立定位来源一致。' };
+      } else {
+        const observed = voters.size + ' 个定位来源指向 ' + location + '。';
+        native = cc ? { value: location === cc ? '原生特征' : '跨区广播特征',
+          detail: registrationInfo + observed + '仅为地区比对推断，不能确定实际广播位置。' } :
+          { value: '缺少登记地区', detail: observed + registrationInfo };
+      }
     }
 
     const asn = analysis.asCompare.conflict ? '' : analysis.asCompare.best;
     const related = geo.filter(r => asn && r.data.asn === asn);
     const orgs = unique(related.map(r => clean(r.data.org)));
     const carriers = unique(related.map(r => clean(r.data.isp)));
-    const isp = { value: '待确认', detail: '接入运营商和登记名称需分别匹配运营商特征。' };
-    const hosting = /托管网络|公共基础设施/.test(analysis.network) ||
+    const hosting = /托管网络/.test(analysis.network) ||
       /\b(?:hosting|data ?cent(?:er|re)|vps|cloud|ipxo|ip lease)\b/i.test([reg.org, ...orgs, ...carriers].join(' '));
-    if (!target || mismatch || badRoute || analysis.asCompare.conflict) {
-      isp.detail = '地址段或 ASN 归属未能一致核实。';
-    } else if (hosting) {
-      isp.detail = '存在托管或公共网络特征，暂不判定为双 ISP。';
-    } else if (asn && analysis.signals[0]?.match === true && analysis.signals[1]?.match === true) {
-      isp.value = '双 ISP 特征';
-      isp.detail = '接入网络和 RDAP 登记名称均匹配常见运营商，仅凭此项不能确定住宅属性。';
+    const accessMatch = analysis.signals[0]?.match === true;
+    const registryMatch = analysis.signals[1]?.match === true;
+    let isp = invalid;
+    if (!invalid) {
+      if (badRoute) {
+        isp = { value: '公告网段不匹配', detail: 'RIPEstat 返回的公告网段无效或不包含该 IP。' };
+      } else if (analysis.asCompare.conflict) {
+        isp = { value: 'ASN 来源有分歧', detail: '不同来源报告了不同的 ASN，无法确认接入网络归属。' };
+      } else if (analysis.network === '公共基础设施') {
+        isp = { value: '公共基础设施', detail: '该 ASN 用于公共网络服务，不能据此认定双 ISP。' };
+      } else if (hosting) {
+        isp = { value: '托管网络特征', detail: '网络归属或登记名称带有托管特征，不满足双 ISP 判断条件。' };
+      } else if (!asn) {
+        isp = { value: '缺少 ASN', detail: '未取得接入网络的 ASN。' + (clean(reg.org) ? '' : '也未取得 RDAP 登记名称。') };
+      } else if (!clean(reg.org)) {
+        isp = { value: '缺少登记名称', detail: '已取得 AS' + asn + '，但缺少可比对的 RDAP 登记名称。' };
+      } else if (!accessMatch && !orgs.length && !carriers.length) {
+        isp = { value: '缺少接入信息', detail: '仅凭 AS' + asn + ' 无法识别接入运营商，来源未提供该网络的运营商或组织名称。' };
+      } else if (accessMatch && registryMatch) {
+        isp = { value: '双 ISP 特征', detail: '接入网络和 RDAP 登记名称均匹配常见运营商，仅凭此项不能确定住宅属性。' };
+      } else {
+        const unmatched = accessMatch ? 'RDAP 登记名称' : registryMatch ? '接入网络' : '接入网络和 RDAP 登记名称均';
+        isp = { value: '未匹配双 ISP', detail: unmatched + '未匹配常见运营商特征。比对范围仅限已收录的运营商。' };
+      }
     }
 
     const facts = [];
@@ -2152,6 +2117,69 @@ header{background:none;border:0}
   globalThis.IPIdentity = Object.freeze({ describe });
 })();
 ;
+// A local evidence index. No third-party score or device data enters this model.
+(() => {
+  'use strict';
+  const indicators=[['tor','Tor',20],['proxy','代理',12],['vpn','VPN',6]];
+  const lists=['Spamhaus ZEN','Barracuda','SpamCop'];
+  function network(rows) {
+    const sources=rows.filter(r=>r.status==='ok'&&r.kind==='geo');
+    const hits=[],missing=[];
+    let points=0;
+    for (const [key,name,weight] of indicators) {
+      const values=new Set(sources.flatMap(({data})=>[data?.flags?.[key],data?.privacy?.[key]])
+        .filter(value=>typeof value==='boolean'));
+      if(values.size!==1)missing.push(name+(values.size?'有分歧':'未知'));
+      else if(values.has(true)){
+        points=Math.max(weight,points);
+        hits.push(name);
+      }
+    }
+    return {label:'代理特征',points,checked:indicators.length-missing.length,
+      text:[hits.join('、'),...missing].filter(Boolean).join('，')||'未见标记'};
+  }
+  function mail(row) {
+    const items=['ok','partial'].includes(row?.status)&&Array.isArray(row.items)?row.items:[];
+    const hits=[],policies=[],unavailable=[];
+    let verified=0;
+    for(const name of lists){
+      const item=items.find(i=>i.name===name);
+      if(item?.status==='listed'&&item.reason==='已列入')hits.push(name);
+      else if(item?.status==='listed'&&item.reason==='策略名单')policies.push(name);
+      else if(item?.status!=='clear'){unavailable.push(name);continue}
+      verified++;
+    }
+    const text=[hits.join('、'),policies.length?'策略名单不计分':'',
+      verified<3?unavailable.join('、')+' 未核实':''].filter(Boolean).join('，');
+    return {label:'邮件信誉',points:hits.length>=2?25:hits.length?12:0,
+      checked:verified,
+      text:row?.status==='pending'?'检测中':!verified?'查询失败':text||'未见列入'};
+  }
+  function evaluate(report) {
+    const v4=report.version===4;
+    const state=v4?report.ipsum:'na';
+    const pending=v4&&(state==='pending'||report.extra?.dnsbl?.status==='pending');
+    const abuse={label:'IPsum',checked:Number(state==='hit'||state==='clear'),points:state==='hit'?55:0,
+      text:state==='hit'?'命中至少 3 份名单':state==='clear'?'未命中':state==='pending'?'比对中':'查询失败'};
+    const factors=v4?[abuse,mail(report.extra?.dnsbl),network(report.rows)]:[network(report.rows)];
+    const checked=factors.reduce((n,f)=>n+f.checked,0);
+    const total=v4?7:3;
+    const complete=v4&&checked===total;
+    const score=report.demo||pending||!checked?null:factors.reduce((n,f)=>n+f.points,0);
+    const level=report.demo?'示例不评分':pending?'检测中':score===null?'检测失败':
+      score>=55?'高风险':score>=30?'中风险':score>=10?'需留意':
+      complete?'低风险':score?'命中 VPN':'未见命中';
+    const tone=score===null?'muted':score>=55?'high':score>=10?'alert':complete?'low':'partial';
+    const value=score===null?'':score+' / 100';
+    const detail=report.demo?'示例地址不参与名单比对。':
+      (v4?'':'IPv6 仅核对代理特征。')+'已核实 '+checked+'/'+total+' 项。'+
+      factors.map(f=>f.label+' '+f.text+(f.points?' +'+f.points:'')).join(' · ')+
+      (pending||complete?'。':!checked?'。未取得可用结果。':'。仅按已核实项计分，缺失项不能排除风险。');
+    return {score,level,value,tone,detail,factors,checked,total,complete,summary:[value,level].filter(Boolean).join(' · ')};
+  }
+  globalThis.IPFraud=Object.freeze({evaluate});
+})();
+;
 (() => {
   'use strict';
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2173,30 +2201,7 @@ header{background:none;border:0}
       '<path stroke="#bc233d" d="M0 .5h29M0 2.5h29M0 4.5h29M0 6.5h29M0 8.5h29M0 10.5h29M0 12.5h29"/>'+
       '<rect width="12" height="7" fill="#273872"/><g fill="#fff">'+stars+'</g></svg>';
   }
-  function radar(report,analysis) {
-    const number=analysis.asn;
-    if(report.demo||!IPAddress.parse(report.ip)?.public||!/^AS[1-9]\d{0,9}$/.test(number))return null;
-    const id=Number(number.slice(2));
-    if(id===23456||(id>=64496&&id<=131071)||id>=4200000000)return null;
-    const announced=report.rows.some(r=>r.id==='ripe'&&r.status==='ok'&&'AS'+r.data?.asn===number);
-    if(!announced&&analysis.asCompare.conflict)return null;
-    const key=number.toLowerCase();
-    return {number,announced,href:'https://radar.cloudflare.com/traffic/'+key+'#bot-vs-human',
-      embed:'https://radar.cloudflare.com/embed/BotHumanXY?theme=light&location='+key+'&ref=%2Ftraffic%2F'+key};
-  }
-  function traffic(report,analysis,mode='light') {
-    const data=radar(report,analysis);
-    if(!data)return '';
-    const src=mode==='dark'?data.embed.replace('theme=light','theme=dark'):data.embed;
-    return '<div class="pr-traffic-head"><h2>人机流量比</h2>'+chip(data.number)+
-      source('最近 7 天 · HTML 请求')+link(data.href,'Cloudflare Radar ↗')+'</div>'+
-      '<p>Human 表示人类请求，Bot 表示自动化请求。统计范围为 '+data.number+' 整个网络，不能用来判断单个 IP 或个人行为。</p>'+
-      '<iframe class="cf-radar-embed" src="'+esc(src)+'" width="800" height="468" referrerpolicy="no-referrer" '+
-      'loading="lazy" title="'+data.number+' 人机流量比 · Cloudflare Radar"></iframe>'+
-      '<div class="pr-credit"><span>图表来自 Cloudflare Radar · '+link('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')+
-      '</span>'+link(data.href,'图表未加载？查看原图 ↗')+'</div>';
-  }
-  function render(report,analysis,identity){
+  function render(report,analysis,identity,fraud=IPFraud.evaluate(report)){
     const places=report.rows.filter(r=>r.kind==='geo').sort((a,b)=>Number(b.id==='ipinfo')-Number(a.id==='ipinfo'));
     const geo=places.filter(r=>r.status==='ok'&&r.data);
     const first=key=>geo.find(r=>r.data[key]);
@@ -2223,9 +2228,7 @@ header{background:none;border:0}
     const risk=analysis.risk;
     const riskInfo=Number.isFinite(risk)?
       '<strong class="pr-risk'+(risk>25?' elevated':'')+'">'+esc(risk)+' / 100</strong>'+source('IPQuery'):'<span class="pr-unknown">未取得风险分</span>';
-    const other=report.version===4&&IPAddress.parse(report.ip)?.public?
-      link('https://scamalytics.com/ip/'+encodeURIComponent(report.ip),'查看 Scamalytics 欺诈值 ↗'):'';
-    const riskNote=(risks.length?'来源标记了'+risks.join('、')+'。':'')+'风险分越高，来源评估的风险越高。该值与纯度分独立。';
+    const riskNote=(risks.length?'来源标记了'+risks.join('、')+'。':'')+'IPQuery 分数大于 25 时纯度扣 15 分，不计入 IPCheck 欺诈风险。';
     const postal=first('postal');
     const rowData=key=>{
       // IPQuery's scoring key "hosting" means is_datacenter. Keep the two claims separate.
@@ -2241,9 +2244,12 @@ header{background:none;border:0}
     }).join('');
     const network=(analysis.rating.verdict==='是'?chip('住宅 IP','pr-good'):chip(analysis.network))+
       (analysis.rating.excellent?chip('纯度优秀','pr-good'):'')+
-      chip(identity.native.value==='待确认'?'原生属性待确认':identity.native.value,identity.native.value==='原生特征'?'positive':'')+
+      chip(identity.native.value,identity.native.value==='原生特征'?'positive':'')+
       (identity.isp.value==='双 ISP 特征'?chip(identity.isp.value,'positive'):'');
-    const chart=radar(report,analysis);
+    const fraudInfo='<span class="pr-fraud '+fraud.tone+'">'+
+      (fraud.value?'<b>'+esc(fraud.value)+'</b><i class="pr-fraud-meter" aria-hidden="true"><i style="width:'+fraud.score+'%"></i></i>':'')+
+      '<span>'+esc(fraud.level)+'</span></span>'+source('IPCheck · 本地评估')+
+      '<button type="button" data-fraud-rules>计分规则</button>';
     const registered=fact('登记网段');
     const registration=['登记地区','登记主体','登记年限'].map(fact).filter(v=>v&&v!=='未知').join(' · ');
     return '<table class="pr-table" aria-label="IP 归属与风险"><tbody>'+
@@ -2252,13 +2258,11 @@ header{background:none;border:0}
       label('国家 / 地区',locations?'<div class="pr-places">'+locations+'</div>':'')+
       label('经纬度',coords,point?'IP 库估算位置，不能代表设备的精确位置。':'')+
       label('ASN',number?link('https://stat.ripe.net/'+number,number):'',analysis.asCompare.conflict?'多源 ASN 有分歧。':'')+
-      label('人机流量比',chart?esc(chart.number)+source('近 7 天 · Cloudflare Radar')+
-        '<button type="button" data-radar>查看下方实时报表 ↓</button>':'',chart?'按整个 ASN 统计，不计入单个 IP 的纯度分。':
-        analysis.asCompare.conflict?'ASN 有分歧，缺少可核实的路由公告。':'未取得可用的公网 ASN。')+
       label('ASN 所有者',org)+
       label('企业',provider?(company?'':chip('ISP'))+esc(company?.data.company||carrier?.data.isp)+source(provider.name):'',!company&&carrier?'仅取得接入运营商，未核实实际使用企业。':'')+
       label('IP 类型',network)+
-      label('风险分',riskInfo+'<button type="button" data-compare>对比欺诈分 ↓</button>'+other,riskNote)+
+      label('欺诈风险',fraudInfo,fraud.detail+' 反映网络风险信号，不代表个人欺诈概率。')+
+      label('风险分',riskInfo,riskNote)+
       label('IP 范围',identity.prefix?esc(identity.prefix)+source('RIPEstat · 路由公告'):'',registered&&registered!=='未知'?'RDAP 登记网段 '+registered:'')+
       label('时区',esc(fact('地区时区')))+
       label('邮政编码',postal?esc(postal.data.postal)+source(postal.name):'')+
@@ -2327,7 +2331,7 @@ header{background:none;border:0}
     return new Promise((resolve,reject)=>snapshot(root,time).toBlob(blob=>
       blob?resolve(blob):reject(Error('export failed')),'image/png'));
   }
-  globalThis.IPProfile=Object.freeze({render,imageBlob,radar,traffic});
+  globalThis.IPProfile=Object.freeze({render,imageBlob});
 })();
 ;
 // RIPE RIS observations for one announced prefix. Loaded only on request.
@@ -2685,18 +2689,18 @@ header{background:none;border:0}
 'use strict';
 const choices=Object.freeze({
   auth:['需登录','', '平台要求登录，尚未验证功能'],
-  rejected:['待确认','alert','访问被拒，无法确定原因'],
+  rejected:['访问被拒','alert','访问被拒，无法确定原因'],
   limit:['请求受限','alert','请求频率过高，请稍后重测'],
   offline:['未测得','alert','连接失败，请检查当前网络'],
   timeout:['未测得','alert','平台请求超时'],
   challenge:['人机验证','alert','请在原站完成人机验证'],
-  unavailable:['待确认','alert','平台服务暂时异常'],
-  unknown:['待确认','','没有足够的功能证据'],
-  redirect:['待确认','','平台要求额外跳转'],
+  unavailable:['服务异常','alert','平台服务暂时异常'],
+  unknown:['无法核实','','没有足够的功能证据'],
+  redirect:['要求跳转','','平台要求额外跳转'],
   blocked:['未解锁','bad','平台明确提示当前地区受限'],
   chat:['对话入口开放','accent','检测到输入入口，尚未验证回复'],
   catalog:['订阅开放','accent','当地注册及订阅开放，尚未验证正片'],
-  offer:['套餐开放','accent','检测到当地 Premium 套餐，权益待核验']
+  offer:['套餐开放','accent','检测到当地 Premium 套餐，未验证会员权益']
 });
 const passed=['新回复已生成','新回复已生成','新回复已生成','正片播放进度已推进','有效 Premium 会员','检测到完整曲目播放进度'];
 const validRegion=cc=>cc===''||(/^[A-Z]{2}$/.test(cc)&&!['ZZ','EU','XX','UN','AQ'].includes(cc)&&
@@ -3424,7 +3428,7 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
   const heading = (name, target) => '<h2><button type="button" data-go="' + target + '"><span>' + name +
     '</span><span class="ov-action"><span></span>' + arrow + '</span></button></h2>';
 
-  const facts=['网络类型','原生 IP 判断','风险标记','有效来源'];
+  const facts=['网络类型','原生 IP 判断','风险标记','欺诈风险','有效来源'];
   const checks=[['target','环境一致性','env'],['globe','WebRTC 出口','rtc'],['stack','DNS 解析出口','resolver'],['shield','渲染稳定性','gpu']];
   // Only static UI and SVG go into the template. Observations are text nodes.
   root.innerHTML = '<div class="ov-panel">' +
@@ -3444,8 +3448,7 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
     '<ul>' + IPLatency.nodes.map(() => '<li><span></span><span class="ov-track" aria-hidden="true"><i></i></span><strong></strong></li>').join('') +
     '</ul></div></div>'+
     '<section id="homeProfile" tabindex="-1" aria-label="IP 信息" hidden></section>'+
-    '<section id="homeCompare" tabindex="-1" aria-label="欺诈风险对比" hidden></section>'+
-    '<section id="homeTraffic" tabindex="-1" aria-label="人机流量比" hidden></section>'+
+    '<section id="homeCompare" tabindex="-1" aria-label="公开名单比对" hidden></section>'+
     '<section id="homeEvidence" aria-label="住宅特征与风险明细" hidden></section>'+
     '<section class="ov-panel ov-local" id="homeLocal" aria-label="本机环境检测">'+
       '<div class="ov-local-head"><div><h2>本机环境检测</h2><span id="homeLocalStatus" role="status"></span></div>'+
@@ -3531,17 +3534,17 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
     });
     get('.ov-criteria').replaceChildren(...items);
   }
-  function home(a,identity,total) {
+  function home(a,identity,total,fraud) {
     get('.ov-facts .ov-action span').textContent=a?'归属与风险':'检测我的 IP';
-    const values=a?[a.network,identity?.native?.value,a.flagLabel,a.received+' / '+total]:[];
-    fields.forEach((el,i)=>{el.textContent=values[i]||'—';el.dataset.tone=i===2&&a?.hits.length?'alert':''});
+    const values=a?[a.network,identity?.native?.value,a.flagLabel,fraud?.summary,a.received+' / '+total]:[];
+    fields.forEach((el,i)=>{el.textContent=values[i]||'—';el.dataset.tone=i===3?fraud?.tone||'':i===2&&a?.hits.length?'alert':''});
     const rating = a?.rating;
     const n = rating?.score;
     const scored = Number.isFinite(n) && n >= 0 && n <= 100;
     const score = scored ? String(n) : a ? '未评分' : '待实测';
     const label = scored && rating.partial ? '纯度暂计 / 100' : '纯度 / 100';
     const verdict = rating?.verdict === '是' ? '符合住宅 IP 特征' :
-      rating?.verdict === '否' ? '不符合住宅 IP 特征' : '住宅 IP 待确认';
+      rating?.verdict === '否' ? '不符合住宅 IP 特征' : rating?.verdict||'住宅属性未检测';
     ring.style.setProperty('--ov-score', (scored ? n : 0) + '%');
     ring.classList.toggle('ov-empty', !scored);
     ring.querySelector('strong').textContent = score;
@@ -3564,7 +3567,7 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
       const state = item.querySelector('.ov-state');
       const label = text(row?.label) || '待实测';
       const region = text(row?.region);
-      const place = region && region !== '—' ? region : label==='检测中'?'地区检测中':label==='待实测'?'地区待确认':'地区未核实';
+      const place = region && region !== '—' ? region : label==='检测中'?'地区检测中':label==='待实测'?'地区未检测':'地区未核实';
       const name = text(row?.name) || names[i];
       if (label === '已解锁' && row?.tone === 'ok') confirmed++;
       if (label !== '待实测') measured = true;
@@ -3606,192 +3609,6 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
   home(null);
   lab({services:[], speed:[]});
   globalThis.IPOverview = Object.freeze({home, lab, environment});
-})();
-;
-// Offline only. Imported scores are user-supplied observations, never API credentials.
-(() => {
-  'use strict';
-  const invalid = () => { throw Error('请只粘贴所选来源的一份成功查询结果，保留完整的欺诈分字段。'); };
-  const sensitive = () => { throw Error('内容可能含有密钥或登录凭据，请只粘贴不含密钥的查询结果。'); };
-  const mismatch = () => { throw Error('结果地址无效或与当前 IP 不一致，请核对查询目标。'); };
-  const scoreError = () => { throw Error('欺诈分须为 0 至 100 的整数，请勿粘贴评级区间。'); };
-  const normalize = k => k.toLowerCase().replace(/[\s_-]/g, '');
-  const record = v => v !== null && typeof v === 'object' && !Array.isArray(v);
-  const number = value => {
-    if (typeof value === 'string' && /^(?:0|[1-9]\d?|100)$/.test(value.trim())) return Number(value);
-    if (!Number.isInteger(value) || value < 0 || value > 100) scoreError();
-    return value;
-  };
-  const level = value => typeof value === 'string' && /^(?:low|medium|high|very high|suspicious|risky|fraudulent)(?: risk)?$/i.test(value.trim())
-    ? value.trim().toLowerCase().replace(/ risk$/, '') : '';
-  const indicators = {
-    proxy:'proxy', vpn:'vpn', tor:'tor', activevpn:'active_vpn', activetor:'active_tor',
-    publicproxy:'public_proxy', webproxy:'web_proxy', residentialproxy:'residential_proxy',
-    resproxy:'residential_proxy', datacenter:'datacenter', server:'server', crawler:'is_crawler',
-    botstatus:'bot_status', frequentabuser:'frequent_abuser', highriskattacks:'high_risk_attacks',
-    recentabuse:'recent_abuse', blacklistedexternal:'is_blacklisted_external',
-    mobile:'mobile', anonymizingvpn:'vpn', anonymousvpn:'vpn', torexitnode:'tor', searchenginerobot:'is_crawler'
-  };
-  function checkSecrets(raw) {
-    if (/(?:\b(?:api[-_ ]?key|access[-_ ]?token|authorization|password|secret|api[-_ ]?token|token|key|cookie|x-key)\b["']?\s*[:：=]|\bbearer\s+\S+|\/api\/(?:json|xml)\/ip\/|-----BEGIN [^-]*PRIVATE KEY|密钥\s*[:：=])/i.test(raw)) sensitive();
-  }
-  function decode(raw, scam) {
-    // The public Scamalytics page abbreviates the object with a final ", ...".
-    const text = scam ? raw.replace(/,\s*(?:\.\.\.|…)\s*}$/, '}') : raw;
-    let obj;
-    try { obj = JSON.parse(text); } catch { invalid(); }
-    if (!record(obj)) invalid();
-    // JSON.parse otherwise discards earlier duplicates (including escaped IP keys).
-    const stack=[];
-    for (const [token, name] of text.matchAll(/("(?:[^"\\]|\\.)*")\s*:|"(?:[^"\\]|\\.)*"|[{}[\]]/g)) {
-      if (name) {
-        const key=JSON.parse(name);
-        const keys=stack.at(-1);
-        if (keys.has(key)) invalid();
-        keys.add(key);
-      }
-      else if (token==='{' || token==='[') {
-        if (stack.length>=16) invalid();
-        stack.push(new Set());
-      } else if (token==='}' || token===']') stack.pop();
-    }
-    return obj;
-  }
-  function parse(provider, raw, target, confirmed=false) {
-    if (!['ipqs','scamalytics'].includes(provider)) invalid();
-    const scam=provider==='scamalytics';
-    const address=IPAddress.parse(target);
-    if (!address?.public) mismatch();
-    if (typeof raw!=='string' || raw.length>65536 || !raw.trim()) invalid();
-    const ip=address.ip;
-    let bound=false, score, risk='';
-    const signals={};
-    const bind=value=>{
-      if (IPAddress.parse(value)?.ip!==ip) mismatch();
-      bound=true;
-    };
-    const setScore=value=>{
-      const n=number(value);
-      if (score!==undefined && score!==n) invalid();
-      score=n;
-    };
-    const setRisk=value=>{
-      const next=level(value);
-      if (next && risk && next!==risk) invalid();
-      if (next) risk=next;
-    };
-    const signal=(key, value)=>{
-      const id=normalize(key).replace(/^is/,'');
-      if (!Object.hasOwn(indicators,id)) return;
-      const name=indicators[id];
-      if (typeof value!=='boolean' || (name==='mobile'&&!value)) return;
-      if (name in signals && signals[name]!==value) invalid();
-      signals[name]=value;
-    };
-    function inspectObject(obj, main, root) {
-      for (const [field,value] of Object.entries(obj)) {
-        const key=normalize(field);
-        if (/^(?:(?:api|access|private|secret|auth|client|user|x)?(?:key|token|secret)|authorization|cookie|password|credentials)$/.test(key)) sensitive();
-        if (typeof value==='string') checkSecrets(value);
-        if (/^(?:ip(?:v?[46])?(?:address)?|(?:query|user|target|client|request|lookup|source)ip(?:address)?|query|target|address|lookupaddress)$/.test(key)) bind(value);
-        if (typeof value==='string' && key.endsWith('url')) {
-          const link=/^https:\/\/(?:www\.)?(?:scamalytics\.com\/ip|ipqualityscore\.com\/ip-fraud-score-risk-checker\/lookup)\/([^/?#]+)\/?(?:[?#].*)?$/i.exec(value);
-          if (link) bind(unescapeAddress(link[1]));
-          else if (key==='scamalyticsurl') mismatch();
-        }
-        if (['score','fraudscore','scamalyticsscore'].includes(key) &&
-          (obj!==main || !['score','fraud_score','scamalytics_score'].includes(field))) invalid();
-        if ((obj===root||obj===main) && (
-          (key==='success' && value!==true) ||
-          (key==='status' && !['ok','success'].includes(value)) ||
-          (['error','errormessage','errorcode'].includes(key) && ![false,null,'',0].includes(value)) ||
-          (key==='errors' && !(Array.isArray(value)&&!value.length)) ||
-          (key==='mode' && value!=='live') ||
-          (key==='message' && (typeof value!=='string' || /error|fail|invalid|unauthori[sz]ed|exceeded|limited|denied|not found/i.test(value)))
-        )) invalid();
-        if (Array.isArray(value)) {
-          if (value.some(item=>item && typeof item==='object')) invalid();
-        } else if (record(value)) inspectObject(value,main,root);
-      }
-    }
-    function json(raw) {
-      const root=decode(raw,scam);
-      const data=scam && Object.hasOwn(root,'scamalytics')?root.scamalytics:root;
-      if (!record(data)) invalid();
-      inspectObject(root,data,root);
-      if (!scam && ('score' in data || 'scamalytics' in data || 'scamalytics_score' in data)) invalid();
-      if (scam && ('fraud_score' in data || ('score' in data && 'scamalytics_score' in data))) invalid();
-      const field=scam?('scamalytics_score' in data?'scamalytics_score':'score'):'fraud_score';
-      if (!Object.hasOwn(data,field)) invalid();
-      setScore(data[field]);
-      setRisk(scam?data.scamalytics_risk??data.risk:data.risk_level);
-      for (const [key,v] of Object.entries(data)) signal(key,v);
-      if (scam) for (const obj of [data.proxies,data.scamalytics_proxy]) {
-        if (!record(obj)) continue;
-        for (const [key,value] of Object.entries(obj)) {
-          signal(key, value==='Yes'?true:value==='No'?false:value);
-        }
-      }
-    }
-    function unescapeAddress(value) {
-      try { return decodeURIComponent(value); } catch { mismatch(); }
-    }
-    function text(raw) {
-      if (/^[ \t]*(?:error|failure|unauthorized|invalid request|access denied|status\s*[:=]\s*(?:error|fail(?:ure|ed)?)|success\s*[:=]\s*false)\b/im.test(raw)) invalid();
-      if (scam?/\b(?:IPQS|IPQualityScore)\b/i.test(raw):/\bScamalytics\b/i.test(raw)) invalid();
-      const lines=raw.replace(/%3a/ig,':').split(/[\r\n]+/).map(s=>s.trim()).filter(Boolean);
-      let labels=0, sentences=0;
-      for (let i=0;i<lines.length;i++) {
-        let line=lines[i];
-        // A wrong second IP always invalidates the whole paste, even after confirmation.
-        for (const [token] of line.matchAll(/[a-f\d:.]{2,}/ig)) {
-          const candidate=token.replace(/^\.+|\.+$/g,'').replace(/^:(?!:)|(?<!:):$/g,'');
-          if (IPAddress.parse(candidate)) bind(candidate);
-        }
-        const combined=/^(?:(?:IP(?:v[46])?(?: address| 地址)?|查询地址)\s*[:：=|]?\s*)?([0-9a-f:.]+)[\s,;|]+((?:IP )?fraud score\b.*)$/i.exec(line);
-        if (combined) { bind(combined[1]); line=combined[2]; }
-        const label=/^(?:IP(?:v[46])?(?: address| 地址)?|查询地址)\s*[:：=|]\s*(.*)$/i.exec(line);
-        if (label) bind(label[1]||lines[i+1]);
-        const result=/^(?:(?:IPQS|IPQualityScore|Scamalytics)\s+)?(?:IP\s+)?(?:fraud[ _]score|欺诈(?:分数?|值))(?:\s*[：:=|]\s*|\s+)(\d{1,3})(?:\s*(?:\/|out of)\s*100)?$/i;
-        const match=result.exec(line)||(/^(?:IP\s+)?Fraud Score[:：]?$/i.test(line)&&result.exec(line+' '+lines[i+1]));
-        if (match) {
-          if (++labels>1) invalid();
-          setScore(match[1]);
-        }
-        if (!scam) {
-          const result=/\bIPQS fraud scoring algorithms have rated this IP address as (low|medium|high|very high) risk, scoring (\d{1,3}) out of 100(?:[.!\s]|$)/ig;
-          for (const m of line.matchAll(result)) {
-            if (++sentences>1) invalid();
-            setScore(m[2]);setRisk(m[1]);
-          }
-        }
-        const rating=/^(?:Risk(?: Level)?\s*[:：|]\s*)?(low|medium|high|very high) risk(?:\s+-\s+.*)?$/i.exec(line);
-        if (rating) setRisk(rating[1]);
-        const mark=/^([a-z _-]{2,30})(?:\s*[:：|]\s*|\s+)(yes|no|true|false)$/i.exec(line);
-        if (mark) signal(mark[1],/^(yes|true)$/i.test(mark[2]));
-      }
-    }
-    raw=raw.trim();
-    checkSecrets(raw);
-    if (raw.startsWith('{')||raw.startsWith('[')) json(raw);
-    else {
-      const start=raw.indexOf('{'),end=raw.lastIndexOf('}');
-      if (start!==-1 || end!==-1) {
-        if (!scam || start<0 || end<=start || !/IP Fraud Risk API|Fraud Score\s*:/i.test(raw.slice(0,start))) invalid();
-        json(raw.slice(start,end+1));
-        raw=raw.slice(0,start)+'\n'+raw.slice(end+1);
-      }
-      text(raw);
-    }
-    if (score===undefined) invalid();
-    if (!bound && confirmed!==true) {
-      const e=Error('结果未包含查询地址，请确认它对应当前 IP。');
-      e.code='CONFIRM_IP';
-      throw e;
-    }
-    return {provider,ip,score,bound,risk,signals};
-  }
-  globalThis.IPScoreImport=Object.freeze({parse});
 })();
 ;
 // Fetch the same public snapshots for everyone. Only the in-memory lookup
@@ -3950,10 +3767,10 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
     }
   }
 
-  async function check(ip, { signal, onRow } = {}) {
+  async function check(ip, { signal, onRow, onlyIPsum=false } = {}) {
     if (signal?.aborted) return;
     const item = IPAddress.parse(ip);
-    await Promise.all(keys.map(async key => {
+    await Promise.all((onlyIPsum?['ipsum']:keys).map(async key => {
       let status = 'na';
       if (item?.public && (key !== 'ipsum' || item.version === 4)) {
         try {
@@ -3971,15 +3788,7 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
 (() => {
   'use strict';
   const byId=id=>document.getElementById(id);
-  const root=byId('homeCompare'), dialog=byId('scoreModal');
-  const names={ipquery:'IPQuery',ipqs:'IPQualityScore',scamalytics:'Scamalytics'};
-  const labels={low:'低风险',medium:'中风险',high:'高风险','very high':'极高风险',suspicious:'可疑',risky:'有风险',fraudulent:'欺诈风险'};
-  const fields=[
-    ['proxy','代理'],['vpn','VPN'],['tor','Tor'],['datacenter','数据中心'],['mobile','移动网络'],
-    ['active_vpn','活跃 VPN'],['active_tor','活跃 Tor'],['public_proxy','公共代理'],['web_proxy','网页代理'],
-    ['residential_proxy','住宅代理'],['server','服务器'],['is_crawler','搜索爬虫'],
-    ['bot_status','自动化欺诈记录'],['recent_abuse','近期滥用'],['frequent_abuser','频繁滥用'],['high_risk_attacks','高风险攻击'],['is_blacklisted_external','外部名单']
-  ];
+  const root=byId('homeCompare');
   const feeds={
     ipsum:['IPsum · 至少 3 份名单','https://github.com/stamparm/ipsum'],
     gptbot:['GPTBot 网段','https://openai.com/gptbot.json'],
@@ -3987,49 +3796,7 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
   };
   const outcomes={pending:'比对中',hit:'命中',clear:'未命中',na:'不覆盖',error:'无法核实'};
   const external=(url,title)=>'<a href="'+url+'" target="_blank" rel="noopener noreferrer">'+title+' ↗</a>';
-  const official=(key,ip)=>key==='ipqs'?'https://www.ipqualityscore.com/ip-fraud-score-risk-checker/lookup/'+ip:'https://scamalytics.com/ip/'+ip;
-  const state=value=>value===true?'是':value===false?'否':'未提供';
-  let current=null,edit=null,fileRun=0;
-  function card(key,row,ip){
-    const local=key==='ipquery';
-    const has=Number.isInteger(row?.score);
-    const label=local?'风险分 · 自动':has?'欺诈分 · 本地导入':'欺诈分';
-    const proof=local?'':has?(row.bound?'地址一致':'手动关联'):'';
-    const level=labels[row?.risk]||'';
-    const color=level==='高风险'||level==='极高风险'||(key==='ipqs'&&row?.score>=90)?' high':'';
-    const badge=has&&(level||proof)?'<span class="fc-grade">'+(level||proof)+'</span>':'';
-    return '<article class="fc-col'+color+'"><div class="fc-top"><h3>'+names[key]+'</h3>'+
-      (local?'':external(official(key,ip),'官网查询'))+'</div><div class="fc-kind">'+label+(level&&proof?' · '+proof:'')+'</div>'+
-      '<div class="fc-score">'+(has?'<strong>'+row.score+'</strong><span>/ 100</span>'+badge:
-        '<span class="fc-empty">'+(local?'暂无数据':'待导入')+'</span>')+'</div>'+
-      '<div class="fc-meter">'+(has?'<i style="width:'+row.score+'%"></i>':'')+'</div>'+
-      '<div class="fc-bottom">'+(local?'<span>分数越高，风险越高</span>':
-      '<button type="button" data-import="'+key+'" aria-label="'+(has?'更新':'导入')+names[key]+'结果">'+(has?'更新结果':'导入结果')+'</button>'+
-      (has?'<button type="button" data-remove="'+key+'" aria-label="移除'+names[key]+'结果">移除</button>':''))+'</div></article>';
-  }
-  function drawSources(){
-    const {ip,rows}=current;
-    const keys=Object.keys(names);
-    const imported=Boolean(rows.ipqs||rows.scamalytics);
-    byId('clearScores').hidden=!imported;
-    byId('scoreCards').innerHTML=keys.map(key=>card(key,rows[key],ip)).join('');
-    const matrix=byId('scoreFlags');
-    const compare=fields.filter(([key])=>typeof rows.ipqs?.signals[key]==='boolean'||typeof rows.scamalytics?.signals[key]==='boolean');
-    let conflicts=0;
-    matrix.hidden=!compare.length;
-    matrix.innerHTML=compare.length?'<table aria-label="各来源风险标记"><thead><tr><th>风险标记</th><th>IPQuery</th><th>IPQS</th><th>Scamalytics</th></tr></thead><tbody>'+
-      compare.map(([key,label])=>{
-        const vals=keys.map(provider=>rows[provider]?.signals[key]);
-        const mixed=vals.includes(true)&&vals.includes(false);
-        if(mixed)conflicts++;
-        return '<tr><th scope="row">'+label+(mixed?'<small>有分歧</small>':'')+'</th>'+
-          vals.map(v=>'<td data-mark="'+(v===true?'hit':v===false?'no':'na')+'">'+state(v)+'</td>').join('')+'</tr>';
-      }).join('')+'</tbody></table>':'';
-    byId('scoreNote').textContent=imported?
-      (conflicts?'有 '+conflicts+' 项标记存在分歧。':'')+'导入资料由你提供，本站未向厂商验证。未提供不代表安全。'+
-      (rows.ipqs?.signals.bot_status!=null?'自动化欺诈记录反映该 IP 的近期历史，无法判定当前用户身份。':''):
-      '从官网复制含 IP 和分数的结果，或导入 JSON / TXT 文件。两家官网不会自动收到待查地址。';
-  }
+  let current=null;
   function renderFeeds(){
     byId('publicMatches').innerHTML=IPPublicLists.keys.map(key=>{
       const result=current.matches[key]||'pending';
@@ -4038,114 +3805,54 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
   }
   function checkLists(){
     const entry=current;
+    if(!entry||entry.signal?.aborted)return;
     entry.job?.abort();
     entry.matches={};
     const controller=entry.job=new AbortController();
     const stop=()=>controller.abort();
     entry.signal?.addEventListener('abort',stop,{once:true});
     byId('retryLists').disabled=true;
-    renderFeeds();
     const active=()=>entry===current&&entry.job===controller&&!controller.signal.aborted;
+    let previous;
+    function publish(){
+      if(!active())return;
+      renderFeeds();
+      const status=entry.matches.ipsum??'pending';
+      if(status===previous)return;
+      previous=status;
+      entry.onIpsum?.(status);
+    }
+    publish();
     void IPPublicLists.check(entry.ip,{signal:controller.signal,onRow(key,status){
       if(!active()||!IPPublicLists.keys.includes(key)||!Object.hasOwn(outcomes,status))return;
-      entry.matches[key]=status;renderFeeds();
+      entry.matches[key]=status;publish();
     }}).catch(()=>{}).finally(()=>{
       entry.signal?.removeEventListener('abort',stop);
       if(!active())return;
       for(const key of IPPublicLists.keys)entry.matches[key]??='error';
-      renderFeeds();byId('retryLists').disabled=false;
+      byId('retryLists').disabled=false;
+      publish();
     });
-  }
-  function forget(){
-    edit=null;fileRun++;byId('applyScore').disabled=false;
-    byId('scoreInput').value='';byId('scoreFile').value='';
-    byId('scoreConfirm').checked=false;byId('scoreConsent').hidden=true;
-    for(const id of ['scoreError','scoreTarget','scoreProvider'])byId(id).textContent='';
-  }
-  function dismiss(){
-    if(dialog.open)dialog.close();
-    forget();
   }
   function clear(){
     current?.job?.abort();
     current=null;
-    dismiss();
     root.hidden=true;root.replaceChildren();
   }
-  function mount(report,signal){
+  function mount(report,signal,onIpsum){
     if(current?.report===report||signal?.aborted)return;
     clear();
     const addr=IPAddress.parse(report.ip);
     if(!addr?.public||report.demo)return;
-    const q=report.rows.find(r=>r.id==='ipquery'&&r.status==='ok')?.data;
-    const rows={ipquery:{score:q?.risk,signals:{...q?.flags,datacenter:q?.flags?.hosting}}};
-    current={report,ip:addr.ip,signal,rows};
-    root.innerHTML='<div class="fc-heading"><h2>欺诈风险对比</h2><span class="fc-ip">'+addr.ip+'</span>'+
-      '<button type="button" id="clearScores" hidden>清空导入</button></div>'+
-      '<p class="fc-summary">各来源单独计分，不取平均值，也不改变 IP 纯度。</p>'+
-      '<div id="scoreCards"></div><div id="scoreFlags" hidden></div><p class="fc-note" id="scoreNote" role="status"></p>'+
-      '<div class="fc-lists"><div class="fc-heading"><h3>公开名单比对</h3><button id="retryLists" type="button">重新比对</button></div>'+
+    current={report,ip:addr.ip,signal,onIpsum};
+    root.innerHTML='<div class="fc-heading"><h2>公开名单比对</h2><span class="fc-ip">'+addr.ip+'</span>'+
+      '<button id="retryLists" type="button">重新比对</button></div>'+
       '<div id="publicMatches" aria-live="polite"></div>'+
-      '<p class="fc-note">下载公开名单后在浏览器内比对。IPsum 只查至少被 3 份名单收录的 IPv4。爬虫网段可能重叠，命中无法证明当前请求由爬虫发出。</p></div>';
+      '<p class="fc-note">下载公开名单后在浏览器内比对。IPsum 只查至少被 3 份名单收录的 IPv4。爬虫网段可能重叠，命中无法证明当前请求由爬虫发出。</p>';
     root.hidden=false;
-    drawSources();checkLists();
+    byId('retryLists').onclick=checkLists;
+    checkLists();
   }
-  function open(key){
-    forget();
-    edit={key,entry:current};
-    byId('scoreProvider').textContent=names[key];
-    byId('scoreTarget').textContent=current.ip;
-    byId('scoreInput').placeholder=key==='ipqs'?'粘贴 IPQS 报告中含评分的段落，或包含 fraud_score 的 JSON':'粘贴含 Fraud Score 的报告片段，或包含 score 的 JSON';
-    dialog.showModal();byId('scoreInput').focus();
-  }
-  function resetConfirm(){
-    fileRun++;
-    byId('scoreConfirm').checked=false;
-    byId('scoreConsent').hidden=true;byId('scoreError').textContent='';
-    byId('applyScore').disabled=false;
-  }
-  root.addEventListener('click',event=>{
-    const button=event.target.closest('button');
-    if(!button||!current)return;
-    if(button.dataset.import)return open(button.dataset.import);
-    if(button.id==='retryLists')return checkLists();
-    if(button.id==='clearScores'){delete current.rows.ipqs;delete current.rows.scamalytics}
-    else if(button.dataset.remove)delete current.rows[button.dataset.remove];
-    else return;
-    drawSources();
-  });
-  dialog.addEventListener('close',()=>{if(!dialog.open)forget()});
-  byId('dismissScore').onclick=byId('cancelScore').onclick=dismiss;
-  byId('scoreInput').oninput=()=>{resetConfirm();byId('scoreFile').value=''};
-  byId('scoreFile').onchange=async event=>{
-    const file=event.target.files?.[0];
-    if(!file||!edit)return;
-    resetConfirm();
-    const id=fileRun;
-    byId('scoreInput').value='';
-    if(file.size>65536){byId('scoreError').textContent='文件超过 64 KB，请只复制一条结果。';return}
-    byId('applyScore').disabled=true;
-    try{
-      const text=await file.text();
-      if(id===fileRun)byId('scoreInput').value=text;
-    }catch{if(id===fileRun)byId('scoreError').textContent='无法读取文件，请尝试粘贴文本。'}
-    finally{if(id===fileRun)byId('applyScore').disabled=false}
-  };
-  byId('scoreForm').onsubmit=e=>{
-    e.preventDefault();
-    if(!edit||edit.entry!==current||byId('applyScore').disabled)return;
-    const key=edit.key;
-    try{
-      const raw=byId('scoreInput').value;
-      const confirmed=!byId('scoreConsent').hidden&&byId('scoreConfirm').checked;
-      current.rows[key]=IPScoreImport.parse(key,raw,current.ip,confirmed);
-    }catch(err){
-      byId('scoreError').textContent=err.message;
-      if(err.code==='CONFIRM_IP'){byId('scoreConsent').hidden=false;byId('scoreConfirm').focus()}
-      return;
-    }
-    dismiss();drawSources();byId('clearScores').focus({preventScroll:true});
-  };
   globalThis.IPCompare=Object.freeze({mount,clear});
 })();
 ;
@@ -4812,8 +4519,6 @@ function theme(mode) {
   document.documentElement.dataset.theme=mode;
   requestAnimationFrame(()=>requestAnimationFrame(()=>document.documentElement.classList.remove('changing')));
   const dark=mode==='dark';
-  const graph=document.getElementById('homeTraffic')?.querySelector?.('iframe');
-  if(graph?.src)graph.src=graph.src.replace(/theme=(light|dark)/,'theme='+mode);
   $('theme').innerHTML=icon(dark?'sun':'moon');
   $('theme').title=dark?'切换浅色模式':'切换深色模式';
   $('theme').setAttribute('aria-label',$('theme').title);
@@ -4872,10 +4577,10 @@ $('modal').onclick=e=>{
 };
 const guides={
   location:['地理位置','对比 IPQuery、IPWHO（备用 GeoJS）和 IPinfo 的国家或地区记录。只有一个来源时会注明。两地名称不同也可能源于语言、行政区划或更新时间差异。','IP 定位是网络服务的大致位置。全球分布式节点、移动网络、代理和共享出口都可能与实际所在地相距很远。'],
-  network:['网络属性','RIPEstat 提供网络公告前缀与自治系统号（ASN），RDAP 提供 IP 段登记信息，Google DNS（备用 Cloudflare DNS）提供该地址的反向域名（PTR）。登记地不参与实际定位表决。','网络类型是依据常见 ASN、运营商品牌、宽带域名和数据中心标记作出的推断。来源不足时显示待确认，不对住址或账号可用性作保证。'],
+  network:['网络属性','RIPEstat 提供网络公告前缀与自治系统号（ASN），RDAP 提供 IP 段登记信息，Google DNS（备用 Cloudflare DNS）提供该地址的反向域名（PTR）。登记地不参与实际定位表决。','网络类型是依据常见 ASN、运营商品牌、宽带域名和数据中心标记作出的推断。来源不足时说明缺少的依据，不对住址或账号可用性作保证。'],
   risk:['风险标记','代理、VPN、数据中心、Tor、移动网络与风险分取自 IPQuery。数值按其原始结果展示，分数越高代表该来源提示的风险越高。移动网络不计入风险项。','未提供的字段显示未知。未见标记不代表线路安全，也不能排除代理。工具不探测目标设备的端口或服务。']
 };
-const privacy='<h3>什么时候会发出请求？</h3><p>打开首页时自动查询本机 IP 并检测环境，向 ipify 和 IPQuery 获取 IPv4、IPv6 和双栈出口。优先查询 IPv4 的归属和特征，获取不到时使用 IPv6。当前出口不会自动写入查询历史。可用 <a href="?auto=0">关闭自动查询的入口</a>。</p><p>手动输入时只在本机核对格式。自动或手动检测会把被查的公网 IP 发往下列数据源，对方也可看到请求的出口地址。私网、保留地址与非法输入不会送出。</p><h3>哪些服务会收到地址？</h3><p>IPQuery、IPWHO、IPinfo、RIPEstat、区域互联网注册机构的 RDAP 和 Google DNS。当 IPWHO 或 Google DNS 不可用时，分别尝试 GeoJS 和 Cloudflare DNS。分流和双栈网络可能有多个出口。</p><h3>补充检测</h3><p>打开首页或提交公网地址后，补充检测与基础查询同时开始。IPv4 会通过 Google DNS 查询同段少量反向域名和邮件信誉名单（Spamhaus、Barracuda、SpamCop），只保留汇总结果。本机报告还会经 ipify 复核当前出口，再将同一公网地址发送给 Shodan InternetDB，仅读取历史端口数量。</p><h3>环境检测</h3><p>首页自动检测和「重新检测」会在本机核对浏览器信息、语言、时区和渲染稳定性，联网比较多源出口、查询参考出口归属并访问五个区域节点。Cloudflare STUN 可能看到另一条网络出口。DNS 检测服务 upset.dev 可见网页出口、递归解析器和可能附带的客户端子网。只有点击查询解析器归属，才将解析器地址发给 IPQuery。单独点击下行测速会从 Cloudflare 下载 25 MB 数据。时区、语言和渲染摘要仅在当前页面处理，不加入查询报告。</p><h3>平台实测</h3><p>打开首页会从当前浏览器匿名访问六个平台的公开页面，并按需读取 ChatGPT、Claude 的站点边缘地区。每个平台可以看到请求来源。请求不带登录凭据，不发送对话或启动播放。页面无法读取数据时会显示无法核实。单独检测网页连通性只表示能否收到响应。本机工具只访问六个平台的公开页面和可用的站点边缘定位服务。电脑端的结果只含检测时间、状态和地区码，通过网址片段或手动导入在本页处理。浏览器可能将链接保存在历史中。功能核验扩展只在用户启动时检查当前标签页，网站不读取会话、密码、聊天内容或播放记录。</p><h3>保留哪些记录？</h3><p>最多 30 份报告临时保存在页面内存，刷新或关闭后清除。主题偏好保存在浏览器。本站没有查询后台，网站托管和数据服务方可能各自保留访问日志。导出的报告由你保管。</p><p>归属档案仅使用公开记录。如另行查询 BGP 历史，仅把公告前缀发给 RIPEstat。资料不足时不估算共享人数。欺诈风险对比仅在点官网链接时把目标地址带给 IPQualityScore 或 Scamalytics。导入的分数和标志只在当前页面临时显示，换地址、刷新或清空会移除。浏览器会从 GitHub 和 OpenAI 下载 IPsum、GPTBot 和 OAI-SearchBot 名单，服务方能看到请求来源，名单请求不包含待查地址。人机流量比由 Cloudflare Radar 提供，图表加载时服务方会看到请求出口、目标 ASN 与图表使用统计。图表网址不包含待查 IP。点击地图会将表中的经纬度发往 OpenStreetMap，点击欺诈值链接会将所查 IP 发往 Scamalytics。保存图片仅在本机生成表格图片。</p>';
+const privacy='<h3>什么时候会发出请求？</h3><p>打开首页时自动查询本机 IP 并检测环境，向 ipify 和 IPQuery 获取 IPv4、IPv6 和双栈出口。优先查询 IPv4 的归属和特征，获取不到时使用 IPv6。当前出口不会自动写入查询历史。可用 <a href="?auto=0">关闭自动查询的入口</a>。</p><p>手动输入时只在本机核对格式。自动或手动检测会把被查的公网 IP 发往下列数据源，对方也可看到请求的出口地址。私网、保留地址与非法输入不会送出。</p><h3>哪些服务会收到地址？</h3><p>IPQuery、IPWHO、IPinfo、RIPEstat、区域互联网注册机构的 RDAP 和 Google DNS。当 IPWHO 或 Google DNS 不可用时，分别尝试 GeoJS 和 Cloudflare DNS。分流和双栈网络可能有多个出口。</p><h3>补充检测</h3><p>打开首页或提交公网地址后，补充检测与基础查询同时开始。IPv4 会通过 Google DNS 查询同段少量反向域名和邮件信誉名单（Spamhaus、Barracuda、SpamCop），只保留汇总结果。本机报告还会经 ipify 复核当前出口，再将同一公网地址发送给 Shodan InternetDB，仅读取历史端口数量。</p><h3>环境检测</h3><p>首页自动检测和「重新检测」会在本机核对浏览器信息、语言、时区和渲染稳定性，联网比较多源出口、查询参考出口归属并访问五个区域节点。Cloudflare STUN 可能看到另一条网络出口。DNS 检测服务 upset.dev 可见网页出口、递归解析器和可能附带的客户端子网。只有点击查询解析器归属，才将解析器地址发给 IPQuery。单独点击下行测速会从 Cloudflare 下载 25 MB 数据。时区、语言和渲染摘要仅在当前页面处理，不加入查询报告。</p><h3>平台实测</h3><p>打开首页会从当前浏览器匿名访问六个平台的公开页面，并按需读取 ChatGPT、Claude 的站点边缘地区。每个平台可以看到请求来源。请求不带登录凭据，不发送对话或启动播放。页面无法读取数据时会显示无法核实。单独检测网页连通性只表示能否收到响应。本机工具只访问六个平台的公开页面和可用的站点边缘定位服务。电脑端的结果只含检测时间、状态和地区码，通过网址片段或手动导入在本页处理。浏览器可能将链接保存在历史中。功能核验扩展只在用户启动时检查当前标签页，网站不读取会话、密码、聊天内容或播放记录。</p><h3>保留哪些记录？</h3><p>最多 30 份报告临时保存在页面内存，刷新或关闭后清除。主题偏好保存在浏览器。本站没有查询后台，网站托管和数据服务方可能各自保留访问日志。导出的报告由你保管。</p><p>归属档案仅使用公开记录。如另行查询 BGP 历史，仅把公告前缀发给 RIPEstat。资料不足时不估算共享人数。IPCheck 在本机按公开滥用名单、邮件信誉与代理特征计算欺诈风险。浏览器会从 GitHub 和 OpenAI 下载 IPsum、GPTBot 和 OAI-SearchBot 名单，服务方能看到请求来源，名单请求不包含待查地址。点击地图会将表中的经纬度发往 OpenStreetMap。保存图片仅在本机生成表格图片。</p>';
 const explain=([title,...ps])=>'<h3>'+title+'</h3>'+ps.map(p=>'<p>'+p+'</p>').join('');
 $('guide').onclick=()=>showModal('检测说明',rules+'<h3>单个与批量</h3><p>输入一个 IPv4 或 IPv6，按回车开始。批量模式可用空格、逗号或换行分隔，最多 10 个不同公网地址，按 Ctrl / ⌘ + Enter 提交。点击批量结果中的任意一行查看详情。</p>'+Object.values(guides).map(explain).join('')+'<h3>结果不完整？</h3><p>每个来源单独计时，8 秒后停止等待。限流、网络阻断或跨域限制只影响对应来源。可稍后重新检测。</p>');
 $('privacy').onclick=()=>showModal('数据来源与隐私',privacy);
@@ -4920,7 +4625,7 @@ function sourceGroup(type,name,summary,rows,conflict) {
     '<div class="source-list">'+rows.map(sourceHTML).join('')+'</div></details>';
 }
 function concise(rating){
-  return (rating.score==null?'未评分':(rating.partial?'暂计 ':'')+rating.score+' 分')+' · 住宅 '+rating.verdict;
+  return (rating.score==null?'未评分':(rating.partial?'暂计 ':'')+rating.score+' 分')+' · '+(['是','否'].includes(rating.verdict)?'住宅 '+rating.verdict:rating.verdict);
 }
 function scoreDetail(rating) {
   const {score,partial,verdict,reason,deductions,missing,total}=rating;
@@ -4943,8 +4648,13 @@ const rules='<h3>IP 纯度 · 100 分制</h3><p>从 100 分开始，最低 0 分
   '<p>登记名称有明确托管、机构或租赁特征扣 20 分。登记不足两年扣 10 分。确认没有 PTR 记录扣 10 分。路由公告比登记网段细分至少 6 位扣 5 分。</p>'+
   '<p>ASN 冲突、已知公共基础设施或托管网络特征合计最多扣 15 分。代理、VPN、数据中心或 Tor 标记合计最多扣 20 分。移动网络标记扣 15 分。IPQuery 风险分大于 25 再扣 15 分。</p>'+
   '<p>若同一 /24 的全部抽样均完成，且没有一个住宅宽带反解特征，扣 10 分。部分返回、未检测与不适用均不扣分。端口历史与邮件黑名单只作提示。</p>'+
-  '<h3>绿色标记</h3><p>住宅 IP 表示符合固定住宅特征。纯度优秀要求分数达到 85，评分资料齐全，定位和 ASN 一致，风险分不超过 25，未见代理、机房、移动网络或邮件名单命中等风险。两项分别判断。</p><h3>怎么判断住宅 IP？</h3><p>住宅判断独立于分数。多源定位和 ASN 一致、运营商与宽带反解相符、风险数据齐全且没有相关标记、风险分不超过 25、纯度至少 75 分时，才可能判为住宅。已知云网络、公共基础设施、机房或移动网络倾向非固定住宅，其余待确认。</p>'+
+  '<h3>绿色标记</h3><p>住宅 IP 表示符合固定住宅特征。纯度优秀要求分数达到 85，评分资料齐全，定位和 ASN 一致，风险分不超过 25，未见代理、机房、移动网络或邮件名单命中等风险。两项分别判断。</p><h3>怎么判断住宅 IP？</h3><p>住宅判断综合纯度和接入特征。多源定位和 ASN 一致、运营商与宽带反解相符、风险数据齐全且没有相关标记、风险分不超过 25、纯度至少 75 分时，才可能判为住宅。已知云网络、公共基础设施、机房或移动网络倾向非固定住宅，其余情况说明未达住宅标准或检测失败的原因。</p>'+
   '<p>至少两个来源有效，且有 ASN、定位或登记资料及可交叉检查的标记或网络信息，才给分。缺少关键资料时仅显示暂计上限。超时不会当作没有反解。浏览器自检不影响任何 IP 的评分。</p>';
+const fraudRules='<h3>IPCheck 欺诈风险 · 100 分制</h3><p>本机从 0 分起算，分数越高，已发现的风险信号越多。模型使用公开记录，未经真实交易样本校准，不能推断个人行为。第三方风险分和住宅纯度分均不参与计算。</p>'+
+  '<h3>计分依据</h3><p>IPsum 第三级名单命中加 55 分。此名单汇总至少 3 份公开来源，可能包含过期记录。</p>'+
+  '<p>邮件信誉名单核实命中 1 份加 12 分，2 份以上共加 25 分。仅限制直发邮件的策略记录不加分。</p>'+
+  '<p>Tor 加 20 分，代理加 12 分，VPN 加 6 分。多项只取最高分。来源有分歧的标记不计分。机房、移动网络、地理位置与设备信息均不加分。</p>'+
+  '<h3>怎么看结果？</h3><p>0–9 分为低风险，10–29 分需留意，30–54 分为中风险，55 分及以上为高风险。只按核实项计分。记录不全且低于 10 分时只报告命中情况。IPv6 只查代理标记。缺少记录不能排除风险，所有项目都失败时显示检测失败。</p>';
 const extraCache=new WeakMap(), pendingExtra=new Map();
 function stopExtra(root){
   const job=pendingExtra.get(root);
@@ -5128,8 +4838,8 @@ window.addEventListener('pagehide',()=>{for(const root of repJobs.keys())stopRep
 function detailedText(r){
   const {native,isp,facts}=IPIdentity.describe(r);
   const extra=extraCache.get(r);
-  const radar=window.IPProfile?.radar(r,IPReport.analyze(r.rows,r.extra));
-  return [IPReport.plain(r),...(radar?['人机流量比　'+radar.number+' 整个网络 · Cloudflare Radar　'+radar.href]:[]),'原生 IP　'+native.value+'　'+native.detail,'双 ISP　'+isp.value+'　'+isp.detail,
+  const fraud=IPFraud.evaluate(r);
+  return [IPReport.plain(r),'IPCheck 欺诈风险　'+fraud.summary+'　'+fraud.detail+' 仅供参考，分数不代表欺诈概率。','原生 IP　'+native.value+'　'+native.detail,'双 ISP　'+isp.value+'　'+isp.detail,
     ...facts.map(f=>f.label+'　'+f.value+'　'+f.detail),
     ...(extra?['RIPEstat BGP 公告观测 · UTC　'+extra.prefix+'　最近 '+extra.entries.length+' 段',
       ...extra.entries.map(e=>e.asn+'　'+e.start+' — '+e.end)]:[])].join('\n');
@@ -5137,6 +4847,7 @@ function detailedText(r){
 function renderReport(r) {
   const a=IPReport.analyze(r.rows,r.extra);
   const pair=v=>v.conflict?'多源有分歧':v.n>1?v.n+' 源一致':v.n?'单一来源':'资料不足';
+  const fraud=IPFraud.evaluate(r);
   const score=a.risk==null?'暂无分数':'风险分 '+a.risk+' / 100';
   const records=r.rows.filter(x=>x.kind!=='geo');
   const regSummary=records.filter(x=>x.status==='ok').length+' / '+records.length+' 份有效记录';
@@ -5147,7 +4858,8 @@ function renderReport(r) {
     scoreDetail(a.rating)+'<div class="summary">'+stat('地理位置',a.place,a.area)+stat('网络归属',a.asn,a.org||'机构未知')+
     stat('网络类型',a.network,'ASN '+pair(a.asCompare))+stat('风险标记',riskTitle,score)+'</div>'+
     '<div class="interpretation '+a.tone+'"><b>'+(a.received<2?'证据不足':a.conflict?'来源有分歧':a.hits.length?'留意标记':'综合判断')+'</b>'+esc(a.summary)+'</div>'+
-    (r.extra?.dnsbl?.hits?.length?'<div class="interpretation bad"><b>邮件黑名单命中</b>'+esc(r.extra.dnsbl.hits.join('、'))+'。仅用于邮件信誉参考。</div>':'')+
+    '<div class="interpretation"><b>IPCheck 欺诈风险　'+esc(fraud.summary)+'</b>'+esc(fraud.detail)+' 分数不代表欺诈概率。</div>'+
+    (r.extra?.dnsbl?.hits?.length?'<div class="interpretation bad"><b>邮件黑名单命中</b>'+esc(r.extra.dnsbl.hits.join('、'))+'。仅限制发信的策略名单不计入欺诈风险。</div>':'')+
     supplemental(r,a.rating)+diagnostics(a,r.rows)+evidencePlus(r)+
     '<div class="evidence-head"><h3>数据来源</h3><small>响应时间仅供接口对比</small></div><div class="evidence">'+
     sourceGroup('pin','定位对比','国家或地区 '+pair(a.geo),r.rows.filter(x=>x.kind==='geo'),a.geo.conflict||a.rating.deductions.some(d=>d.source==='定位比对'))+
@@ -5265,6 +4977,22 @@ function queryRows(ip,signal,onSource) {
     job.promise.then(rows=>{release();resolve(rows)},err=>{release();reject(err)});
   });
 }
+async function batchIpsum(report,signal,update) {
+  if(report.version!==4||!window.IPPublicLists)return;
+  report.ipsum='pending';
+  const finishList=()=>{if(report.ipsum==='pending')report.ipsum='error'};
+  signal.addEventListener('abort',finishList,{once:true});
+  try {
+    await IPPublicLists.check(report.ip,{signal,onlyIPsum:true,onRow(key,status){
+      if(!signal.aborted&&key==='ipsum')report.ipsum=status;
+    }});
+  }catch{ /* Unavailable lists must not count as clean. */ }
+  finally{
+    signal.removeEventListener('abort',finishList);
+    finishList();
+    if(!signal.aborted)update(); // Do not restart a stopped batch.
+  }
+}
 async function run(items){
   if(active)return;
   const token=new AbortController();
@@ -5278,16 +5006,15 @@ async function run(items){
     let responses=0, cursor=0;
     const progress=()=>{
       if(active!==token)return;
-      const prefix=items.length===1?'正在检测 '+items[0].ip:'已完成 '+reports.filter(r=>!r.checking).length+' / '+items.length+' 个 IP';
-      $('progress').textContent=prefix+'　基础来源 '+responses+' / '+(items.length*IPSources.names.length)+(reports.some(r=>r.checking)?'　补充检测中':'');
+      const prefix=items.length===1?'正在检测 '+items[0].ip:'已完成 '+reports.filter(r=>!r.checking&&r.ipsum!=='pending').length+' / '+items.length+' 个 IP';
+      $('progress').textContent=prefix+'　基础来源 '+responses+' / '+(items.length*IPSources.names.length)+(reports.some(r=>r.checking||r.ipsum==='pending')?'　补充检测中':'');
     };
     async function worker(){
       while(cursor<items.length && token===active) {
         const i=cursor++,item=items[i];
         const report={ip:item.ip,version:item.version,localEgress:false};
-        const extra=autoSupplement(report,token.signal,()=>{
-          if(active===token&&reports[selected]===report)showReports();
-        });
+        const update=()=>{if(active===token&&reports[selected]===report)showReports()};
+        const extra=Promise.all([batchIpsum(report,token.signal,update),autoSupplement(report,token.signal,update)]);
         const rows=await queryRows(item.ip,token.signal,()=>{responses++;progress()});
         if(active!==token)return;
         Object.assign(report,{rows,time:new Date().toLocaleString('zh-CN',{hour12:false})});
@@ -5512,8 +5239,6 @@ function mountHome() {
     window.IPCompare?.clear();
     $('homeProfile').hidden=true;
     $('homeProfile').replaceChildren();
-    $('homeTraffic').hidden=true;
-    $('homeTraffic').replaceChildren();
     $('homeEvidence').hidden=true;
     $('homeEvidence').replaceChildren();
     stopRep($('homeBody'));
@@ -5539,27 +5264,21 @@ function mountHome() {
     const info=IPReport.analyze(report.rows,report.extra);
     const identity=IPIdentity.describe(report);
     homeSupplement(report,info.rating);
-    window.IPOverview?.home(info,identity,report.rows.length);
-    // Only the base sources feed these rows. Keep them stable as supplements arrive.
+    const fraud=IPFraud.evaluate(report);
+    window.IPOverview?.home(info,identity,report.rows.length,fraud);
     const evidence=$('homeEvidence');
     const profile=$('homeProfile');
-    const profileKey=[info.network,info.rating.verdict,info.rating.excellent].join('|');
+    const profileKey=[info.network,info.rating.verdict,info.rating.excellent,fraud.summary,fraud.detail].join('|');
     if(profile.hidden||profile.dataset.network!==profileKey){
-      profile.innerHTML=IPProfile.render(report,info,identity);
+      profile.innerHTML=IPProfile.render(report,info,identity,fraud);
       profile.dataset.network=profileKey;profile.hidden=false;
-    }
-    window.IPCompare?.mount(report,session.controller.signal);
-    const traffic=$('homeTraffic');
-    if(traffic.hidden){
-      const chart=IPProfile.traffic(report,info,document.documentElement.dataset.theme);
-      if(chart){traffic.innerHTML=chart;traffic.hidden=false}
     }
     if(evidence.hidden){
       evidence.innerHTML=diagnostics(info,report.rows)+identitySummary(identity);
       evidence.hidden=false;
     }
     const {area,place,org,asn,rating,geo,asCompare}=info;
-    $('layerSignal').textContent=geo.conflict?'定位有分歧':geo.n>1?'定位 '+geo.n+' 源一致':'定位待确认';
+    $('layerSignal').textContent=geo.conflict?'定位有分歧':geo.n>1?'定位 '+geo.n+' 源一致':geo.n?'单一定位源':'未取得定位';
     $('layerNetwork').textContent=asCompare.conflict?'网络归属有分歧':asn;
     const location=geo.conflict?'定位有分歧':!geo.n?'暂无定位':
       [place,area&&!/来源|一致|定位源|分歧|差异/.test(area)?area:''].filter(Boolean).join(' · ');
@@ -5589,6 +5308,18 @@ function mountHome() {
       const rows=await queryRows(ip,s.controller.signal);
       if(!isCurrent(s))return;
       s.report=Object.assign(report,{rows,time:new Date().toLocaleString('zh-CN',{hour12:false})});
+      window.IPCompare?.mount(report,s.controller.signal,status=>{
+        if(!isCurrent(s))return;
+        report.ipsum=status;
+        redraw(report);
+        if(reports[selected]===report)showReports();
+      });
+      s.controller.signal.addEventListener('abort',()=>{
+        if(report.ipsum==='pending'){
+          report.ipsum='error';
+          if(reports[selected]===report&&!active)showReports();
+        }
+      },{once:true});
       showSummary(s.report);
       if(s.target){history.unshift(s.report);if(history.length>30)history.pop();updateButtons()}
     }catch{
@@ -5658,16 +5389,7 @@ function mountHome() {
     const report=session?.report;
     if(!report)return;
     if(e.target.closest('[data-copy-ip]'))return copy(report.ip,'已复制 IP');
-    if(e.target.closest('[data-compare]')){
-      $('homeCompare').focus({preventScroll:true});
-      $('homeCompare').scrollIntoView({block:'start'});
-      return;
-    }
-    if(e.target.closest('[data-radar]')){
-      $('homeTraffic').focus({preventScroll:true});
-      $('homeTraffic').scrollIntoView({block:'start'});
-      return;
-    }
+    if(e.target.closest('[data-fraud-rules]'))return showModal('欺诈风险计分规则',fraudRules);
     const button=e.target.closest('[data-save-ip]');
     if(!button||button.disabled)return;
     button.disabled=true;

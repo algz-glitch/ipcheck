@@ -2,18 +2,18 @@
 'use strict';
 const choices=Object.freeze({
   auth:['需登录','', '平台要求登录，尚未验证功能'],
-  rejected:['待确认','alert','访问被拒，无法确定原因'],
+  rejected:['访问被拒','alert','访问被拒，无法确定原因'],
   limit:['请求受限','alert','请求频率过高，请稍后重测'],
   offline:['未测得','alert','连接失败，请检查当前网络'],
   timeout:['未测得','alert','平台请求超时'],
   challenge:['人机验证','alert','请在原站完成人机验证'],
-  unavailable:['待确认','alert','平台服务暂时异常'],
-  unknown:['待确认','','没有足够的功能证据'],
-  redirect:['待确认','','平台要求额外跳转'],
+  unavailable:['服务异常','alert','平台服务暂时异常'],
+  unknown:['无法核实','','没有足够的功能证据'],
+  redirect:['要求跳转','','平台要求额外跳转'],
   blocked:['未解锁','bad','平台明确提示当前地区受限'],
   chat:['对话入口开放','accent','检测到输入入口，尚未验证回复'],
   catalog:['订阅开放','accent','当地注册及订阅开放，尚未验证正片'],
-  offer:['套餐开放','accent','检测到当地 Premium 套餐，权益待核验']
+  offer:['套餐开放','accent','检测到当地 Premium 套餐，未验证会员权益']
 });
 const passed=['新回复已生成','新回复已生成','新回复已生成','正片播放进度已推进','有效 Premium 会员','检测到完整曲目播放进度'];
 const validRegion=cc=>cc===''||(/^[A-Z]{2}$/.test(cc)&&!['ZZ','EU','XX','UN','AQ'].includes(cc)&&

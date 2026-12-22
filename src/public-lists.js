@@ -154,10 +154,10 @@
     }
   }
 
-  async function check(ip, { signal, onRow } = {}) {
+  async function check(ip, { signal, onRow, onlyIPsum=false } = {}) {
     if (signal?.aborted) return;
     const item = IPAddress.parse(ip);
-    await Promise.all(keys.map(async key => {
+    await Promise.all((onlyIPsum?['ipsum']:keys).map(async key => {
       let status = 'na';
       if (item?.public && (key !== 'ipsum' || item.version === 4)) {
         try {

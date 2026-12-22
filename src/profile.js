@@ -19,30 +19,7 @@
       '<path stroke="#bc233d" d="M0 .5h29M0 2.5h29M0 4.5h29M0 6.5h29M0 8.5h29M0 10.5h29M0 12.5h29"/>'+
       '<rect width="12" height="7" fill="#273872"/><g fill="#fff">'+stars+'</g></svg>';
   }
-  function radar(report,analysis) {
-    const number=analysis.asn;
-    if(report.demo||!IPAddress.parse(report.ip)?.public||!/^AS[1-9]\d{0,9}$/.test(number))return null;
-    const id=Number(number.slice(2));
-    if(id===23456||(id>=64496&&id<=131071)||id>=4200000000)return null;
-    const announced=report.rows.some(r=>r.id==='ripe'&&r.status==='ok'&&'AS'+r.data?.asn===number);
-    if(!announced&&analysis.asCompare.conflict)return null;
-    const key=number.toLowerCase();
-    return {number,announced,href:'https://radar.cloudflare.com/traffic/'+key+'#bot-vs-human',
-      embed:'https://radar.cloudflare.com/embed/BotHumanXY?theme=light&location='+key+'&ref=%2Ftraffic%2F'+key};
-  }
-  function traffic(report,analysis,mode='light') {
-    const data=radar(report,analysis);
-    if(!data)return '';
-    const src=mode==='dark'?data.embed.replace('theme=light','theme=dark'):data.embed;
-    return '<div class="pr-traffic-head"><h2>人机流量比</h2>'+chip(data.number)+
-      source('最近 7 天 · HTML 请求')+link(data.href,'Cloudflare Radar ↗')+'</div>'+
-      '<p>Human 表示人类请求，Bot 表示自动化请求。统计范围为 '+data.number+' 整个网络，不能用来判断单个 IP 或个人行为。</p>'+
-      '<iframe class="cf-radar-embed" src="'+esc(src)+'" width="800" height="468" referrerpolicy="no-referrer" '+
-      'loading="lazy" title="'+data.number+' 人机流量比 · Cloudflare Radar"></iframe>'+
-      '<div class="pr-credit"><span>图表来自 Cloudflare Radar · '+link('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')+
-      '</span>'+link(data.href,'图表未加载？查看原图 ↗')+'</div>';
-  }
-  function render(report,analysis,identity){
+  function render(report,analysis,identity,fraud=IPFraud.evaluate(report)){
     const places=report.rows.filter(r=>r.kind==='geo').sort((a,b)=>Number(b.id==='ipinfo')-Number(a.id==='ipinfo'));
     const geo=places.filter(r=>r.status==='ok'&&r.data);
     const first=key=>geo.find(r=>r.data[key]);
@@ -69,9 +46,7 @@
     const risk=analysis.risk;
     const riskInfo=Number.isFinite(risk)?
       '<strong class="pr-risk'+(risk>25?' elevated':'')+'">'+esc(risk)+' / 100</strong>'+source('IPQuery'):'<span class="pr-unknown">未取得风险分</span>';
-    const other=report.version===4&&IPAddress.parse(report.ip)?.public?
-      link('https://scamalytics.com/ip/'+encodeURIComponent(report.ip),'查看 Scamalytics 欺诈值 ↗'):'';
-    const riskNote=(risks.length?'来源标记了'+risks.join('、')+'。':'')+'风险分越高，来源评估的风险越高。该值与纯度分独立。';
+    const riskNote=(risks.length?'来源标记了'+risks.join('、')+'。':'')+'IPQuery 分数大于 25 时纯度扣 15 分，不计入 IPCheck 欺诈风险。';
     const postal=first('postal');
     const rowData=key=>{
       // IPQuery's scoring key "hosting" means is_datacenter. Keep the two claims separate.
@@ -87,9 +62,12 @@
     }).join('');
     const network=(analysis.rating.verdict==='是'?chip('住宅 IP','pr-good'):chip(analysis.network))+
       (analysis.rating.excellent?chip('纯度优秀','pr-good'):'')+
-      chip(identity.native.value==='待确认'?'原生属性待确认':identity.native.value,identity.native.value==='原生特征'?'positive':'')+
+      chip(identity.native.value,identity.native.value==='原生特征'?'positive':'')+
       (identity.isp.value==='双 ISP 特征'?chip(identity.isp.value,'positive'):'');
-    const chart=radar(report,analysis);
+    const fraudInfo='<span class="pr-fraud '+fraud.tone+'">'+
+      (fraud.value?'<b>'+esc(fraud.value)+'</b><i class="pr-fraud-meter" aria-hidden="true"><i style="width:'+fraud.score+'%"></i></i>':'')+
+      '<span>'+esc(fraud.level)+'</span></span>'+source('IPCheck · 本地评估')+
+      '<button type="button" data-fraud-rules>计分规则</button>';
     const registered=fact('登记网段');
     const registration=['登记地区','登记主体','登记年限'].map(fact).filter(v=>v&&v!=='未知').join(' · ');
     return '<table class="pr-table" aria-label="IP 归属与风险"><tbody>'+
@@ -98,13 +76,11 @@
       label('国家 / 地区',locations?'<div class="pr-places">'+locations+'</div>':'')+
       label('经纬度',coords,point?'IP 库估算位置，不能代表设备的精确位置。':'')+
       label('ASN',number?link('https://stat.ripe.net/'+number,number):'',analysis.asCompare.conflict?'多源 ASN 有分歧。':'')+
-      label('人机流量比',chart?esc(chart.number)+source('近 7 天 · Cloudflare Radar')+
-        '<button type="button" data-radar>查看下方实时报表 ↓</button>':'',chart?'按整个 ASN 统计，不计入单个 IP 的纯度分。':
-        analysis.asCompare.conflict?'ASN 有分歧，缺少可核实的路由公告。':'未取得可用的公网 ASN。')+
       label('ASN 所有者',org)+
       label('企业',provider?(company?'':chip('ISP'))+esc(company?.data.company||carrier?.data.isp)+source(provider.name):'',!company&&carrier?'仅取得接入运营商，未核实实际使用企业。':'')+
       label('IP 类型',network)+
-      label('风险分',riskInfo+'<button type="button" data-compare>对比欺诈分 ↓</button>'+other,riskNote)+
+      label('欺诈风险',fraudInfo,fraud.detail+' 反映网络风险信号，不代表个人欺诈概率。')+
+      label('风险分',riskInfo,riskNote)+
       label('IP 范围',identity.prefix?esc(identity.prefix)+source('RIPEstat · 路由公告'):'',registered&&registered!=='未知'?'RDAP 登记网段 '+registered:'')+
       label('时区',esc(fact('地区时区')))+
       label('邮政编码',postal?esc(postal.data.postal)+source(postal.name):'')+
@@ -173,5 +149,5 @@
     return new Promise((resolve,reject)=>snapshot(root,time).toBlob(blob=>
       blob?resolve(blob):reject(Error('export failed')),'image/png'));
   }
-  globalThis.IPProfile=Object.freeze({render,imageBlob,radar,traffic});
+  globalThis.IPProfile=Object.freeze({render,imageBlob});
 })();

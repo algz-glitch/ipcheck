@@ -39,7 +39,8 @@ test('无有效来源时不推断出口类型、国家、ASN 或风险分', () =
   const r = analyze(rows);
   assert.equal(r.received, 0);
   assert.equal(r.errors, 4);
-  assert.equal(r.network, '待确认');
+  assert.equal(r.network, '检测失败');
+  assert.equal(r.rating.verdict, '检测失败');
   assert.equal(r.geo.n, 0);
   assert.equal(r.asCompare.n, 0);
   assert.equal(r.tone, 'bad');
@@ -59,7 +60,8 @@ test('仅一个来源命中已知 ASN 也不判定类型，不把失败行残留
   rows[0].data = { asn: '7018', country: 'US', flags: { vpn: true }, risk: 95 };
   const r = analyze(rows);
   assert.equal(r.received, 1);
-  assert.equal(r.network, '待确认');
+  assert.equal(r.network, '仅单一来源');
+  assert.equal(r.rating.verdict, '检测失败');
   assert.equal(r.geo.n, 1);
   assert.equal(r.asn, 'AS13335');
   assert.equal(r.conflict, false);
@@ -119,9 +121,26 @@ test('ASN 分歧时按 RIPEstat 展示路由归属，不混入另一个 ASN 的�
   assert.equal(r.geo.conflict, false);
   assert.equal(r.asn, 'AS13335');
   assert.equal(r.org, 'Sample CDN');
-  assert.equal(r.network, '待确认');
+  assert.equal(r.network, 'ASN 冲突');
+  assert.equal(r.rating.verdict, '未达住宅标准');
   assert.match(r.summary, /ASN/);
   assert.notEqual(r.tone, 'accent');
+});
+
+test('缺少 ASN 与有 ASN 但未匹配网络类型时，按可用证据分别说明', () => {
+  const base = { ipquery:{country:'US', flags:clean, risk:0}, ipwho:{country:'US'} };
+  const missing=analyze(fixture(base));
+  assert.equal(missing.network,'缺少 ASN');
+  assert.equal(missing.rating.verdict,'检测失败');
+  assert.match(missing.summary,/未提供 ASN/);
+  const rows=fixture({...base,ripe:{asn:'64496'}});
+  const other=analyze(rows);
+  assert.equal(other.network,'已识别 ASN');
+  assert.equal(other.rating.verdict,'未达住宅标准');
+  assert.match(other.summary,/AS64496/);
+  const text=exportText(rows);
+  assert.match(text,/住宅 IP（推断）\s+未达住宅标准/);
+  assert.doesNotMatch(text,/待确认|非住宅|住宅 IP（推断）\s+否/);
 });
 
 test('单源仅提供一部分标记时，其余保持未知，移动网络不计风险', () => {

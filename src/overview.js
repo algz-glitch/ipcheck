@@ -14,7 +14,7 @@
   const heading = (name, target) => '<h2><button type="button" data-go="' + target + '"><span>' + name +
     '</span><span class="ov-action"><span></span>' + arrow + '</span></button></h2>';
 
-  const facts=['网络类型','原生 IP 判断','风险标记','有效来源'];
+  const facts=['网络类型','原生 IP 判断','风险标记','欺诈风险','有效来源'];
   const checks=[['target','环境一致性','env'],['globe','WebRTC 出口','rtc'],['stack','DNS 解析出口','resolver'],['shield','渲染稳定性','gpu']];
   // Only static UI and SVG go into the template. Observations are text nodes.
   root.innerHTML = '<div class="ov-panel">' +
@@ -34,8 +34,7 @@
     '<ul>' + IPLatency.nodes.map(() => '<li><span></span><span class="ov-track" aria-hidden="true"><i></i></span><strong></strong></li>').join('') +
     '</ul></div></div>'+
     '<section id="homeProfile" tabindex="-1" aria-label="IP 信息" hidden></section>'+
-    '<section id="homeCompare" tabindex="-1" aria-label="欺诈风险对比" hidden></section>'+
-    '<section id="homeTraffic" tabindex="-1" aria-label="人机流量比" hidden></section>'+
+    '<section id="homeCompare" tabindex="-1" aria-label="公开名单比对" hidden></section>'+
     '<section id="homeEvidence" aria-label="住宅特征与风险明细" hidden></section>'+
     '<section class="ov-panel ov-local" id="homeLocal" aria-label="本机环境检测">'+
       '<div class="ov-local-head"><div><h2>本机环境检测</h2><span id="homeLocalStatus" role="status"></span></div>'+
@@ -121,17 +120,17 @@
     });
     get('.ov-criteria').replaceChildren(...items);
   }
-  function home(a,identity,total) {
+  function home(a,identity,total,fraud) {
     get('.ov-facts .ov-action span').textContent=a?'归属与风险':'检测我的 IP';
-    const values=a?[a.network,identity?.native?.value,a.flagLabel,a.received+' / '+total]:[];
-    fields.forEach((el,i)=>{el.textContent=values[i]||'—';el.dataset.tone=i===2&&a?.hits.length?'alert':''});
+    const values=a?[a.network,identity?.native?.value,a.flagLabel,fraud?.summary,a.received+' / '+total]:[];
+    fields.forEach((el,i)=>{el.textContent=values[i]||'—';el.dataset.tone=i===3?fraud?.tone||'':i===2&&a?.hits.length?'alert':''});
     const rating = a?.rating;
     const n = rating?.score;
     const scored = Number.isFinite(n) && n >= 0 && n <= 100;
     const score = scored ? String(n) : a ? '未评分' : '待实测';
     const label = scored && rating.partial ? '纯度暂计 / 100' : '纯度 / 100';
     const verdict = rating?.verdict === '是' ? '符合住宅 IP 特征' :
-      rating?.verdict === '否' ? '不符合住宅 IP 特征' : '住宅 IP 待确认';
+      rating?.verdict === '否' ? '不符合住宅 IP 特征' : rating?.verdict||'住宅属性未检测';
     ring.style.setProperty('--ov-score', (scored ? n : 0) + '%');
     ring.classList.toggle('ov-empty', !scored);
     ring.querySelector('strong').textContent = score;
@@ -154,7 +153,7 @@
       const state = item.querySelector('.ov-state');
       const label = text(row?.label) || '待实测';
       const region = text(row?.region);
-      const place = region && region !== '—' ? region : label==='检测中'?'地区检测中':label==='待实测'?'地区待确认':'地区未核实';
+      const place = region && region !== '—' ? region : label==='检测中'?'地区检测中':label==='待实测'?'地区未检测':'地区未核实';
       const name = text(row?.name) || names[i];
       if (label === '已解锁' && row?.tone === 'ok') confirmed++;
       if (label !== '待实测') measured = true;

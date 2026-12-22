@@ -52,28 +52,57 @@ test('登记地和两家定位库不一致时只提示跨区特征，登记地�
   assert.match(result.native.detail, /US.*JP/);
 });
 
-test('单源、重复、矛盾、无有效登记、非地区标记、错误响应均不能给出地区结论', () => {
+test('只统计独立且有效的定位来源，缺失与分歧分别说明原因', () => {
   for (const rows of [
     [geo('ipquery'), reg()], [geo('ipquery'), geo('ipquery'), reg()],
-    [geo('ipquery'), geo('ipinfo'), geo('ipwho', 'GB'), reg()],
-    [geo('ipquery'), geo('ipinfo')], [geo('ipquery'), geo('ipinfo'), reg({ country: 'EU' })],
-    [geo('ipwho', 'ZZ'), geo('ipinfo', 'ZZ'), reg({ country: 'ZZ' })],
     [geo('ipquery'), geo('ipinfo', 'US', { ip: '192.0.2.1' }), reg()],
     [geo('ipquery'), { ...geo('ipwho'), status: 'timeout' }, reg()],
-    [geo('ipquery'), geo('ipwho'), { ...reg(), status: 'error' }],
-    [geo('ipquery'), geo('ipwho'), reg({ prefix: '192.0.3.0/24' })]
-  ]) assert.equal(report(...rows).native.value, '待确认');
+    [geo('ipquery'), geo('ipwho', 'ZZ'), reg()]
+  ]) assert.equal(report(...rows).native.value, '仅一个定位来源');
+  const conflict = report(geo('ipquery'), geo('ipinfo'), geo('ipwho', 'GB'), reg());
+  assert.equal(conflict.native.value, '定位来源有分歧');
+  assert.match(conflict.native.detail, /US.*GB/);
+  assert.equal(conflict.isp.value, '双 ISP 特征');
+  for (const rows of [
+    [geo('ipquery'), geo('ipinfo')], [geo('ipquery'), geo('ipinfo'), reg({ country: 'EU' })],
+    [geo('ipquery'), geo('ipwho'), { ...reg(), status: 'error' }]
+  ]) assert.equal(report(...rows).native.value, '缺少登记地区');
+  const invalid = report(geo('ipwho', 'ZZ'), geo('ipinfo', 'ZZ'), reg({ country: 'ZZ' }));
+  assert.equal(invalid.native.value, '缺少定位记录');
+  assert.match(invalid.native.detail, /未取得有效的 RDAP 登记地区/);
 });
 
-test('双 ISP 需要两端信号，排除 ASN 冲突、云服务和失配网段', () => {
-  for (const rows of [
-    [geo('ipquery'), route()], [reg()], [geo('ipquery'), reg({ org: 'Example Networks' })],
-    [geo('ipquery'), reg(), route(undefined, '64512')],
-    [geo('ipquery', 'US', { asn: '15169', org: 'Comcast' }), reg()],
-    [geo('ipquery'), reg({ org: 'Comcast Hosting' })],
-    [geo('ipquery'), reg({ prefix: '192.0.3.0/24' })],
-    [geo('ipquery'), reg(), route('192.0.2.128/25')]
-  ]) assert.equal(report(...rows).isp.value, '待确认');
+test('区分缺少证据、ASN 分歧、公共网络和托管特征', () => {
+  assert.equal(report(geo('ipquery'), route()).isp.value, '缺少登记名称');
+  assert.equal(report(reg()).isp.value, '缺少 ASN');
+  assert.equal(report(geo('ipquery', 'US', { asn: '174' }), reg()).isp.value, '缺少接入信息');
+  assert.equal(report(geo('ipquery'), reg(), route(undefined, '64512')).isp.value, 'ASN 来源有分歧');
+  assert.equal(report(geo('ipquery', 'US', { asn: '15169', org: 'Comcast' }), reg()).isp.value, '公共基础设施');
+  assert.equal(report(geo('ipquery'), reg({ org: 'Comcast Hosting' })).isp.value, '托管网络特征');
+});
+
+test('只有接入信息和登记名称都可用时才报告哪一端未匹配运营商', () => {
+  const other = geo('ipquery', 'US', { asn: '174', org: 'Example Networks' });
+  const unknownReg = reg({ org: 'Example Networks' });
+  for (const [rows, detail] of [
+    [[geo('ipquery'), unknownReg], /登记名称未匹配/],
+    [[other, reg()], /接入网络未匹配/],
+    [[other, unknownReg], /接入网络和 RDAP 登记名称均未匹配/]
+  ]) {
+    const { isp } = report(...rows);
+    assert.equal(isp.value, '未匹配双 ISP');
+    assert.match(isp.detail, detail);
+  }
+});
+
+test('登记网段失配时排除登记证据，公告网段失配不影响登记地区对比', () => {
+  const geoRows = [geo('ipquery'), geo('ipinfo')];
+  const wrongReg = report(...geoRows, reg({ prefix: '192.0.3.0/24' }));
+  assert.equal(wrongReg.native.value, '登记网段不匹配');
+  assert.equal(wrongReg.isp.value, '登记网段不匹配');
+  const wrongRoute = report(...geoRows, reg(), route('192.0.2.128/25'));
+  assert.equal(wrongRoute.native.value, '原生特征');
+  assert.equal(wrongRoute.isp.value, '公告网段不匹配');
 });
 
 test('公告地址必须对齐并包含原 IP，登记网段从多个分配范围中匹配', () => {
@@ -109,8 +138,12 @@ test('无记录和请求失败分开处理，不补入本机时区、未来日�
   }
   assert.equal(value(report(geo('ipinfo', 'US', { timezone: 'Bad/Zone' })), '地区时区'), '未知');
   const result = describe();
-  assert.equal(result.native.value, '待确认');
-  assert.equal(result.isp.value, '待确认');
+  assert.equal(result.native.value, '地址无效');
+  assert.equal(result.isp.value, '地址无效');
+  const empty = report();
+  assert.equal(empty.native.value, '缺少定位记录');
+  assert.equal(empty.isp.value, '缺少 ASN');
+  assert.match(empty.isp.detail, /RDAP 登记名称/);
   assert.equal(result.prefix, '');
   assert.ok(result.facts.every(f => f.value === '未知'));
 });

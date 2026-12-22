@@ -364,18 +364,14 @@
 .home-info .hero-tags{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .home-info .hero-tags .pr-good::before{background:none;border-radius:0;margin:0}
 .score-main .pr-good{vertical-align:middle}
-#homeTraffic{scroll-margin-top:16px;margin-top:22px;padding:22px 26px;border-radius:20px;background:var(--surface);box-shadow:0 0 0 1px var(--line)}
-#homeTraffic:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
-#homeTraffic h2{font-size:18px;margin:0}
-#homeTraffic :is(.pr-traffic-head,.pr-credit){display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
-#homeTraffic p,#homeTraffic .pr-credit{font-size:13px;color:var(--muted);line-height:1.65}
-#homeTraffic p{margin:10px 0 14px}
-#homeTraffic a{font-size:13px;color:var(--blue);text-underline-offset:3px}
-#homeTraffic .pr-traffic-head a{margin-left:auto}
-#homeTraffic .pr-credit{justify-content:space-between;margin-top:12px}
-#homeTraffic iframe{display:block;border:0;border-radius:12px;width:100%;max-width:100%;height:484px;background:var(--tint)}
-@container overview (max-width:640px){
-  #homeTraffic{padding:18px 14px}
-  #homeTraffic .pr-traffic-head a{margin-left:0}
-  #homeTraffic iframe{height:660px}
-}
+#dashboard .ov-facts dd[data-tone="low"],.pr-fraud.low{color:var(--green)}
+#dashboard .ov-facts dd[data-tone="high"],.pr-fraud.high{color:var(--red)}
+#dashboard .ov-facts dd[data-tone="muted"],.pr-fraud.muted{color:var(--muted)}
+.pr-fraud.alert{color:var(--warn)}
+#dashboard .ov-facts dd[data-tone="partial"],.pr-fraud.partial{color:var(--blue)}
+.pr-fraud{display:inline-flex;align-items:baseline;gap:9px;flex-wrap:wrap}
+.pr-fraud b{font-size:18px;font-weight:650}
+.pr-fraud span{font-weight:600;font-size:13px;padding:3px 8px;border-radius:6px;background:color-mix(in srgb,currentColor 8%,transparent)}
+.pr-fraud-meter{width:100px;height:5px;align-self:center;overflow:hidden;border-radius:5px;background:var(--line)}
+.pr-fraud-meter i{display:block;height:100%;border-radius:5px;background:currentColor}
+@container overview (max-width:535px){.pr-fraud-meter{display:none}}

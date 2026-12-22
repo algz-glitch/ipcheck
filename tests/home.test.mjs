@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
-const code = ['address', 'egress', 'report', 'identity', 'profile', 'app'].map(name =>
+const code = ['address', 'egress', 'report', 'identity', 'fraud', 'profile', 'app'].map(name =>
   readFileSync(new URL('../src/' + name + '.js', import.meta.url), 'utf8')).join('\n;\n');
 const v4 = '8.8.8.8', v6 = '2606:4700:4700::1111';
 const flush = () => new Promise(resolve => setImmediate(resolve));
@@ -31,7 +31,7 @@ function extraRows({ ip, version, localEgress }) {
       : { status: 'na', text: '仅核验本机出口' }
   };
 }
-function mount({ search = '', observe, query, supplement } = {}) {
+function mount({ search = '', observe, query, supplement, lists, compare } = {}) {
   const events = {}, elements = new Map(), visits = [], jobs = [], checks = [], timers = new Map();
   let serial = 0, focus = 0;
   class Element {
@@ -94,9 +94,12 @@ function mount({ search = '', observe, query, supplement } = {}) {
       }
     }
   };
+  env.IPPublicLists=lists;
+  env.IPCompare=compare;
   env.window = env;
   runInNewContext(code, env);
   return { get, visits, jobs, checks, timers, events, api: env.IPHome, focused: () => focus,
+    has: id => elements.has(id),
     inspectReport(ip) { env.IPLookup.inspect(ip); },
     submit(ip) { get('address').value = ip; get('form').onsubmit({ preventDefault() {} }); } };
 }
@@ -272,24 +275,67 @@ const enter = (get, ip) => {
   return get('homeEdit').onsubmit({preventDefault(){}});
 };
 
+test('换地址或重试时旧名单响应不能改变新地址的欺诈风险',async()=>{
+  const jobs=[];
+  const {get}=mount({compare:{clear(){},mount(r,signal,publish){
+    jobs.push(publish);
+    publish('pending');
+  }}});
+  await flush();
+  jobs[0]('hit');
+  assert.match(get('homeProfile').innerHTML,/55 \/ 100.*高风险/);
+  await enter(get,'1.1.1.1');
+  jobs[1]('clear');
+  jobs[0]('hit');
+  assert.match(get('homeProfile').innerHTML,/0 \/ 100.*未见命中/);
+  assert.doesNotMatch(get('homeProfile').innerHTML,/高风险|待确认/);
+  jobs[1]('pending');
+  assert.match(get('homeProfile').innerHTML,/检测中/);
+  jobs[1]('hit');
+  get('homeDetails').onclick();
+  assert.match(get('homeBody').innerHTML,/IPCheck 欺诈风险.*55 \/ 100/);
+});
+
+test('停止批量检测会同步结束名单查询，迟到的命中不再重绘',async()=>{
+  const feed=deferred();
+  const {get,submit}=mount({search:'?auto=0',lists:{async check(ip,{onlyIPsum,onRow}){
+    assert.equal(onlyIPsum,true);
+    await feed.promise;
+    onRow('ipsum','hit');
+  }}});
+  get('batch').onclick();
+  get('list').value='1.1.1.1 9.9.9.9';
+  submit('');
+  await flush();
+  assert.match(get('progress').textContent,/已完成 0 \/ 2/);
+  assert.match(get('report').innerHTML,/IPsum 比对中/);
+  submit('');
+  const result=get('report').innerHTML;
+  assert.doesNotMatch(result,/检测中|比对中/);
+  assert.match(result,/IPsum 查询失败/);
+  feed.resolve();
+  await flush();
+  assert.equal(get('report').innerHTML,result);
+});
+
 test('首页直接展示住宅、风险和归属依据，手动换地址时先清空并复用报告判断',async()=>{
   const next=deferred();
-  const {get,jobs}=mount({query:ip=>ip===v4?rows:next.promise});
+  const {get,jobs,has}=mount({query:ip=>ip===v4?rows:next.promise});
   await flush();
   const evidence=get('homeEvidence'),profile=get('homeProfile');
   assert.equal(profile.hidden,false);
   assert.ok(profile.innerHTML.includes(v4));
-  assert.match(get('homeTraffic').innerHTML,/location=as15169/);
+  assert.match(profile.innerHTML,/AS15169/);
+  assert.equal(has('homeTraffic'),false);
   assert.equal(evidence.hidden,false);
   assert.equal(get('homeDialog').open,false);
-  for(const label of ['住宅特征','风险明细','原生 IP 判断','双 ISP 判断','Example &amp; Co','资料不足','未知','待确认'])
+  for(const label of ['住宅特征','风险明细','原生 IP 判断','双 ISP 判断','Example &amp; Co','资料不足','未知','仅一个定位来源'])
     assert.ok(evidence.innerHTML.includes(label),label);
   const request=enter(get,'1.1.1.1');
   assert.equal(evidence.hidden,true);
   assert.equal(evidence.innerHTML,'');
   assert.equal(profile.hidden,true);
   assert.equal(profile.innerHTML,'');
-  assert.equal(get('homeTraffic').innerHTML,'');
   next.resolve([
     {id:'ipquery',kind:'geo',status:'ok',data:{country:'US',asn:'7922',isp:'Comcast <Test>',flags:{proxy:false,vpn:true}}},
     {id:'ipwho',kind:'geo',status:'ok',data:{country:'US',asn:'7922'}},
@@ -302,7 +348,8 @@ test('首页直接展示住宅、风险和归属依据，手动换地址时先�
   assert.equal(profile.hidden,false);
   assert.match(profile.innerHTML,/1\.1\.1\.1/);
   assert.ok(!profile.innerHTML.includes(v4));
-  assert.match(get('homeTraffic').innerHTML,/location=as7922/);
+  assert.match(profile.innerHTML,/AS7922/);
+  assert.equal(has('homeTraffic'),false);
   assert.doesNotMatch(evidence.innerHTML,/Example &amp; Co|<Test>|data-route/);
   const values=['Comcast &lt;Test&gt;','COMCAST-CABLE','cpe-123.example.invalid','原生特征','双 ISP 特征','已标记','未标记'];
   for(const value of values)assert.ok(evidence.innerHTML.includes(value),value);
@@ -315,7 +362,6 @@ test('首页直接展示住宅、风险和归属依据，手动换地址时先�
   assert.equal(evidence.innerHTML,'');
   assert.equal(profile.hidden,true);
   assert.equal(profile.innerHTML,'');
-  assert.equal(get('homeTraffic').innerHTML,'');
 });
 
 test('大号 IP 可直接查询 IPv4/IPv6，报告和返回我的 IP 互不混淆', async () => {

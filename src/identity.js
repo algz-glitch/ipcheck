@@ -85,30 +85,57 @@
     const countries = unique(geo.map(r => country(r.data.country)));
     const voters = new Set(geo.filter(r => country(r.data.country)).map(r => r.id));
     const cc = country(reg.country);
-    const conflict = countries.length > 1 || analysis.geo.conflict;
-    const location = !conflict && voters.size >= 2 ? countries[0] : '';
-    const native = { value: '待确认', detail: '需至少两个独立定位来源一致，并取得 RDAP 登记地区。' };
-    if (!target || mismatch) native.detail = '无法核实登记网段与该地址的对应关系。';
-    else if (conflict) native.detail = '定位来源存在分歧，无法判断登记地和使用地是否一致。';
-    else if (location && cc) {
-      native.value = location === cc ? '原生特征' : '跨区广播特征';
-      native.detail = '登记地 ' + cc + '，' + voters.size + ' 个定位来源指向 ' + location + '。仅为地区比对推断，不能确定实际广播位置。';
+    const conflict = countries.length > 1;
+    const invalid = !target ? { value: '地址无效', detail: '报告缺少有效的 IPv4 或 IPv6 地址。' } :
+      mismatch ? { value: '登记网段不匹配', detail: 'RDAP 返回的网段无效或不包含该 IP，已排除这份登记资料。' } : null;
+    let native = invalid;
+    if (!invalid) {
+      const location = countries[0];
+      const registrationInfo = cc ? 'RDAP 登记地为 ' + cc + '。' : '未取得有效的 RDAP 登记地区。';
+      if (conflict) {
+        native = { value: '定位来源有分歧', detail: '定位结果分别指向 ' + countries.join('、') + '。' + registrationInfo };
+      } else if (voters.size < 2) {
+        native = { value: voters.size ? '仅一个定位来源' : '缺少定位记录',
+          detail: (voters.size ? '仅一个来源指向 ' + location + '。' : '未取得有效的定位地区。') +
+            registrationInfo + '比对需要至少两个独立定位来源一致。' };
+      } else {
+        const observed = voters.size + ' 个定位来源指向 ' + location + '。';
+        native = cc ? { value: location === cc ? '原生特征' : '跨区广播特征',
+          detail: registrationInfo + observed + '仅为地区比对推断，不能确定实际广播位置。' } :
+          { value: '缺少登记地区', detail: observed + registrationInfo };
+      }
     }
 
     const asn = analysis.asCompare.conflict ? '' : analysis.asCompare.best;
     const related = geo.filter(r => asn && r.data.asn === asn);
     const orgs = unique(related.map(r => clean(r.data.org)));
     const carriers = unique(related.map(r => clean(r.data.isp)));
-    const isp = { value: '待确认', detail: '接入运营商和登记名称需分别匹配运营商特征。' };
-    const hosting = /托管网络|公共基础设施/.test(analysis.network) ||
+    const hosting = /托管网络/.test(analysis.network) ||
       /\b(?:hosting|data ?cent(?:er|re)|vps|cloud|ipxo|ip lease)\b/i.test([reg.org, ...orgs, ...carriers].join(' '));
-    if (!target || mismatch || badRoute || analysis.asCompare.conflict) {
-      isp.detail = '地址段或 ASN 归属未能一致核实。';
-    } else if (hosting) {
-      isp.detail = '存在托管或公共网络特征，暂不判定为双 ISP。';
-    } else if (asn && analysis.signals[0]?.match === true && analysis.signals[1]?.match === true) {
-      isp.value = '双 ISP 特征';
-      isp.detail = '接入网络和 RDAP 登记名称均匹配常见运营商，仅凭此项不能确定住宅属性。';
+    const accessMatch = analysis.signals[0]?.match === true;
+    const registryMatch = analysis.signals[1]?.match === true;
+    let isp = invalid;
+    if (!invalid) {
+      if (badRoute) {
+        isp = { value: '公告网段不匹配', detail: 'RIPEstat 返回的公告网段无效或不包含该 IP。' };
+      } else if (analysis.asCompare.conflict) {
+        isp = { value: 'ASN 来源有分歧', detail: '不同来源报告了不同的 ASN，无法确认接入网络归属。' };
+      } else if (analysis.network === '公共基础设施') {
+        isp = { value: '公共基础设施', detail: '该 ASN 用于公共网络服务，不能据此认定双 ISP。' };
+      } else if (hosting) {
+        isp = { value: '托管网络特征', detail: '网络归属或登记名称带有托管特征，不满足双 ISP 判断条件。' };
+      } else if (!asn) {
+        isp = { value: '缺少 ASN', detail: '未取得接入网络的 ASN。' + (clean(reg.org) ? '' : '也未取得 RDAP 登记名称。') };
+      } else if (!clean(reg.org)) {
+        isp = { value: '缺少登记名称', detail: '已取得 AS' + asn + '，但缺少可比对的 RDAP 登记名称。' };
+      } else if (!accessMatch && !orgs.length && !carriers.length) {
+        isp = { value: '缺少接入信息', detail: '仅凭 AS' + asn + ' 无法识别接入运营商，来源未提供该网络的运营商或组织名称。' };
+      } else if (accessMatch && registryMatch) {
+        isp = { value: '双 ISP 特征', detail: '接入网络和 RDAP 登记名称均匹配常见运营商，仅凭此项不能确定住宅属性。' };
+      } else {
+        const unmatched = accessMatch ? 'RDAP 登记名称' : registryMatch ? '接入网络' : '接入网络和 RDAP 登记名称均';
+        isp = { value: '未匹配双 ISP', detail: unmatched + '未匹配常见运营商特征。比对范围仅限已收录的运营商。' };
+      }
     }
 
     const facts = [];

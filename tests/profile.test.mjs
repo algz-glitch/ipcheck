@@ -4,6 +4,7 @@ import '../src/address.js';
 import '../src/sources.js';
 import '../src/report.js';
 import '../src/identity.js';
+import '../src/fraud.js';
 import '../src/profile.js';
 
 const ip = '1.1.1.1';
@@ -103,12 +104,12 @@ test('隐私标志区分明确真值、明确否定、来源分歧和资料缺�
     assert.ok(network.includes(pair), pair);
 });
 
-test('风险分只标为 IPQuery，Scamalytics 只提供独立链接，不用纯度或其他来源填补风险分', () => {
+test('风险分只标为 IPQuery，没有第三方对比入口，不用纯度或其他来源填补风险分', () => {
   for (const score of [0, 87]) {
     const html = render([geo('ipquery', { risk: score })]);
     const risk = cell(html, '风险分');
     assert.ok(value(html, '风险分').startsWith(score + ' / 100 IPQuery'));
-    assert.match(risk, /<a href="https:\/\/scamalytics\.com\/ip\/1\.1\.1\.1"[^>]*>查看 Scamalytics [^<]*<\/a>/);
+    assert.doesNotMatch(html, /scamalytics|ipqualityscore|ipqs|data-compare|对比欺诈分/i);
     assert.equal((risk.match(/\/ 100/g) || []).length, 1);
   }
   const missing = render([geo('ipquery', {}, 'limited'), geo('ipinfo', { risk: 89 })]);
@@ -126,7 +127,7 @@ test('不可信的定位、运营商、企业与来源名称在表格中只能�
   for (const name of ['国家 / 地区','经纬度','ASN 所有者','企业','邮政编码'])
     assert.match(cell(html, name), /&lt;img src=x onerror=&quot;x&quot;&gt;&amp;&#39;/);
   for (const [tag] of html.matchAll(/<a [^>]+>/g)) {
-    assert.match(tag, /href="https:\/\/(?:stat\.ripe\.net|scamalytics\.com|www\.openstreetmap\.org)\//);
+    assert.match(tag, /href="https:\/\/(?:stat\.ripe\.net|www\.openstreetmap\.org)\//);
     assert.match(tag, /rel="noreferrer noopener"/);
   }
 });
@@ -177,28 +178,10 @@ test('住宅和优秀绿标分开判断，资料不足、低于门槛或风险�
   assert.ok(IPReport.analyze(atLimit).rating.score<85);
   assert.doesNotMatch(labels(atLimit),/纯度优秀/);
 });
-test('人机流量使用公告 ASN 和官方图表，不向图表传入目标 IP 或本机环境',()=>{
+test('保留公告 ASN 和归属链接，不展示人机流量图表或入口',()=>{
   const rows=[geo('ipquery',{asn:'13335'}),{id:'ripe',kind:'asn',status:'ok',data:{asn:'15169'}}];
-  const report={ip,rows},a=IPReport.analyze(rows);
-  assert.ok(a.asCompare.conflict);
-  const src=IPProfile.traffic(report,a);
-  assert.match(src,/Cloudflare Radar/);
-  assert.match(src,/https:\/\/radar\.cloudflare\.com\/embed\/BotHumanXY\?theme=light&amp;location=as15169&amp;ref=%2Ftraffic%2Fas15169"/);
-  assert.match(src,/referrerpolicy="no-referrer"/);
-  assert.match(src,/loading="lazy"/);
-  assert.match(src,/traffic\/as15169#bot-vs-human/);
-  assert.ok(!src.includes(ip)&&!src.includes('13335'));
-  assert.match(IPProfile.traffic(report,a,'dark'),/theme=dark/);
-  assert.match(cell(render(rows),'人机流量比'),/data-radar/);
-  assert.equal(IPProfile.traffic({...report,demo:true},a),'');
-  for(const asn of ['AS0','AS23456','AS65535','AS4200000001','ASxyz','AS123&foo=1'])
-    assert.equal(IPProfile.traffic(report,{...a,asn}),'');
-});
-test('缺少可用 ASN 或多源有分歧且无公告时不展示错误流量数据',()=>{
-  const rows=[geo('ipquery',{asn:'13335'}),geo('ipwho',{asn:'15169'}),geo('ipinfo',{asn:'13335'})];
-  assert.equal(IPProfile.traffic({ip,rows},IPReport.analyze(rows)),'');
-  assert.doesNotMatch(cell(render(rows),'人机流量比'),/data-radar/);
-  assert.doesNotMatch(cell(render([]),'人机流量比'),/data-radar/);
-  const v6={ip:'2606:4700:4700::1111',rows:[rows[0]]};
-  assert.match(IPProfile.traffic(v6,IPReport.analyze(v6.rows)),/location=as13335/);
+  const html=render(rows);
+  assert.ok(IPReport.analyze(rows).asCompare.conflict);
+  assert.match(cell(html,'ASN'),/href="https:\/\/stat\.ripe\.net\/AS15169"/);
+  assert.doesNotMatch(html,/人机流量比|data-radar|radar\.cloudflare\.com|<iframe/i);
 });

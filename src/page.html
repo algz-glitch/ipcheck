@@ -130,23 +130,7 @@
 <p>检测工具使用系统网络，浏览器代理可能采用其他线路。macOS 或 Linux 可在解压目录运行 <code>node --use-system-ca verify.cjs</code> 后导入结果码。<a href="https://github.com/algz-glitch/ipcheck/tree/main/local" target="_blank" rel="noopener noreferrer">查看源码 ↗</a></p>
 </details></article></section>
 </main>
-<footer class="wrap"><span>IPCheck <span class="ver">v5.7</span></span><button id="privacy">数据来源与隐私<svg class="ico"><use href="#i-info"/></svg></button></footer>
-<dialog id="scoreModal" aria-labelledby="scoreTitle">
-<form id="scoreForm" autocomplete="off">
-<div class="modal-head"><h2 id="scoreTitle">导入 <span id="scoreProvider"></span> 结果</h2>
-<button class="icon" type="button" id="dismissScore" aria-label="关闭导入"><svg class="ico"><use href="#i-x"/></svg></button></div>
-<div class="fc-entry">
-<p>查询目标　<strong id="scoreTarget"></strong></p>
-<label for="scoreInput">粘贴一份查询结果</label>
-<textarea id="scoreInput" rows="6" autocapitalize="off" spellcheck="false" autocomplete="off" autocorrect="off" required></textarea>
-<label class="fc-file" for="scoreFile">或选择 JSON / TXT 文件（最多 64 KB）</label>
-<input type="file" id="scoreFile" accept="application/json,text/plain,.txt,.json">
-<p class="fc-note">仅在浏览器中解析，换 IP 或刷新即清除。请勿粘贴密钥、登录信息或带凭据的网址。</p>
-<div id="scoreError" role="alert"></div>
-<label id="scoreConsent" hidden><input id="scoreConfirm" type="checkbox">我确认这条结果属于上方 IP</label>
-<div class="fc-footer"><button class="minor" id="cancelScore" type="button">取消</button>
-<button id="applyScore" type="submit">导入对比</button></div>
-</div></form></dialog>
+<footer class="wrap"><span>IPCheck <span class="ver">v5.8</span></span><button id="privacy">数据来源与隐私<svg class="ico"><use href="#i-info"/></svg></button></footer>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="modal-head"><h2 id="modalTitle"></h2><button class="icon" id="close" aria-label="关闭"><svg class="ico"><use href="#i-x"/></svg></button></div><div id="body"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <noscript>请允许 JavaScript 运行以使用检测功能。</noscript>

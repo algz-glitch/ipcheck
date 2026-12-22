@@ -91,21 +91,36 @@
     if(sample?.status==='ok'&&sample.total>=4&&sample.completed===sample.total&&sample.resi===0)
       cut(10,'同 /24 网段的完整抽样中未见住宅宽带反解','邻居采样');
     else if(sample&&!['ok','na'].includes(sample.status))missing.push('完整邻居采样');
-    const usable=rows.filter(r=>r.status==='ok').length>=2 && !!asn
-      && (geo.n>0 || !!reg.org) && (count>0 || !!reg.org || infrastructure);
+    const sources=rows.filter(r=>r.status==='ok').length;
+    const failure=!sources?'没有来源返回有效记录。':
+      sources<2?'只有一个有效来源，无法交叉核对。':
+      !asn?(networks.conflict?'来源报告的 ASN 冲突，无法确定路由归属。':'没有取得网络归属 ASN。'):
+      !geo.n&&!reg.org?'缺少定位和登记机构记录。':
+      !count&&!reg.org&&!infrastructure?'缺少代理类标记和登记机构记录。':'';
+    const usable=!failure;
     const total=deductions.reduce((s,d)=>s+d.points,0);
     const score=usable?Math.max(0,100-total):null;
-    const likely=usable&&isp&&!!reg.org&&residential&&count===4&&flags.mobile===false&&
-      !hits.length&&risk!=null&&risk<=25&&geo.n>=2&&networks.n>=2&&
-      !networks.conflict&&!geo.conflict&&!businessReg&&score>=75;
-    let verdict='待确认',reason='公开证据不足，无法确认是否为固定住宅接入。';
-    if(usable&&!networks.conflict&&(infrastructure||flags.hosting===true||flags.mobile===true)) {
+    // An unmet criterion describes this report, not a negative identification.
+    let verdict='未达住宅标准',reason;
+    if(!usable) {
+      verdict='检测失败';reason=failure;
+    } else if(!networks.conflict&&(infrastructure||flags.hosting===true||flags.mobile===true)) {
       verdict='否';reason=infrastructure?'路由归属云服务或公共基础设施。':flags.hosting?'来源标注为数据中心。':'来源标注为移动网络。';
-    } else if(likely) {
+    } else if(networks.conflict)reason='各来源报告的 ASN 不一致。';
+    else if(geo.conflict)reason='各来源报告的国家或地区不一致。';
+    else if(hits.length)reason='检出'+hits.join('、')+'标记，无法由出口推断底层接入类型。';
+    else if(!isp)reason='网络归属未匹配已收录的接入运营商。';
+    else if(!reg.org)reason='缺少登记机构名称。';
+    else if(businessReg)reason='登记机构名称含托管、机构或租赁特征。';
+    else if(!residential)reason=ptr?.status==='empty'?'反向 DNS 没有该地址的记录。':
+      ptr?.status==='ok'&&ptr?.data?.ptr?'反向域名未匹配住宅宽带特征。':'没有取得可核对的反向域名。';
+    else if(count!==4||flags.mobile!==false||!Number.isFinite(risk))reason='IPQuery 风险分或网络标记不完整。';
+    else if(risk>25)reason='IPQuery 风险分超过住宅判定上限 25 分。';
+    else if(geo.n<2||networks.n<2)reason='定位和 ASN 各需至少两个来源交叉核对。';
+    else if(score<75)reason='纯度分低于住宅判定所需的 75 分。';
+    else {
       verdict='是';reason='运营商、宽带反解和多源记录相互印证，较符合固定住宅宽带特征。';
-    } else if(usable&&hits.length)reason='有代理相关标记，无法仅凭出口确认底层线路。';
-    else if(usable&&isp&&!residential)reason='可识别运营商，尚无法区分家庭和商业宽带。';
-    else if(usable&&(networks.conflict||geo.conflict)) reason='数据来源存在分歧，暂不判定。';
+    }
     return {score,total,deductions,missing,partial:usable&&missing.length>0,verdict,reason};
   }
   const supplemental={neighbors:'邻居采样',shodan:'端口暴露',dnsbl:'邮件黑名单'};
@@ -149,11 +164,13 @@
       {label:'宽带域名特征',match:get('dns').ptr?residential:null}
     ].map(s=>({...s,text:s.match===null?'资料不足':s.match?'匹配':'未匹配'}));
     const errors=rows.filter(r=>!['ok','empty'].includes(r.status)).length;
-    let network='待确认',explain='现有资料无法区分家庭宽带、商业接入或托管网络。';
-    if (good.length<2) {
-      explain='有效来源不足，暂不判断网络类型。请稍后重试。';
+    let network,explain;
+    if (!good.length) {
+      network='检测失败'; explain='没有来源返回有效记录。请核对网络连接或稍后重试。';
+    } else if (good.length===1) {
+      network='仅单一来源'; explain='只有一个有效来源，无法交叉核对网络类型。';
     } else if (networks.conflict) {
-      explain='各来源返回的 ASN 不一致。上方优先展示 RIPEstat 的路由公告，请对照下方明细。';
+      network='ASN 冲突'; explain='各来源返回的 ASN 不一致。'+(get('ripe').asn?'上方展示 RIPEstat 的路由公告。':'请对照下方各来源明细。');
     } else if (backbone.has(asn)) {
       network='公共基础设施'; explain='路由归属公共网络服务商，常见于 DNS、CDN 等基础设施。';
     } else if (f.hosting===true||cloud.has(asn)) {
@@ -164,6 +181,10 @@
       network='住宅宽带特征'; explain='运营商信息和反向域名均带有宽带接入特征，仍无法确认实际用户身份或线路独享性。';
     } else if (isp) {
       network='运营商网络'; explain='运营商归属可辨认，仅凭这项资料无法区分家庭与商业宽带。';
+    } else if (asn) {
+      network='已识别 ASN'; explain='已取得 '+as(asn)+'，现有记录未匹配已收录的网络类型。';
+    } else {
+      network='缺少 ASN'; explain='来源未提供 ASN，无法核对网络归属。';
     }
     const notices=[];
     if (places.conflict) notices.push('定位库对国家或地区的记录有分歧，可能与数据更新或分布式服务有关。');
@@ -181,7 +202,7 @@
       network='运营商网络';explain=rating.reason;
     }
     return {place,area,signals,rating,asn:as(asn)||'暂无 ASN',org,network,flags,flagLabel,risk,count,hits,conflict,
-      summary:good.length?explain+notices.join(''):'没有取得有效数据，请核对网络连接或稍后重试。本次不作判断。',
+      summary:explain+notices.join(''),
       tone,received:good.length,errors,geo:places,asCompare:networks};
   }
   function plain(report) {

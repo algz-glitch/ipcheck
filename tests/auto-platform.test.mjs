@@ -199,7 +199,7 @@ test('跨域不可读和请求中断都不当成地区限制，先到的检测�
   runs[0].row(4,'offer','DE');
   runs[0].fail();
   await flush();
-  assert.match(rows()[0].label,/无法核实|待确认/);
+  assert.match(rows()[0].label,/无法核实/);
   assert.doesNotMatch(rows()[0].region,/US|美国/);
   assert.match(rows()[4].region,/DE/);
   assert.ok(rows().every(row=>!['检测中','已解锁','未解锁'].includes(row.label)));
