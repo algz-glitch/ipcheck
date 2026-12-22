@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="art-loc-shadow">
+      <stop stop-color="#3572de" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#3572de" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="art-loc-fold" x2=".7" y2="1">
+      <stop stop-color="#ecfbff"/>
+      <stop offset="1" stop-color="#83c5ff"/>
+    </linearGradient>
+    <linearGradient id="art-loc-valley" x2="1" y2=".2">
+      <stop stop-color="#6aaffb"/>
+      <stop offset=".95" stop-color="#bedfff"/>
+      <stop offset="1" stop-color="#dbf3ff"/>
+    </linearGradient>
+    <linearGradient id="art-loc-edge">
+      <stop stop-color="#9fe1ff"/>
+      <stop offset=".18" stop-color="#76c1ff"/>
+      <stop offset=".19" stop-color="#3985eb"/>
+      <stop offset=".43" stop-color="#66adff"/>
+      <stop offset=".44" stop-color="#397fe2"/>
+      <stop offset=".74" stop-color="#8ec6ff"/>
+      <stop offset=".75" stop-color="#437fdf"/>
+      <stop offset="1" stop-color="#7cbcff"/>
+    </linearGradient>
+    <linearGradient id="art-loc-side" x2=".2" y2="1">
+      <stop stop-color="#6bd2ff"/>
+      <stop offset=".45" stop-color="#286cf8"/>
+      <stop offset="1" stop-color="#154ac9"/>
+    </linearGradient>
+    <linearGradient id="art-loc-pin" x1=".15" x2=".65" y2="1">
+      <stop stop-color="#74dcff"/>
+      <stop offset=".35" stop-color="#388fff"/>
+      <stop offset=".8" stop-color="#1461fc"/>
+      <stop offset="1" stop-color="#3079ff"/>
+    </linearGradient>
+
+    <radialGradient id="art-net-shadow">
+      <stop stop-color="#008981" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#008981" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="art-net-wall">
+      <stop stop-color="#20c1b5"/>
+      <stop offset=".07" stop-color="#4ddfd0"/>
+      <stop offset=".43" stop-color="#18bcac"/>
+      <stop offset=".5" stop-color="#11a79a"/>
+      <stop offset=".56" stop-color="#028d8e"/>
+      <stop offset=".95" stop-color="#0db8ac"/>
+      <stop offset="1" stop-color="#0ba39f"/>
+    </linearGradient>
+    <linearGradient id="art-net-glass" x1=".1" x2=".85" y2="1">
+      <stop stop-color="#defffa"/>
+      <stop offset=".4" stop-color="#95f4e6"/>
+      <stop offset="1" stop-color="#38d7ca"/>
+    </linearGradient>
+    <linearGradient id="art-net-lip" x1="0" x2=".7" y2="1">
+      <stop stop-color="#87eee2"/>
+      <stop offset=".62" stop-color="#efffff"/>
+      <stop offset="1" stop-color="#6cf2de"/>
+    </linearGradient>
+    <g id="art-net-tray">
+      <path d="M10 22.5V32Q10 34.5 13 36L44 50Q48 52 52 50L83 36Q86 34.5 86 32V22.5Z" fill="url(#art-net-wall)"/>
+      <path d="M13 20 44 6Q48 4 52 6L83 20Q89 22.5 83 25L52 39Q48 41 44 39L13 25Q7 22.5 13 20Z" fill="url(#art-net-glass)" stroke="url(#art-net-lip)" stroke-width="1.5"/>
+      <path d="m12 26 31 14q5 2.5 10 0l31-14" stroke="#fff" stroke-opacity=".32" fill="none"/>
+      <path d="M47 42v7" stroke="#ebfffa" stroke-opacity=".28" stroke-width="2"/>
+      <g transform="matrix(1 .45 0 1 18 33)" fill="#f3fffb">
+        <circle r="1.85"/><circle cx="6.5" r="1.85"/><circle cx="13" r="1.85" opacity=".55"/>
+      </g>
+      <path d="m59 41 18-8" stroke="#007578" stroke-width="3" stroke-linecap="round" opacity=".62"/>
+      <path d="m60 40 10-4.5" stroke="#9cfff0" stroke-width="1.8" stroke-linecap="round"/>
+    </g>
+    <g id="art-net-node">
+      <ellipse cy="1.5" rx="5" ry="3.3" fill="#079c94"/>
+      <ellipse rx="5" ry="3.3" fill="#f0fffe"/>
+      <ellipse rx="2.6" ry="1.6" fill="#0ac1af"/>
+    </g>
+
+    <radialGradient id="art-risk-shadow">
+      <stop stop-color="#6944df" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#6944df" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="art-risk-edge" x2=".15" y2="1">
+      <stop stop-color="#ddcfff"/>
+      <stop offset=".17" stop-color="#b095ff"/>
+      <stop offset=".45" stop-color="#815bf8"/>
+      <stop offset="1" stop-color="#4934c2"/>
+    </linearGradient>
+    <linearGradient id="art-risk-rim" x2=".7" y2=".97">
+      <stop stop-color="#f5edff"/>
+      <stop offset=".24" stop-color="#c1adff"/>
+      <stop offset=".55" stop-color="#e1d8ff"/>
+      <stop offset="1" stop-color="#9775ff"/>
+    </linearGradient>
+    <linearGradient id="art-risk-core" x1=".2" x2=".8" y2=".93">
+      <stop stop-color="#c6aaff"/>
+      <stop offset=".32" stop-color="#a87bff"/>
+      <stop offset=".76" stop-color="#6744f0"/>
+      <stop offset="1" stop-color="#7154fc"/>
+    </linearGradient>
+  </defs>
+
+  <symbol id="art-location" viewBox="0 0 96 86">
+    <ellipse cx="49" cy="67" rx="45" ry="17" fill="url(#art-loc-shadow)"/>
+    <path d="m6 50 21-15 27 8 21-15 15 26v4L69 73l-27-8-21 15L6 54Z" fill="url(#art-loc-edge)"/>
+    <g stroke="#d7f2ff" stroke-width="1.2" stroke-linejoin="round">
+      <path d="m6 50 21-15 15 26-21 15Z" fill="url(#art-loc-fold)"/>
+      <path d="m27 35 27 8 15 26-27-8Z" fill="url(#art-loc-valley)"/>
+      <path d="m54 43 21-15 15 26-21 15Z" fill="url(#art-loc-fold)"/>
+    </g>
+    <path d="m9 50 8-6 5 8-8 6zm62-5 8-6 4 7-8 6zM46 52l8 2 5 9-8-2z" fill="#5499fc" opacity=".48"/>
+    <path d="m12 61 21-15 28 9 21-15M18 42l15 25m34-33 15 26" fill="none" stroke="#fff" stroke-width="2.2" opacity=".88"/>
+    <ellipse cx="49" cy="55" rx="17" ry="7" fill="url(#art-loc-shadow)"/>
+    <ellipse cx="49" cy="55" rx="9" ry="3.7" fill="#327bf5" stroke="#f3fbff" stroke-width="1.6"/>
+    <path d="M45 4h6a19 19 0 0 1 19 19q0 11-18 31-2 2-6 1L30 26Z" fill="url(#art-loc-side)"/>
+    <path d="M45 4a19 19 0 0 0-19 19c0 10 13 26 19 31q1.6 1.4 3 0C54 46 64 32 64 23A19 19 0 0 0 45 4Z" fill="url(#art-loc-pin)" stroke="#a9eaff" stroke-width=".8"/>
+    <path d="M29 22c1-9 8-15 16-15" stroke="#e3fcff" stroke-width="2.3" stroke-linecap="round" opacity=".63" fill="none"/>
+    <circle cx="45" cy="23" r="9.4" fill="#185ee6"/>
+    <ellipse cx="46.3" cy="23.6" rx="7.9" ry="8.5" fill="#f6fcff"/>
+    <path d="m16 22 1.3 4.2L21 28l-3.7 1.6L16 34l-1.3-4.4L11 28l3.7-1.8Z" fill="#7fbefe"/>
+  </symbol>
+
+  <symbol id="art-network" viewBox="0 0 96 86">
+    <ellipse cx="49" cy="71" rx="44" ry="15" fill="url(#art-net-shadow)"/>
+    <use href="#art-net-tray" y="29"/>
+    <use href="#art-net-tray" y="14.5"/>
+    <use href="#art-net-tray"/>
+    <path d="m19 22 27-12q2-1 4 0l26 12-27 12q-1 .5-2 0Z" stroke="#d9fff9" stroke-width="1" fill="#24c2b8" opacity=".44"/>
+    <path d="M32 22h32M48 14v15" stroke="#008e8b" stroke-width="2.5" opacity=".4"/>
+    <path d="M32 21h32M48 13v15" stroke="#f2fffd" stroke-width="2.2"/>
+    <use href="#art-net-node" x="31" y="21"/>
+    <use href="#art-net-node" x="65" y="21"/>
+    <use href="#art-net-node" x="48" y="13"/>
+    <use href="#art-net-node" x="48" y="29"/>
+    <ellipse cx="48" cy="21" rx="5.6" ry="3.6" fill="#05b4a9" stroke="#e4fff9" stroke-width="1.3"/>
+  </symbol>
+
+  <symbol id="art-risk" viewBox="0 0 96 86">
+    <ellipse cx="50" cy="75" rx="35" ry="10" fill="url(#art-risk-shadow)"/>
+    <path d="M16 19Q30 16 43 6q3-2 8-1 12 7 27 10 4 1 4 5v15q0 27-29 42-4 2-9 1Z" fill="url(#art-risk-edge)"/>
+    <path d="M15 23q0-4 4-5 13-3 24-12 2-1.8 4 0 12 9 25 11 4 .6 4 5v12q0 27-28 43-3 2-6 0-27-14-27-41Z" fill="url(#art-risk-rim)" stroke="#cfbeff" stroke-width="1"/>
+    <path d="M21 25q0-2 2-2.5Q35 19 45 12q10 7.2 23 10 2 .5 2 2.5V35q0 22-25 37-24-13-24-37Z" fill="url(#art-risk-core)" stroke="#fff" stroke-opacity=".8" stroke-width="1.4"/>
+    <path d="M45 13q-9.8 7-22.5 10.5v13q0 20 22.5 33Z" fill="#faf4ff" opacity=".16"/>
+    <path d="M18.5 32v-8q0-2.7 2.5-3.4Q34 17 45 9" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".82" fill="none"/>
+    <path d="m32 43 9 9 19-21" stroke="#4a2fca" opacity=".48" stroke-width="6.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <path d="m32 40 9 9 19-21" stroke="#fff" stroke-width="6.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <path d="m83 48 1.6 5.3L89 55l-4.4 1.7L83 62l-1.6-5.3L77 55l4.4-1.7zM12 9l.9 3.1L16 13l-3.1.9L12 17l-.9-3.1L8 13l3.1-.9Z" fill="#ad93ff"/>
+  </symbol>
+</svg>

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="查询公网 IPv4、IPv6 和本机出口，交叉核对归属地、运营商、ASN、网络登记和风险标记。支持批量比较与报告导出。">
+<title>IPCheck · IP 成色鉴定</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%232759ff'/%3E%3Cpath d='M9 21l7 7 15-16' stroke='white' stroke-width='5' fill='none'/%3E%3C/svg%3E">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('ipcheck.theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch{}</script>
+<style>@@CSS@@</style>
+</head>
+<body>
+@@ICONS@@
+@@ART@@
+<header><div class="wrap bar">
+<div class="brand"><svg width="38" height="40" viewBox="0 0 38 40" aria-hidden="true"><defs><linearGradient id="logo" x2=".7" y2="1"><stop stop-color="#4aaaff"/><stop offset="1" stop-color="#1646f5"/></linearGradient></defs><path d="M16.5 1.9a5 5 0 0 1 5 0L34 9q2.5 1.5 2.5 4.4v13.2q0 2.9-2.5 4.4l-12.5 7.1a5 5 0 0 1-5 0L4 31q-2.5-1.5-2.5-4.4V13.4Q1.5 10.5 4 9Z" fill="url(#logo)"/><path d="m1.8 11.7 17.2 10 17.2-10L19 3Z" fill="white" opacity=".12"/><path d="m1.5 18 17.5 10.5v10L4 31q-2.5-1.5-2.5-4.4Z" fill="#1f3fec" opacity=".45"/><path d="m10.5 20 6 6L28 14.5" fill="none" stroke="white" stroke-width="4.1" stroke-linejoin="round" stroke-linecap="round"/></svg><span>IP<span>Check</span></span></div>
+<nav aria-label="工具"><button id="hist"><svg class="ico"><use href="#i-history"/></svg>查询历史<span aria-hidden="true" id="count" hidden></span></button><button id="guide"><svg class="ico"><use href="#i-book"/></svg>检测说明</button><i></i><button class="icon" id="theme" aria-label="切换深色模式"><svg class="ico"><use href="#i-moon"/></svg></button></nav>
+</div></header>
+<main class="wrap">
+<section class="hero">
+<svg class="map" aria-hidden="true" viewBox="-10 -6 570 224">
+<defs>
+<linearGradient id="dots"><stop stop-color="#7ab4ff" stop-opacity=".27"/><stop offset=".26" stop-color="#76a6ff" stop-opacity=".74"/><stop offset=".75" stop-color="#6095ff" stop-opacity=".72"/><stop offset="1" stop-color="#79afff" stop-opacity=".31"/></linearGradient>
+<linearGradient id="route"><stop stop-color="#428bff" stop-opacity=".5"/><stop offset=".48" stop-color="#2162ff"/><stop offset="1" stop-color="#598fff" stop-opacity=".68"/></linearGradient>
+<g id="node"><circle r="15" fill="#3978ff" opacity=".13"/><circle r="9" fill="#3978ff" opacity=".19"/><circle r="5" fill="#2a69fe" stroke="#fff" stroke-width="2"/></g>
+</defs>
+<path stroke="url(#dots)" stroke-width="3.2" stroke-linecap="round" stroke-dasharray=".01 4.99" fill="none" d="@@WORLD@@"/>
+<g fill="none" stroke="url(#route)" stroke-width="1.55"><path d="M105 78Q188 -1 285 65Q360 6 449 83M285 65Q346 59 424 133"/><path d="M105 78Q155 88 186 159M186 159Q215 73 285 65M449 83Q411 90 424 133" stroke-dasharray="3 3"/></g>
+<use href="#node" x="105" y="78"/><use href="#node" x="285" y="65"/><use href="#node" x="449" y="83"/><use href="#node" x="186" y="159"/><use href="#node" x="424" y="133"/>
+</svg>
+<div><h1>IP 成色鉴定</h1><p>交叉核对 IP 归属地、网络类型和风险标记。</p></div>
+</section>
+<section class="panel query" aria-label="查询 IP">
+<div class="query-head">
+<div class="modes" role="group" aria-label="检测模式">
+<button id="single" aria-pressed="true"><svg class="ico"><use href="#i-globe"/></svg>单个检测</button>
+<button id="batch" aria-pressed="false"><svg class="ico"><use href="#i-stack"/></svg>批量检测</button>
+</div>
+<button id="mine" class="link"><svg class="ico"><use href="#i-target"/></svg>检测我的 IP</button>
+</div>
+<form id="form" novalidate>
+<div class="entry">
+<div class="field">
+<svg class="ico lead"><use href="#i-search"/></svg>
+<input id="address" maxlength="160" placeholder="输入 IPv4 或 IPv6 地址" aria-label="IP 地址" aria-describedby="feedback" autocomplete="off" autocapitalize="off" spellcheck="false">
+<textarea id="list" hidden aria-label="批量 IP 地址" aria-describedby="feedback" rows="4" maxlength="1800" placeholder="每行一个 IP，或用空格、逗号分隔，最多 10 个" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+<button type="button" class="icon" id="erase" aria-label="清空输入" title="清空输入" hidden><svg class="ico"><use href="#i-x"/></svg></button>
+<button type="button" id="paste" title="从剪贴板粘贴"><svg class="ico"><use href="#i-paste"/></svg>粘贴</button>
+</div>
+<button class="primary" id="submit" type="submit">开始检测<svg class="ico"><use href="#i-arrow"/></svg></button>
+</div>
+<div id="feedback" role="status" hidden></div>
+<div class="examples"><span id="hint">试试这些</span><button type="button">1.1.1.1</button><button type="button">8.8.8.8</button><button type="button">2606:4700:4700::1111</button></div>
+</form>
+</section>
+<p class="privacy"><svg class="ico"><use href="#i-shield"/></svg><span>浏览器直连公开数据源，查询历史仅保留在当前页面。</span></p>
+<section id="results" hidden aria-label="检测报告" tabindex="-1">
+<div class="result-head"><h2 id="resultTitle">检测报告</h2><div class="actions">
+<button id="retry"><svg class="ico"><use href="#i-retry"/></svg>重新检测</button>
+<button id="copy"><svg class="ico"><use href="#i-copy"/></svg>复制报告</button>
+<button id="export"><svg class="ico"><use href="#i-download"/></svg>导出 TXT</button>
+<button class="icon" id="dismiss" title="清空结果" aria-label="清空结果"><svg class="ico"><use href="#i-x"/></svg></button>
+</div></div>
+<div role="status" id="progress"></div>
+<div id="overview"></div>
+<div id="report"></div>
+</section>
+<section id="intro">
+<div class="section-head"><h2>检测维度</h2><button class="link" id="sample">查看示例报告<svg class="ico"><use href="#i-arrow"/></svg></button></div>
+<div class="features">
+<button class="feature" data-topic="location"><svg class="art"><use href="#art-location"/></svg><span><b>地理位置</b><small>多源定位与一致性比对</small></span><svg class="ico"><use href="#i-next"/></svg></button>
+<button class="feature" data-topic="network"><svg class="art"><use href="#art-network"/></svg><span><b>网络属性</b><small>运营商、ASN 与 IP 段登记</small></span><svg class="ico"><use href="#i-next"/></svg></button>
+<button class="feature" data-topic="risk"><svg class="art"><use href="#art-risk"/></svg><span><b>风险标记</b><small>代理、VPN 与机房识别</small></span><svg class="ico"><use href="#i-next"/></svg></button>
+</div></section>
+</main>
+<footer class="wrap"><span>IPCheck <span class="ver">v4.0</span></span><button id="privacy">数据来源与隐私<svg class="ico"><use href="#i-info"/></svg></button></footer>
+<dialog id="modal" aria-labelledby="modalTitle"><div class="modal-head"><h2 id="modalTitle"></h2><button class="icon" id="close" aria-label="关闭"><svg class="ico"><use href="#i-x"/></svg></button></div><div id="body"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<noscript>请允许 JavaScript 运行以使用检测功能。</noscript>
+<script>@@SCRIPT@@</script>
+</body></html>
