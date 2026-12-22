@@ -56,6 +56,8 @@ function theme(mode) {
   document.documentElement.dataset.theme=mode;
   requestAnimationFrame(()=>requestAnimationFrame(()=>document.documentElement.classList.remove('changing')));
   const dark=mode==='dark';
+  const graph=document.getElementById('homeTraffic')?.querySelector?.('iframe');
+  if(graph?.src)graph.src=graph.src.replace(/theme=(light|dark)/,'theme='+mode);
   $('theme').innerHTML=icon(dark?'sun':'moon');
   $('theme').title=dark?'切换浅色模式':'切换深色模式';
   $('theme').setAttribute('aria-label',$('theme').title);
@@ -117,7 +119,7 @@ const guides={
   network:['网络属性','RIPEstat 提供网络公告前缀与自治系统号（ASN），RDAP 提供 IP 段登记信息，Google DNS（备用 Cloudflare DNS）提供该地址的反向域名（PTR）。登记地不参与实际定位表决。','网络类型是依据常见 ASN、运营商品牌、宽带域名和数据中心标记作出的推断。来源不足时显示待确认，不对住址或账号可用性作保证。'],
   risk:['风险标记','代理、VPN、数据中心、Tor、移动网络与风险分取自 IPQuery。数值按其原始结果展示，分数越高代表该来源提示的风险越高。移动网络不计入风险项。','未提供的字段显示未知。未见标记不代表线路安全，也不能排除代理。工具不探测目标设备的端口或服务。']
 };
-const privacy='<h3>什么时候会发出请求？</h3><p>打开首页时自动查询本机 IP 并检测环境，向 ipify 和 IPQuery 获取 IPv4、IPv6 和双栈出口。优先查询 IPv4 的归属和特征，获取不到时使用 IPv6。当前出口不会自动写入查询历史。可用 <a href="?auto=0">关闭自动查询的入口</a>。</p><p>手动输入时只在本机核对格式。自动或手动检测会把被查的公网 IP 发往下列数据源，对方也可看到请求的出口地址。私网、保留地址与非法输入不会送出。</p><h3>哪些服务会收到地址？</h3><p>IPQuery、IPWHO、IPinfo、RIPEstat、区域互联网注册机构的 RDAP 和 Google DNS。当 IPWHO 或 Google DNS 不可用时，分别尝试 GeoJS 和 Cloudflare DNS。分流和双栈网络可能有多个出口。</p><h3>补充检测</h3><p>打开首页或提交公网地址后，补充检测与基础查询同时开始。IPv4 会通过 Google DNS 查询同段少量反向域名和邮件信誉名单（Spamhaus、Barracuda、SpamCop），只保留汇总结果。本机报告还会经 ipify 复核当前出口，再将同一公网地址发送给 Shodan InternetDB，仅读取历史端口数量。</p><h3>环境检测</h3><p>首页自动检测和「重新检测」会在本机核对浏览器信息、语言、时区和渲染稳定性，联网比较多源出口、查询参考出口归属并访问五个区域节点。Cloudflare STUN 可能看到另一条网络出口。DNS 检测服务 upset.dev 可见网页出口、递归解析器和可能附带的客户端子网。只有点击查询解析器归属，才将解析器地址发给 IPQuery。单独点击下行测速会从 Cloudflare 下载 25 MB 数据。时区、语言和渲染摘要仅在当前页面处理，不加入查询报告。</p><h3>平台实测</h3><p>单独点网页连通性会匿名访问六个平台的公开网址。响应不代表解锁。本机工具只访问六个平台的公开页面和可用的站点边缘定位服务。电脑端的结果只含检测时间、状态和地区码，通过网址片段或手动导入在本页处理。浏览器可能将链接保存在历史中。功能核验扩展只在用户启动时检查当前标签页，网站不读取会话、密码、聊天内容或播放记录。</p><h3>保留哪些记录？</h3><p>最多 30 份报告临时保存在页面内存，刷新或关闭后清除。主题偏好保存在浏览器。本站没有查询后台，网站托管和数据服务方可能各自保留访问日志。导出的报告由你保管。</p><p>归属档案仅使用公开记录。如另行查询 BGP 历史，仅把公告前缀发给 RIPEstat。资料不足时不估算共享人数。</p>';
+const privacy='<h3>什么时候会发出请求？</h3><p>打开首页时自动查询本机 IP 并检测环境，向 ipify 和 IPQuery 获取 IPv4、IPv6 和双栈出口。优先查询 IPv4 的归属和特征，获取不到时使用 IPv6。当前出口不会自动写入查询历史。可用 <a href="?auto=0">关闭自动查询的入口</a>。</p><p>手动输入时只在本机核对格式。自动或手动检测会把被查的公网 IP 发往下列数据源，对方也可看到请求的出口地址。私网、保留地址与非法输入不会送出。</p><h3>哪些服务会收到地址？</h3><p>IPQuery、IPWHO、IPinfo、RIPEstat、区域互联网注册机构的 RDAP 和 Google DNS。当 IPWHO 或 Google DNS 不可用时，分别尝试 GeoJS 和 Cloudflare DNS。分流和双栈网络可能有多个出口。</p><h3>补充检测</h3><p>打开首页或提交公网地址后，补充检测与基础查询同时开始。IPv4 会通过 Google DNS 查询同段少量反向域名和邮件信誉名单（Spamhaus、Barracuda、SpamCop），只保留汇总结果。本机报告还会经 ipify 复核当前出口，再将同一公网地址发送给 Shodan InternetDB，仅读取历史端口数量。</p><h3>环境检测</h3><p>首页自动检测和「重新检测」会在本机核对浏览器信息、语言、时区和渲染稳定性，联网比较多源出口、查询参考出口归属并访问五个区域节点。Cloudflare STUN 可能看到另一条网络出口。DNS 检测服务 upset.dev 可见网页出口、递归解析器和可能附带的客户端子网。只有点击查询解析器归属，才将解析器地址发给 IPQuery。单独点击下行测速会从 Cloudflare 下载 25 MB 数据。时区、语言和渲染摘要仅在当前页面处理，不加入查询报告。</p><h3>平台实测</h3><p>打开首页会从当前浏览器匿名访问六个平台的公开页面，并按需读取 ChatGPT、Claude 的站点边缘地区。每个平台可以看到请求来源。请求不带登录凭据，不发送对话或启动播放。页面无法读取数据时会显示无法核实。单独检测网页连通性只表示能否收到响应。本机工具只访问六个平台的公开页面和可用的站点边缘定位服务。电脑端的结果只含检测时间、状态和地区码，通过网址片段或手动导入在本页处理。浏览器可能将链接保存在历史中。功能核验扩展只在用户启动时检查当前标签页，网站不读取会话、密码、聊天内容或播放记录。</p><h3>保留哪些记录？</h3><p>最多 30 份报告临时保存在页面内存，刷新或关闭后清除。主题偏好保存在浏览器。本站没有查询后台，网站托管和数据服务方可能各自保留访问日志。导出的报告由你保管。</p><p>归属档案仅使用公开记录。如另行查询 BGP 历史，仅把公告前缀发给 RIPEstat。资料不足时不估算共享人数。人机流量比由 Cloudflare Radar 提供，图表加载时服务方会看到请求出口、目标 ASN 与图表使用统计。图表网址不包含待查 IP。点击地图会将表中的经纬度发往 OpenStreetMap，点击欺诈值链接会将所查 IP 发往 Scamalytics。保存图片仅在本机生成表格图片。</p>';
 const explain=([title,...ps])=>'<h3>'+title+'</h3>'+ps.map(p=>'<p>'+p+'</p>').join('');
 $('guide').onclick=()=>showModal('检测说明',rules+'<h3>单个与批量</h3><p>输入一个 IPv4 或 IPv6，按回车开始。批量模式可用空格、逗号或换行分隔，最多 10 个不同公网地址，按 Ctrl / ⌘ + Enter 提交。点击批量结果中的任意一行查看详情。</p>'+Object.values(guides).map(explain).join('')+'<h3>结果不完整？</h3><p>每个来源单独计时，8 秒后停止等待。限流、网络阻断或跨域限制只影响对应来源。可稍后重新检测。</p>');
 $('privacy').onclick=()=>showModal('数据来源与隐私',privacy);
@@ -166,15 +168,15 @@ function concise(rating){
 }
 function scoreDetail(rating) {
   const {score,partial,verdict,reason,deductions,missing,total}=rating;
-  const color=score==null?'var(--muted)':score>=85&&verdict==='是'?'var(--green)':score<55?'var(--red)':'var(--blue)';
+  const color=score==null?'var(--muted)':rating.excellent?'var(--green)':score<55?'var(--red)':'var(--blue)';
   const label=score==null?'未评分':(partial?'暂计 ':'')+score+' 分';
   const ring='<div class="ring" style="color:'+color+'" role="img" aria-label="IP 纯度 '+label+'">'+
     '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="9"/>'+
     '<circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" pathLength="100" stroke-dasharray="'+(score||0)+' 100" stroke-width="9" stroke-linecap="'+(score?'round':'butt')+'" transform="rotate(-90 60 60)"/></svg>'+
     '<div><b>'+(score??'—')+'</b><small>'+(score==null?'未评分':partial?'暂计 / 100':'满分 100')+'</small></div></div>';
   const items=deductions.map(d=>'<li><b>'+(score==null?'参考':'−'+d.points)+'</b><span>'+esc(d.reason)+' <small>'+esc(d.source)+'</small></span></li>').join('');
-  return '<section class="score-box"><div class="score-main"><div>'+ring+'<strong>IP 纯度</strong></div><div><small>是否住宅 IP</small>'+
-    '<h2 class="grade-'+(verdict==='是'?'yes':verdict==='否'?'no':'unknown')+'">'+verdict+'<small> · 公开数据推断</small></h2><p>'+esc(reason)+'</p></div></div>'+
+  return '<section class="score-box"><div class="score-main"><div>'+ring+'<strong>IP 纯度</strong>'+(rating.excellent?'<span class="pr-good">纯度优秀</span>':'')+'</div><div><small>是否住宅 IP</small>'+
+    '<h2 class="grade-'+(verdict==='是'?'yes':verdict==='否'?'no':'unknown')+'">'+(verdict==='是'?'<span class="pr-good">住宅 IP</span>':verdict)+'<small> · 公开数据推断</small></h2><p>'+esc(reason)+'</p></div></div>'+
     '<div class="score-list"><div class="section-head"><h3>'+(score==null?'参考信息':'扣分明细')+'</h3><small>'+(score==null?'未达到评分条件':total>100?'累计扣 '+total+' 分，按 0 分计':'100 − '+total+' = '+score)+'</small></div>'+
     (items?'<ul>'+items+'</ul>':'<p>'+(score==null?'没有足够的有效数据。':'未发现符合规则的扣分项。')+'</p>')+
     (missing.length?'<p class="policy">未核实 '+esc(missing.join('、'))+'。缺失项不扣分'+(partial?'，当前分数仅为上限':'')+'。</p>':'')+
@@ -185,7 +187,7 @@ const rules='<h3>IP 纯度 · 100 分制</h3><p>从 100 分开始，最低 0 分
   '<p>登记名称有明确托管、机构或租赁特征扣 20 分。登记不足两年扣 10 分。确认没有 PTR 记录扣 10 分。路由公告比登记网段细分至少 6 位扣 5 分。</p>'+
   '<p>ASN 冲突、已知公共基础设施或托管网络特征合计最多扣 15 分。代理、VPN、数据中心或 Tor 标记合计最多扣 20 分。移动网络标记扣 15 分。IPQuery 风险分大于 25 再扣 15 分。</p>'+
   '<p>若同一 /24 的全部抽样均完成，且没有一个住宅宽带反解特征，扣 10 分。部分返回、未检测与不适用均不扣分。端口历史与邮件黑名单只作提示。</p>'+
-  '<h3>怎么判断住宅 IP？</h3><p>住宅判断独立于分数。多源定位和 ASN 一致、运营商与宽带反解相符、风险数据齐全且没有相关标记、风险分不超过 25、纯度至少 75 分时，才可能判为住宅。已知云网络、公共基础设施、机房或移动网络倾向非固定住宅，其余待确认。</p>'+
+  '<h3>绿色标记</h3><p>住宅 IP 表示符合固定住宅特征。纯度优秀要求分数达到 85，评分资料齐全，定位和 ASN 一致，风险分不超过 25，未见代理、机房、移动网络或邮件名单命中等风险。两项分别判断。</p><h3>怎么判断住宅 IP？</h3><p>住宅判断独立于分数。多源定位和 ASN 一致、运营商与宽带反解相符、风险数据齐全且没有相关标记、风险分不超过 25、纯度至少 75 分时，才可能判为住宅。已知云网络、公共基础设施、机房或移动网络倾向非固定住宅，其余待确认。</p>'+
   '<p>至少两个来源有效，且有 ASN、定位或登记资料及可交叉检查的标记或网络信息，才给分。缺少关键资料时仅显示暂计上限。超时不会当作没有反解。浏览器自检不影响任何 IP 的评分。</p>';
 const extraCache=new WeakMap(), pendingExtra=new Map();
 function stopExtra(root){
@@ -370,7 +372,8 @@ window.addEventListener('pagehide',()=>{for(const root of repJobs.keys())stopRep
 function detailedText(r){
   const {native,isp,facts}=IPIdentity.describe(r);
   const extra=extraCache.get(r);
-  return [IPReport.plain(r),'原生 IP　'+native.value+'　'+native.detail,'双 ISP　'+isp.value+'　'+isp.detail,
+  const radar=window.IPProfile?.radar(r,IPReport.analyze(r.rows,r.extra));
+  return [IPReport.plain(r),...(radar?['人机流量比　'+radar.number+' 整个网络 · Cloudflare Radar　'+radar.href]:[]),'原生 IP　'+native.value+'　'+native.detail,'双 ISP　'+isp.value+'　'+isp.detail,
     ...facts.map(f=>f.label+'　'+f.value+'　'+f.detail),
     ...(extra?['RIPEstat BGP 公告观测 · UTC　'+extra.prefix+'　最近 '+extra.entries.length+' 段',
       ...extra.entries.map(e=>e.asn+'　'+e.start+' — '+e.end)]:[])].join('\n');
@@ -628,7 +631,7 @@ function mountHome() {
   panel.setAttribute('aria-labelledby','homeHeading');
   panel.innerHTML='<div class="home-head"><h1 id="homeHeading">'+icon('globe')+'我的公网 IP</h1>'+
     '<button id="refreshHome" title="重新获取本机出口" aria-label="刷新本机出口">'+icon('retry')+'刷新</button>'+
-    '<button id="clearHome" title="清空当前出口和本机报告" aria-label="清空本机出口、报告和环境结果">'+icon('x')+'清空</button></div>'+
+    '<button id="clearHome" title="清空当前出口和本机报告" aria-label="清空本机出口、报告、环境和平台结果">'+icon('x')+'清空</button></div>'+
     '<form id="homeEdit" novalidate>'+
       '<div class="hero-value"><span id="heroMeasure" aria-hidden="true"></span><input id="heroIP" type="text" maxlength="160" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="输入要检测的 IP" aria-describedby="editHelp" title="点击输入 IPv4 或 IPv6，回车检测" placeholder="输入 IPv4 或 IPv6"></div>'+
       '<button type="button" class="icon" id="editTarget" title="输入要检测的 IP" aria-label="编辑 IP">'+icon('edit')+'</button>'+
@@ -740,8 +743,8 @@ function mountHome() {
     $('homeHeading').textContent=(manual?'查询目标':'当前公网地址')+' · IPv'+version;
     $('homeTitle').textContent=manual?'IP 检测报告':'本机出口报告';
     $('closeHome').setAttribute('aria-label',manual?'关闭 IP 报告':'关闭本机报告');
-    $('clearHome').setAttribute('aria-label',manual?'清空查询目标、报告和环境结果':'清空本机出口、报告和环境结果');
-    $('clearHome').title=manual?'清空查询目标、报告和环境结果':'清空本机出口、报告和环境结果';
+    $('clearHome').setAttribute('aria-label',manual?'清空查询目标、报告、环境和平台结果':'清空本机出口、报告、环境和平台结果');
+    $('clearHome').title=manual?'清空查询目标、报告、环境和平台结果':'清空本机出口、报告、环境和平台结果';
     $('refreshHome').innerHTML=icon(manual?'home':'retry')+(manual?'返回我的 IP':'刷新');
     $('refreshHome').title=manual?'返回我的 IP':'重新获取本机出口';
     $('refreshHome').setAttribute('aria-label',manual?'返回我的 IP':'刷新本机出口');
@@ -750,6 +753,10 @@ function mountHome() {
   }
   function resetReport(){
     homeSupplement(null);
+    $('homeProfile').hidden=true;
+    $('homeProfile').replaceChildren();
+    $('homeTraffic').hidden=true;
+    $('homeTraffic').replaceChildren();
     $('homeEvidence').hidden=true;
     $('homeEvidence').replaceChildren();
     stopRep($('homeBody'));
@@ -778,6 +785,17 @@ function mountHome() {
     window.IPOverview?.home(info,identity,report.rows.length);
     // Only the base sources feed these rows. Keep them stable as supplements arrive.
     const evidence=$('homeEvidence');
+    const profile=$('homeProfile');
+    const profileKey=[info.network,info.rating.verdict,info.rating.excellent].join('|');
+    if(profile.hidden||profile.dataset.network!==profileKey){
+      profile.innerHTML=IPProfile.render(report,info,identity);
+      profile.dataset.network=profileKey;profile.hidden=false;
+    }
+    const traffic=$('homeTraffic');
+    if(traffic.hidden){
+      const chart=IPProfile.traffic(report,info,document.documentElement.dataset.theme);
+      if(chart){traffic.innerHTML=chart;traffic.hidden=false}
+    }
     if(evidence.hidden){
       evidence.innerHTML=diagnostics(info,report.rows)+identitySummary(identity);
       evidence.hidden=false;
@@ -791,6 +809,9 @@ function mountHome() {
     const fact=(key,value)=>'<span title="'+esc(value)+'">'+icon(key)+'<span>'+esc(value)+'</span></span>';
     $('homeInfo').innerHTML=fact('pin',location)+fact('stack',network)+(asCompare.n&&!asCompare.conflict&&network!==asn?fact('globe',asn):'');
     const {verdict,score,partial}=rating;
+    if(verdict==='是'||rating.excellent)$('homeInfo').innerHTML+='<div class="hero-tags">'+
+      (verdict==='是'?'<span class="pr-good">住宅 IP</span>':'')+
+      (rating.excellent?'<span class="pr-good">纯度优秀</span>':'')+'</div>';
     $('homeScore').innerHTML='<span>住宅 IP <b>'+esc(verdict)+'</b></span><span>纯度 <b>'+
       (score==null?'未评分':(partial?'暂计 ':'')+esc(score)+' 分')+'</b></span>';
     $('homeDetails').disabled=false;
@@ -875,6 +896,30 @@ function mountHome() {
     if(e.target.closest('[data-rules]'))showModal('评分规则',rules);
     if(e.target.closest('[data-copy-ip]')&&session?.report)copy(session.report.ip,'已复制 IP');
   };
+  $('homeProfile').onclick=async e=>{
+    const report=session?.report;
+    if(!report)return;
+    if(e.target.closest('[data-copy-ip]'))return copy(report.ip,'已复制 IP');
+    if(e.target.closest('[data-radar]')){
+      $('homeTraffic').focus({preventScroll:true});
+      $('homeTraffic').scrollIntoView({block:'start'});
+      return;
+    }
+    const button=e.target.closest('[data-save-ip]');
+    if(!button||button.disabled)return;
+    button.disabled=true;
+    try{
+      const image=await IPProfile.imageBlob($('homeProfile'),report.time);
+      if(session?.report!==report)return;
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(image);
+      a.download='IPCheck-'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+'.png';
+      document.body.append(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+      toast('已生成 IP 信息图片，分享前请检查地址');
+    }catch{toast('无法生成图片，请使用浏览器截图功能')}
+    finally{button.disabled=false}
+  };
   $('copyHomeReport').onclick=()=>{if(session?.report)copy(detailedText(session.report),'已复制 IP 报告')};
   $('exportHome').onclick=()=>{if(session?.report)download([session.report])};
   $('closeHome').onclick=()=>dialog.close();
@@ -884,7 +929,7 @@ function mountHome() {
   $('mine').onclick=()=>{if($('lookupPage').click)$('lookupPage').click();return refresh()};
   window.addEventListener('pagehide',clear);
   setVisible(true);
-  if(new URLSearchParams(location.search).get('auto')!=='0'&&!location.hash?.startsWith('#verify='))refresh();
+  if(!['0','platforms'].includes(new URLSearchParams(location.search).get('auto'))&&!location.hash?.startsWith('#verify='))refresh();
   return Object.freeze({setVisible,redraw,lookupTarget,queryRows});
 }
 changed();showReports();

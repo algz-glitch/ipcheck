@@ -20,13 +20,22 @@
   root.innerHTML = '<div class="ov-panel">' +
     '<button type="button" class="ov-quality" data-go="report">' +
     '<span class="ov-ring"><strong></strong><span></span></span>' +
-    '<span class="ov-summary"><b></b><span class="ov-action"><span></span>' + arrow + '</span></span></button>' +
-    '<div class="ov-facts">' + heading('IP 检测结果','report') +
+    '<span class="ov-summary"><b></b><span class="pr-good" hidden>纯度优秀</span><span class="ov-action"><span></span>' + arrow + '</span></span></button>' +
+    '<div class="ov-facts">' + heading('IP 检测结果','profile') +
     '<dl>'+facts.map(label=>'<div><dt>'+label+'</dt><dd></dd></div>').join('')+'</dl></div>' +
     '<div class="ov-env">' + heading('本机环境检测','environment') +
     checks.map(([icon,label,id])=>'<button class="env-path" data-go="'+id+'"><svg class="ico" aria-hidden="true"><use href="#i-'+icon+'"/></svg><span>'+label+'</span><strong></strong>'+arrow+'</button>').join('') +
     '</div><section id="homeSupplement" aria-label="补充检测" aria-live="polite" hidden></section>' +
-    '</div><section id="homeEvidence" aria-label="住宅特征与风险明细" hidden></section>'+
+    '</div><div class="ov-panel ov-secondary"><div class="ov-apps">' + heading('AI 与流媒体解锁', 'availability') +
+    '<div class="platform-controls"><span id="homePlatformStatus" role="status"></span><button id="homeClearPlatforms" type="button" hidden>清空</button><button id="homeRunPlatforms" type="button">开始实测</button></div>' +
+    '<ul>' + marks.map(mark => '<li><span class="ov-mark"><svg aria-hidden="true" viewBox="0 0 24 24">' + mark +
+      '</svg></span><span class="ov-app"><b></b><small></small></span><span class="ov-state"></span><span class="ov-proof"></span></li>').join('') +
+    '</ul><p class="ov-scope">检测当前浏览器的网络。站点地区、对话入口或套餐信息无法证明账号已解锁。<span id="platformHint"></span></p></div><div class="ov-speed">' + heading('全球延迟', 'speed') +
+    '<ul>' + IPLatency.nodes.map(() => '<li><span></span><span class="ov-track" aria-hidden="true"><i></i></span><strong></strong></li>').join('') +
+    '</ul></div></div>'+
+    '<section id="homeProfile" tabindex="-1" aria-label="IP 信息" hidden></section>'+
+    '<section id="homeTraffic" tabindex="-1" aria-label="人机流量比" hidden></section>'+
+    '<section id="homeEvidence" aria-label="住宅特征与风险明细" hidden></section>'+
     '<section class="ov-panel ov-local" id="homeLocal" aria-label="本机环境检测">'+
       '<div class="ov-local-head"><div><h2>本机环境检测</h2><span id="homeLocalStatus" role="status"></span></div>'+
         '<div class="ov-local-actions"><button id="homeClearEnv" type="button" hidden>清空环境结果</button>'+
@@ -35,12 +44,7 @@
         ['浏览器与系统','本机时区与语言','HTTP 参考出口','WebRTC 公网候选','DNS 解析出口','图形渲染器'].map(name=>'<div><dt>'+name+'</dt><dd>—</dd></div>').join('')+
       '</dl><div class="ov-criteria"></div></div>'+
       '<p>仅反映当前设备，手动查询的 IP 不参与对比。检测会联系 Cloudflare STUN 和 upset.dev，可能显示其他网络出口。渲染指纹仅在本机计算。<a href="?auto=0">关闭自动检测</a></p>'+
-    '</section><div class="ov-panel ov-secondary"><div class="ov-apps">' + heading('平台解锁', 'availability') +
-    '<ul>' + marks.map(mark => '<li><span class="ov-mark"><svg aria-hidden="true" viewBox="0 0 24 24">' + mark +
-      '</svg></span><span class="ov-app"><b></b><small></small></span><span class="ov-state"></span></li>').join('') +
-    '</ul></div><div class="ov-speed">' + heading('全球延迟', 'speed') +
-    '<ul>' + IPLatency.nodes.map(() => '<li><span></span><span class="ov-track" aria-hidden="true"><i></i></span><strong></strong></li>').join('') +
-    '</ul></div></div>';
+    '</section>';
   const get = selector => root.querySelector(selector);
   const quality = get('.ov-quality');
   const ring = get('.ov-ring');
@@ -52,7 +56,7 @@
   for (const button of root.querySelectorAll('[data-go]')) {
     button.addEventListener('click', () => window.IPGo(button.dataset.go));
   }
-  for (const section of root.querySelectorAll('.ov-apps, .ov-speed')) {
+  for (const section of root.querySelectorAll('.ov-speed')) {
     section.querySelector('ul').addEventListener('click', () => section.querySelector('button').click());
   }
   const fields = [...root.querySelectorAll('.ov-facts dd')];
@@ -117,7 +121,7 @@
     get('.ov-criteria').replaceChildren(...items);
   }
   function home(a,identity,total) {
-    get('.ov-facts .ov-action span').textContent=a?'查看报告':'检测我的 IP';
+    get('.ov-facts .ov-action span').textContent=a?'归属与风险':'检测我的 IP';
     const values=a?[a.network,identity?.native?.value,a.flagLabel,a.received+' / '+total]:[];
     fields.forEach((el,i)=>{el.textContent=values[i]||'—';el.dataset.tone=i===2&&a?.hits.length?'alert':''});
     const rating = a?.rating;
@@ -131,10 +135,15 @@
     ring.classList.toggle('ov-empty', !scored);
     ring.querySelector('strong').textContent = score;
     ring.querySelector('span').textContent = label;
-    get('.ov-summary b').textContent = verdict;
+    const residential=rating?.verdict==='是';
+    const badge=get('.ov-summary b');
+    badge.textContent=residential?'住宅 IP':verdict;
+    badge.classList.toggle('pr-good',residential);
+    get('.ov-summary span.pr-good').hidden=!rating?.excellent;
+    ring.classList.toggle('ov-excellent',!!rating?.excellent);
     get('.ov-summary .ov-action span').textContent = a ? '查看判断依据' : '查看完整报告';
     quality.title = text(rating?.reason) || '查看完整报告';
-    quality.setAttribute('aria-label', [label, score, '住宅属性推断', verdict, '查看完整报告'].join('，'));
+    quality.setAttribute('aria-label', [label, score, rating?.excellent?'纯度优秀':'住宅属性推断', verdict, '查看完整报告'].join('，'));
   }
 
   function platforms(rows) {
@@ -144,17 +153,20 @@
       const state = item.querySelector('.ov-state');
       const label = text(row?.label) || '待实测';
       const region = text(row?.region);
-      const place = region && region !== '—' ? region : '地区待确认';
+      const place = region && region !== '—' ? region : label==='检测中'?'地区检测中':label==='待实测'?'地区待确认':'地区未核实';
       const name = text(row?.name) || names[i];
       if (label === '已解锁' && row?.tone === 'ok') confirmed++;
       if (label !== '待实测') measured = true;
       item.querySelector('b').textContent = name;
-      item.querySelector('small').textContent = place;
+      item.querySelector('small').textContent = text(row?.source)?place+' · '+row.source:place;
+      item.querySelector('.ov-proof').textContent = ['待实测','检测中','无法核实'].includes(label)?'':text(row?.detail);
       state.textContent = label;
       state.dataset.tone = ['ok','accent','alert','bad'].includes(row?.tone) ? row.tone : '';
       item.title = [name, label, text(row?.source), place, text(row?.detail)].filter(Boolean).join(' · ');
     });
-    get('.ov-apps .ov-action span').textContent = confirmed ? confirmed + ' 项已核验' : measured ? '查看详情' : '开始实测';
+    const limited=rows?.some(row=>row?.label==='无法核实');
+    get('#platformHint').textContent=limited?' 受跨域或网络限制的项目显示为无法核实。':'';
+    get('.ov-apps .ov-action span').textContent = confirmed ? confirmed + ' 项已核验' : measured ? '查看依据' : '检测方式';
   }
 
   function latency(rows) {

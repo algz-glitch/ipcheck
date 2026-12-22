@@ -55,7 +55,7 @@ function verdict(i,local,verified,now){
   const pass=fresh(verified,now);
   const region=cc?(typeof Intl.DisplayNames==='function'?new Intl.DisplayNames('zh-CN',{type:'region'}).of(cc)+' · '+cc:cc):'—';
   const source=cc?(i<2?'站点边缘定位':['','','','注册市场','内容地区','套餐市场'][i]):'';
-  const [label,tone,detail]=choices[state]||['待实测','','运行本机工具获取平台信号'];
+  const [label,tone,detail]=choices[state]||['待实测','','从当前浏览器匿名实测'];
   const conflicting=pass&&state==='blocked';
   if(conflicting)return {label:'结果冲突',tone:'alert',region,source,detail:'功能可用，但匿名请求显示地区受限。请检查分流后重测。'};
   if(pass)return {label:'已解锁',tone:'ok',region,source,detail:passed[i]+' · 扩展核验码'};

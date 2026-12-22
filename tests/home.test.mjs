@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
-const code = ['address', 'egress', 'report', 'identity', 'app'].map(name =>
+const code = ['address', 'egress', 'report', 'identity', 'profile', 'app'].map(name =>
   readFileSync(new URL('../src/' + name + '.js', import.meta.url), 'utf8')).join('\n;\n');
 const v4 = '8.8.8.8', v6 = '2606:4700:4700::1111';
 const flush = () => new Promise(resolve => setImmediate(resolve));
@@ -276,7 +276,10 @@ test('首页直接展示住宅、风险和归属依据，手动换地址时先�
   const next=deferred();
   const {get,jobs}=mount({query:ip=>ip===v4?rows:next.promise});
   await flush();
-  const evidence=get('homeEvidence');
+  const evidence=get('homeEvidence'),profile=get('homeProfile');
+  assert.equal(profile.hidden,false);
+  assert.ok(profile.innerHTML.includes(v4));
+  assert.match(get('homeTraffic').innerHTML,/location=as15169/);
   assert.equal(evidence.hidden,false);
   assert.equal(get('homeDialog').open,false);
   for(const label of ['住宅特征','风险明细','原生 IP 判断','双 ISP 判断','Example &amp; Co','资料不足','未知','待确认'])
@@ -284,6 +287,9 @@ test('首页直接展示住宅、风险和归属依据，手动换地址时先�
   const request=enter(get,'1.1.1.1');
   assert.equal(evidence.hidden,true);
   assert.equal(evidence.innerHTML,'');
+  assert.equal(profile.hidden,true);
+  assert.equal(profile.innerHTML,'');
+  assert.equal(get('homeTraffic').innerHTML,'');
   next.resolve([
     {id:'ipquery',kind:'geo',status:'ok',data:{country:'US',asn:'7922',isp:'Comcast <Test>',flags:{proxy:false,vpn:true}}},
     {id:'ipwho',kind:'geo',status:'ok',data:{country:'US',asn:'7922'}},
@@ -293,6 +299,10 @@ test('首页直接展示住宅、风险和归属依据，手动换地址时先�
   await request;
   assert.equal(evidence.hidden,false);
   assert.equal(get('homeDialog').open,false);
+  assert.equal(profile.hidden,false);
+  assert.match(profile.innerHTML,/1\.1\.1\.1/);
+  assert.ok(!profile.innerHTML.includes(v4));
+  assert.match(get('homeTraffic').innerHTML,/location=as7922/);
   assert.doesNotMatch(evidence.innerHTML,/Example &amp; Co|<Test>|data-route/);
   const values=['Comcast &lt;Test&gt;','COMCAST-CABLE','cpe-123.example.invalid','原生特征','双 ISP 特征','已标记','未标记'];
   for(const value of values)assert.ok(evidence.innerHTML.includes(value),value);
@@ -303,6 +313,9 @@ test('首页直接展示住宅、风险和归属依据，手动换地址时先�
   get('clearHome').onclick();
   assert.equal(evidence.hidden,true);
   assert.equal(evidence.innerHTML,'');
+  assert.equal(profile.hidden,true);
+  assert.equal(profile.innerHTML,'');
+  assert.equal(get('homeTraffic').innerHTML,'');
 });
 
 test('大号 IP 可直接查询 IPv4/IPv6，报告和返回我的 IP 互不混淆', async () => {
@@ -514,4 +527,10 @@ test('停止批量时保留基础报告和先到的一项，迟到的补充结�
   remaining.resolve();
   await flush();
   assert.equal(get('report').innerHTML,stopped);
+});
+test('仅测平台入口不触发查询本机 IP、归属或补充资料',async()=>{
+  const {get,visits,jobs,checks}=mount({search:'?auto=platforms'});
+  await flush();
+  assert.equal(visits.length+jobs.length+checks.length,0);
+  assert.equal(get('homePanel').hidden,true);
 });

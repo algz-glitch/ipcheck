@@ -43,7 +43,12 @@ $('quick').onsubmit=e=>{
   $('address').dispatchEvent(new Event('input'));$('quickValue').value='';$('form').requestSubmit();
 };
 window.IPGo=target=>{
-  if(target==='report'){
+  if(target==='profile'&&!$('homeProfile').hidden){
+    $('homeProfile').focus({preventScroll:true});
+    $('homeProfile').scrollIntoView({block:'start'});
+    return;
+  }
+  if(target==='report'||target==='profile'){
     if($('homeDetails').disabled)$('mine').click();else $('homeDetails').click();
     return;
   }
@@ -74,7 +79,9 @@ function bindings(){
   $('locateDNS').hidden=jobs.has('dns')||!data.dns?.ip;
   text('locateDNS',jobs.has('locate')?'取消归属查询':data.dns?.located?'重新查询解析器归属':'查询解析器归属并对比地区');
   text('runDns',jobs.has('dns')?'取消检测':data.dns?'重测 DNS':'检测 DNS');
-  $('clearVerify').hidden=!hasVerification()&&!reach.hasData();
+  $('clearVerify').hidden=$('homeClearPlatforms').hidden=!hasVerification()&&!reach.hasData();
+  const platformAction=platformJob?'停止检测':hasVerification()?'重新检测':'开始实测';
+  text('homeRunPlatforms',platformAction);text('runPlatforms',platformAction);
   $('runSpeed').disabled=downloading||jobs.has('network');
   text('runNetwork',jobs.has('network')?'停止自检':data.status?'重新检测':'开始环境检测');
   text('runRTC',jobs.has('rtc')?'停止检测':data.rtc?'重测 STUN':'检测 STUN');
@@ -126,11 +133,64 @@ function renderRtc(){
     (r.message?'<p class="hint">'+html(r.message)+'</p>':'')+
     '<p class="hint">无公网候选不能证明没有泄漏。只比较相同协议的地址，不同出口也可能由分流引起。</p>';
 }
-let packet=null,verified={},expiry;
-const hasVerification=()=>!!packet||Object.keys(verified).length>0;
+let packet=null,verified={},expiry,autoResults=null,platformJob=null;
+const hasVerification=()=>!!packet||!!autoResults||Object.keys(verified).length>0;
+function stopPlatforms(){
+  const old=platformJob;
+  platformJob=null;
+  old?.abort();
+}
 function clearVerification(){
+  stopPlatforms();autoResults=null;
   packet=null;verified={};clearTimeout(expiry);
   $('verifyForm').hidden=true;$('verifyCode').value='';text('verifyMessage','');
+}
+function platformVerdict(i,now=Math.floor(Date.now()/1000)){
+  if(packet||!autoResults||!IPUnlock.fresh(autoResults.at,now)){
+    const result=IPUnlock.verdict(i,packet,verified[i],now);
+    if(!packet&&autoResults&&result.label==='待实测')return {...result,label:'已过期',detail:'请重新实测当前网络'};
+    return result;
+  }
+  const row=autoResults.rows[i];
+  const passed=IPUnlock.fresh(verified[i],now);
+  if(!row&&!passed)return {label:platformJob?'检测中':'未完成',region:'—',tone:'',detail:platformJob?'正在读取平台公开信息':'本次未收到有效结果'};
+  const unsupported=row?.state==='unreadable';
+  const observation=row&&!unsupported?{at:autoResults.at,rows:{[i]:[row.state,row.cc]}}:null;
+  const result=IPUnlock.verdict(i,observation,verified[i],now);
+  if(passed)return result;
+  if(unsupported){
+    const edge=i<2&&row.cc?IPUnlock.verdict(i,{at:autoResults.at,rows:{[i]:['unknown',row.cc]}},null,now):{};
+    return {label:'无法核实',tone:'',region:edge.region||'—',source:edge.source||'',detail:'浏览器未能读取平台的功能信息'};
+  }
+  return result;
+}
+function platformStatus(){
+  const done=autoResults?.rows.filter(Boolean).length||0;
+  const current=autoResults&&IPUnlock.fresh(autoResults.at);
+  const limited=autoResults?.rows.filter(r=>r?.state==='unreadable').length||0;
+  if(platformJob)return '正在实测 '+done+' / 6';
+  if(current)return '已检测 '+done+' / 6'+(limited?' · '+limited+' 项无法核实':'');
+  if(autoResults)return '结果已过期';
+  return '';
+}
+async function startPlatforms(){
+  if(platformJob){stopPlatforms();matrix();bindings();return}
+  if(!window.IPAutoPlatform)return;
+  clearVerification();
+  const controller=platformJob=new AbortController();
+  autoResults={at:Math.floor(Date.now()/1000),rows:Array(6).fill(null)};
+  matrix();bindings();
+  try{
+    await IPAutoPlatform.run({signal:controller.signal,onRow(i,row){
+      if(controller!==platformJob||!Number.isInteger(i)||i<0||i>5||!row)return;
+      autoResults.rows[i]=row;
+      matrix();
+    }});
+  }catch{
+    if(controller===platformJob)text('verifyMessage','部分检测未完成，请稍后重试。');
+  }finally{
+    if(controller===platformJob){platformJob=null;matrix();bindings()}
+  }
 }
 function matrix(){
   const cc=data.geo?.country;
@@ -138,11 +198,12 @@ function matrix(){
   const time=ts=>new Date(ts*1000).toLocaleTimeString('zh-CN',{hour12:false});
   const valid=packet&&IPUnlock.fresh(packet.at,now);
   const passes=Object.values(verified).filter(ts=>IPUnlock.fresh(ts,now));
-  const msg=valid?'本机报告 · '+time(packet.at):passes.length?'已导入 '+passes.length+' 项功能核验':hasVerification()?'结果已过期，请重测':'等待实测';
+  const msg=platformStatus()||(valid?'本机报告 · '+time(packet.at):passes.length?'已导入 '+passes.length+' 项功能核验':hasVerification()?'结果已过期，请重测':'等待实测');
+  text('homePlatformStatus',msg);
   badge('reference',[msg,valid||passes.length?'accent':'']);
   $('serviceRows').innerHTML='<div class="service-grid service-title"><span>平台</span><span>解锁状态</span><span>站点地区</span><span>核验依据</span></div>'+
     services.map((s,i)=>{
-      const result=IPUnlock.verdict(i,packet,verified[i],now);
+      const result=platformVerdict(i,now);
       const [policy]=availability(s,cc);
       const verifiedAt=IPUnlock.fresh(verified[i],now)?' · '+time(verified[i]):'';
       return '<div class="service-grid"><a class="service-name" href="'+s.url+'" rel="noopener noreferrer" target="_blank">'+html(s.name)+' ↗<small>'+s.group+'</small></a>'+
@@ -152,6 +213,7 @@ function matrix(){
     }).join('');
   overview();
   const dates=valid?[packet.at,...passes]:passes;
+  if(autoResults&&IPUnlock.fresh(autoResults.at,now))dates.push(autoResults.at);
   clearTimeout(expiry);
   if(dates.length)expiry=setTimeout(matrix,Math.max(1,(Math.min(...dates)+900)*1000-Date.now()+50));
 }
@@ -159,7 +221,7 @@ function importCode(raw,link=false){
   try {
     if(link&&!raw.startsWith('IPC2-'))throw Error('功能核验码需手动导入。');
     const result=IPUnlock.decode(raw);
-    if(result.kind==='local'){packet=result;verified={}}
+    if(result.kind==='local'){stopPlatforms();autoResults=null;packet=result;verified={}}
     else verified[result.index]=result.at;
     $('verifyForm').hidden=true;
     text('verifyMessage','已导入'+(link?'链接中的匿名检测数据':result.kind==='addon'?'本机扩展结果':'匿名检测数据')+'。仅供本人核对，未经签名，15 分钟后失效。');
@@ -172,7 +234,7 @@ $('openImport').onclick=()=>{$('verifyForm').hidden=false;$('verifyCode').focus(
 $('cancelImport').onclick=()=>{$('verifyForm').hidden=true;$('verifyCode').value='';text('verifyMessage','')};
 $('verifyForm').onsubmit=e=>{e.preventDefault();importCode($('verifyCode').value)};
 function overview(){
-  const seen=services.map((s,i)=>({name:s.name,...IPUnlock.verdict(i,packet,verified[i])}));
+  const seen=services.map((s,i)=>({name:s.name,...platformVerdict(i)}));
   const speed=IPLatency.nodes.map(n=>({name:n.name,ms:data.speed[n.id]?.ms??null,
     state:data.speed[n.id]?'done':data.testing?'pending':'idle'}));
   IPOverview.lab({services:seen,speed});
@@ -252,7 +314,8 @@ async function probeDNS(signal){
   if(!signal.aborted)data.dns=result;
 }
 $('runDns').onclick=()=>execute('dns',probeDNS);
-$('clearVerify').onclick=()=>{reach.clear();clearVerification();matrix();bindings()};
+$('runPlatforms').onclick=$('homeRunPlatforms').onclick=startPlatforms;
+$('clearVerify').onclick=$('homeClearPlatforms').onclick=()=>{reach.clear();clearVerification();matrix();bindings()};
 function downlink(){
   const r=data.down;
   text('downRows',r?.mbps!=null?r.mbps.toFixed(2)+' Mbps　·　'+(r.bytes/1e6).toFixed(1)+' MB　·　'+(r.ms/1000).toFixed(2)+' 秒':r?.message||'等待手动测速');
@@ -379,14 +442,19 @@ $('runNetwork').onclick=$('homeRunEnv').onclick=startNetwork;
 $('homeClearEnv').onclick=clear;
 const reach=IPReach.mount(bindings);
 status('');draw();
-const auto=new URLSearchParams(location.search).get('auto')!=='0'&&!location.hash.startsWith('#verify=');
-window.IPLab=Object.freeze({clear,refresh(){
-  if(!auto||jobs.has('network')||$('runNetwork').disabled)return;
-  startNetwork();
-}});
+const launch=new URLSearchParams(location.search).get('auto');
+const auto=launch!=='0'&&!location.hash.startsWith('#verify=');
+window.IPLab=Object.freeze({
+  clear(){reach.clear();clearVerification();clear()},
+  refresh(){
+    if(!auto)return;
+    if(!platformJob)void startPlatforms();
+    if(launch!=='platforms'&&!jobs.has('network')&&!$('runNetwork').disabled)void startNetwork();
+  }
+});
 if(location.hash.startsWith('#verify=')){
   const raw=location.hash.slice(8);
   mode(3);importCode(raw,true);
   window.scrollTo(0,0);
-}else if(auto)startNetwork();
+}else if(auto){if(launch!=='platforms')void startNetwork();void startPlatforms()}
 })();

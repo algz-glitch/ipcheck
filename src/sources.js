@@ -126,6 +126,48 @@
       return '';
     }
   }
+  function coordinates(id, place) {
+    const decimal = value => {
+      if (typeof value === 'number') return value;
+      if (typeof value === 'string' && /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(value.trim())) return Number(value);
+      return NaN;
+    };
+    const pair = id === 'ipinfo' && typeof place.loc === 'string'
+      ? place.loc.split(',') : [place?.latitude, place?.longitude];
+    if (pair.length !== 2) return {};
+    const [latitude, longitude] = pair.map(decimal);
+    return Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180 ? { latitude, longitude } : {};
+  }
+  function domain(value) {
+    if (typeof value !== 'string') return '';
+    const host = value.trim().replace(/\.$/, '').toLowerCase();
+    if (host.length > 253 || !/^[a-z0-9.-]+$/.test(host)) return '';
+    const labels = host.split('.');
+    if (labels.length < 2 || !/^[a-z]/.test(labels.at(-1)) ||
+      !labels.every(label => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label))) return '';
+    try { return new URL('https://' + host).hostname === host ? host : ''; }
+    catch { return ''; }
+  }
+  function geoDetails(id, body, place, network) {
+    const raw = place?.postal ?? place?.postal_code ?? place?.zipcode ?? place?.zip_code ?? place?.zip;
+    const postal = Number.isSafeInteger(raw) && raw >= 0 ? String(raw) : text(raw);
+    const company = body.company ?? network?.company;
+    const name = text(company?.name ?? company);
+    const privacy = {};
+    // Keep source-specific indicators separate from the IPQuery scoring flags.
+    for (const key of ['anycast','relay','satellite','anonymous','proxy','vpn','tor','hosting','mobile']) {
+      const values = [body.privacy, body.security, body.risk, body]
+        .flatMap(v => [v?.[key], v?.['is_' + key]]).filter(v => typeof v === 'boolean');
+      if (values.length && values.every(v => v === values[0])) privacy[key] = values[0];
+    }
+    return defined({
+      ...coordinates(id, place),
+      postal: /^[a-z0-9][a-z0-9 .-]{0,31}$/i.test(postal) && !/^(nil|null|unknown|none|undefined)$/i.test(postal) ? postal : '',
+      domain: domain(network?.domain ?? body.asn?.domain ?? body.as_domain ?? body.domain),
+      company: /^(nil|null|unknown|none|undefined|n\/a|-)$/i.test(name) ? '' : name,
+      privacy: Object.keys(privacy).length ? privacy : undefined
+    });
+  }
   function parseGeo(id, body, ip) {
     if (globalThis.IPAddress.parse(text(body.ip))?.ip !== ip) {
       throw new SourceError('error', '返回地址缺失或与本次查询不符');
@@ -133,6 +175,7 @@
     if (id === 'geojs') {
       const field = value => /^(?:nil|null|unknown)$/i.test(text(value)) ? '' : text(value);
       return defined({
+        ...geoDetails(id, body, body),
         country: country(body.country_code), region: field(body.region), city: field(body.city),
         timezone: timezone(body.timezone),
         asn: asn(body.asn), org: field(body.organization_name) || field(body.organization).replace(/^AS\d+\s+/i, '')
@@ -142,6 +185,7 @@
     const network = id === 'ipquery' ? body.isp : body.connection;
     const info = id === 'ipinfo' ? text(body.org).match(/^(AS\d+)\s+(.+)$/i) : null;
     const data = defined({
+      ...geoDetails(id, body, place, network),
       country: country(id === 'ipinfo' ? place?.country : place?.country_code),
       region: text(place?.region || place?.state), city: text(place?.city),
       timezone: timezone(id === 'ipwho' ? body.timezone?.id : place?.timezone),

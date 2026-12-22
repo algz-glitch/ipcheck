@@ -115,22 +115,22 @@
 <div id="gpuRows" aria-live="polite"></div></article>
 </div></section>
 <section id="matrixSpace" hidden><article id="availability" class="panel block wide">
-<div class="section-head"><h2>AI 与流媒体解锁矩阵</h2><span id="reference"></span></div>
-<div class="verify-banner"><div><h3>在当前网络实测六个平台</h3><p>解压后双击 Start.cmd，结果会自动在浏览器打开。需要 Node.js 22.15+。工具不登录，不读取浏览器账号。</p></div>
+<div class="section-head"><h2>AI 与流媒体解锁矩阵</h2><span id="reference"></span><button id="runPlatforms" class="minor">开始实测</button></div>
+<div class="verify-banner"><div><h3>获取更多平台证据</h3><p>网页已支持匿名实测。浏览器无法读取平台数据时，可解压并双击 Start.cmd，结果会自动在浏览器打开。需要 Node.js 22.15+。工具不登录，不读取浏览器账号。</p></div>
 <div class="verify-actions"><a class="local-download" href="../IPCheck-Local.zip" download>下载本机工具 <svg class="ico"><use href="#i-download"/></svg></a>
 <button type="button" class="minor" id="openImport">导入结果码</button></div></div>
 <form id="verifyForm" hidden><label for="verifyCode">粘贴 15 分钟内生成的本机结果码或扩展核验码</label>
 <div><input id="verifyCode" maxlength="700" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="IPC2-… 或 IC1-…"><button class="minor" type="submit">确认导入</button><button class="link" id="cancelImport" type="button">取消</button></div></form>
 <div class="section-head"><div id="verifyMessage" role="status"></div><button class="link" id="clearVerify" hidden>清空平台结果</button></div>
 <div id="serviceRows"></div>
-<p class="policy">只有实际对话、播放或有效会员核验通过才显示已解锁。站点地区来自各平台，可能与账号地区不同。空白表示平台没有提供，参考出口不会代填。</p>
+<p class="policy">首页自动向六个平台发送匿名请求。平台明确限制地区时显示「未解锁」，核验到实际对话、播放或会员权益才显示「已解锁」。站点地区来自平台，可能与账号地区不同。未取得地区时保留空白。</p>
 <details class="how-verify"><summary>如何核验登录后的实际功能？</summary>
 <p>在电脑的 Chrome 或 Edge 中打开扩展管理，启用开发者模式并加载压缩包内解压的 verify-addon 文件夹。扩展仅在你点击后检查当前平台的标签页。</p>
 <p>打开平台并登录，点击扩展开始核验。按提示新发一条消息、播放正片或正曲，YouTube Premium 请打开<a href="https://www.youtube.com/paid_memberships" rel="noopener noreferrer" target="_blank">付费会员页</a>。将成功码复制回这里，点击「导入结果码」。请只导入自己生成的代码，结果码不含账号信息，也没有数字签名。</p>
 <p>检测工具使用系统网络，浏览器代理可能采用其他线路。macOS 或 Linux 可在解压目录运行 <code>node --use-system-ca verify.cjs</code> 后导入结果码。<a href="https://github.com/algz-glitch/ipcheck/tree/main/local" target="_blank" rel="noopener noreferrer">查看源码 ↗</a></p>
 </details></article></section>
 </main>
-<footer class="wrap"><span>IPCheck <span class="ver">v5.5</span></span><button id="privacy">数据来源与隐私<svg class="ico"><use href="#i-info"/></svg></button></footer>
+<footer class="wrap"><span>IPCheck <span class="ver">v5.6</span></span><button id="privacy">数据来源与隐私<svg class="ico"><use href="#i-info"/></svg></button></footer>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="modal-head"><h2 id="modalTitle"></h2><button class="icon" id="close" aria-label="关闭"><svg class="ico"><use href="#i-x"/></svg></button></div><div id="body"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <noscript>请允许 JavaScript 运行以使用检测功能。</noscript>

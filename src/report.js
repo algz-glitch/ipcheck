@@ -174,6 +174,9 @@
     const tone=!good.length?'bad':conflict||hits.length||good.length<2||errors||count<4?'alert':'accent';
     const rating=purity(rows,{sample:extra?.neighbors,asn,isp,org,geo:places,areaNames,networks,flags:f,risk,hits,count,residential,reg:get('rdap'),ptr:rows.find(r=>r.kind==='ptr')});
     rating.completeness=completeness(rows,extra);
+    // A label for the existing score, independent of the residential inference.
+    rating.excellent=rating.score>=85&&!rating.partial&&!conflict&&rating.verdict!=='否'&&
+      !hits.length&&risk!=null&&risk<=25&&extra?.dnsbl?.status!=='pending'&&!extra?.dnsbl?.hits?.length;
     if (network==='住宅宽带特征'&&rating.verdict!=='是') {
       network='运营商网络';explain=rating.reason;
     }
@@ -186,7 +189,7 @@
     const {x,y,missing,na}=a.rating.completeness;
     return [
       (report.demo?'离线示例 · ':'')+report.ip+'  IPv'+report.version+'  '+report.time,
-      'IP 纯度 '+(a.rating.score==null?'不评分':(a.rating.partial?'暂计 ':'')+a.rating.score+'/100')+'　住宅 IP（推断） '+a.rating.verdict+'　'+a.rating.reason,
+      'IP 纯度 '+(a.rating.score==null?'不评分':(a.rating.partial?'暂计 ':'')+a.rating.score+'/100')+(a.rating.excellent?' · 优秀':'')+'　住宅 IP（推断） '+a.rating.verdict+'　'+a.rating.reason,
       ...a.rating.deductions.map(d=>(a.rating.score==null?'参考项　':'-'+d.points+' 分　')+d.reason+'　'+d.source),
       ...(a.rating.score!=null&&!a.rating.deductions.length?['未发现可核实的扣分项']:[]),
       ...(a.rating.missing.length?['缺失信息未计分　'+a.rating.missing.join('、')]:[]),

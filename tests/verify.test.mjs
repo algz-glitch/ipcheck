@@ -1,4 +1,6 @@
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import https from 'node:https';
@@ -167,4 +169,65 @@ test('离线模拟底层 HTTPS，保持无凭据请求，遇到 cf-mitigated 立
   assert.equal(calls[0].url, paths[4]);
   const headers = Object.keys(calls[0].options.headers).map(s => s.toLowerCase());
   assert.ok(!headers.some(h => ['cookie', 'referer', 'authorization', 'proxy-authorization'].includes(h)));
+});
+
+test('浏览器脚本和本机工具共用同一判定，不依赖 DOM 或 Node 传输层', async () => {
+  const context={URL};
+  runInNewContext(readFileSync(new URL('../src/platform-core.js',import.meta.url),'utf8'),context);
+  const core=context.IPPlatformCore;
+  assert.ok(Object.isFrozen(core)&&Object.isFrozen(core.paths));
+  assert.deepEqual(Array.from(core.paths),paths);
+  for(const [index,doc] of samples.entries()){
+    const state=await core.check(index,async url=>({code:200,url,doc}),new AbortController().signal);
+    assert.deepEqual(Array.from(state),expected[index]);
+  }
+});
+
+test('缺失、超限或不可信的文档和跳转无法贡献结果',async()=>{
+  const huge=' '.repeat(4*1024*1024);
+  for(const doc of [null,{},huge+samples[0],'<script>'+samples[0],'<'.repeat(200)+'<!--'+samples[0]]){
+    assert.deepEqual(classify(0,page(0,doc)),['unknown','']);
+  }
+  const trace=await checked(1,[page(1),{code:200,doc:'loc=CA\n'+' '.repeat(65536)}]);
+  assert.deepEqual(trace.value,['chat','']);
+  const wrong=await checked(5,[page(5,samples[5],200,'https://example.org/us/premium/')]);
+  assert.deepEqual(wrong.value,['redirect','']);
+  const hidden=await checked(5,[{code:302,to:'http://['}]);
+  assert.deepEqual(hidden.value,['redirect','']);
+  const auth=await checked(4,[{code:302,to:'https://accounts.spotify.com/'}]);
+  assert.deepEqual(auth.value,['redirect','']);
+  for(const index of [0.5,-1,6,null,'0']){
+    const result=await checked(index,[page(2)]);
+    assert.deepEqual(result.calls,[]);
+    assert.deepEqual(result.value,['unknown','']);
+  }
+});
+
+test('跳过隐藏文案、FAQ 与禁用的对话输入框，明确的地区拒绝优先于入口信号',()=>{
+  for(const doc of [
+    'ChatGPT Ask anything',
+    'Why is the service not available in your area?',
+    'If the service is not available in your area, try again later.',
+    '<!--Unsupported country, region, or territory-->',
+    '<textarea name="message" disabled></textarea>',
+    '<div role="textbox" aria-hidden="true" contenteditable="true"></div>',
+    '<textarea placeholder="Tell us what happened"></textarea>',
+    '<input id="prompt-textarea" type="hidden">'
+  ])assert.deepEqual(classify(0,page(0,doc)),['unknown','']);
+  assert.deepEqual(classify(2,page(2,'不支持您所在的地区'+samples[2])),['blocked','']);
+  assert.deepEqual(classify(0,page(0,'<div contenteditable="true" id="prompt-textarea"></div>')),['chat','']);
+});
+
+test('取消后不开始请求，传输层不响应取消时立即结束且不继续跳转',async()=>{
+  let calls=0,resolve;
+  const request=()=>{calls++;return new Promise(done=>{resolve=done})};
+  assert.deepEqual(await check(1,request,AbortSignal.abort()),['timeout','']);
+  assert.equal(calls,0);
+  const job=new AbortController();
+  const result=check(1,request,job.signal);
+  job.abort();
+  assert.deepEqual(await result,['timeout','']);
+  resolve({code:302,to:'/login'});
+  await Promise.resolve();
+  assert.equal(calls,1);
 });
