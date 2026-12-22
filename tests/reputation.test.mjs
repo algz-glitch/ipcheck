@@ -39,7 +39,10 @@ function mock(t,opts={}){
 }
 test('完整住宅样本保留分数，DNS 结果与住宅域名仅留统计',async t=>{
   const requests=mock(t,{residential:true});
-  const result=await inspect(report);
+  const updates=[];
+  const result=await inspect(report,{onRow:(name,row)=>updates.push([name,row])});
+  assert.deepEqual(updates.map(([name])=>name).sort(),['dnsbl','neighbors','shodan']);
+  for(const [name,row] of updates)assert.equal(row,result[name]);
   assert.equal(result.neighbors.resi,5);
   assert.equal(result.shodan.status,'na');
   assert.ok(!JSON.stringify(result).includes('sensitive'));
@@ -103,8 +106,10 @@ test('停止后中断所有分支，不返回过时结果',async t=>{
     requests.push(opts.signal);
     opts.signal.addEventListener('abort',()=>reject(Error('aborted')));
   }));
-  const pending=inspect({...report,localEgress:true},{signal:abort.signal});
+  const updates=[];
+  const pending=inspect({...report,localEgress:true},{signal:abort.signal,onRow:k=>updates.push(k)});
   abort.abort();
   await assert.rejects(pending,{name:'AbortError'});
+  assert.deepEqual(updates,[]);
   assert.equal(requests.length,3);assert.ok(requests.every(signal=>signal.aborted));
 });

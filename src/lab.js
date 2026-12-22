@@ -29,7 +29,14 @@ $('selfPage').onclick=$('jumpSelf').onclick=$('homeEnv').onclick=$('emptyEnv').o
 $('openHome').onclick=()=>$('mine').click();
 $('openSample').onclick=()=>{mode(1);$('sample').click()};
 $('quick').onsubmit=e=>{
-  e.preventDefault();mode(1);
+  e.preventDefault();
+  const item=IPAddress.parse($('quickValue').value);
+  if(item?.public){
+    $('quickValue').value='';
+    mode(0);
+    return window.IPHome.lookupTarget(item);
+  }
+  mode(1);
   if($('single').disabled)return;
   $('single').click();$('address').value=$('quickValue').value;
   $('address').dispatchEvent(new Event('input'));$('quickValue').value='';$('form').requestSubmit();

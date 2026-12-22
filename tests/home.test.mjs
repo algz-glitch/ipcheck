@@ -17,8 +17,22 @@ const rows = [
     data: { country: 'US', region: 'California', city: 'Davis', asn: '15169', org: 'Example & Co' } },
   { id: 'ripe', name: 'RIPEstat', kind: 'asn', status: 'ok', data: { asn: '15169' } }
 ];
-function mount({ search = '', observe, query } = {}) {
-  const events = {}, elements = new Map(), visits = [], jobs = [], timers = new Map();
+function extraRows({ ip, version, localEgress }) {
+  return {
+    neighbors: version === 4
+      ? { status: 'ok', total: 5, completed: 5, resi: 0, ptr: 1, text: '样本结果 ' + ip }
+      : { status: 'na', text: '仅限 IPv4 网段' },
+    dnsbl: version === 4
+      ? { status: 'ok', hits: [], text: '名单结果 ' + ip,
+          items: [{ name: '测试名单 ' + ip, status: 'clear', reason: '未列入' }] }
+      : { status: 'na', text: '仅限 IPv4 名单' },
+    shodan: localEgress
+      ? { status: 'ok', count: 0, text: '本机历史结果 ' + ip }
+      : { status: 'na', text: '仅核验本机出口' }
+  };
+}
+function mount({ search = '', observe, query, supplement } = {}) {
+  const events = {}, elements = new Map(), visits = [], jobs = [], checks = [], timers = new Map();
   let serial = 0, focus = 0;
   class Element {
     constructor() {
@@ -28,6 +42,7 @@ function mount({ search = '', observe, query } = {}) {
     set id(value) { elements.set(value, this); }
     setAttribute() {}
     append() {}
+    click() { this.onclick?.(); }
     focus() { focus++; }
     scrollIntoView() { focus++; }
     showModal() { this.open = true; }
@@ -58,6 +73,17 @@ function mount({ search = '', observe, query } = {}) {
       const ip = observe ? await observe(host) : host === 'api6.ipify.org' ? v6 : v4;
       return { status: 200, ok: true, json: async () => ({ ip }) };
     },
+    IPReputation: {
+      async inspect(report, { signal, onRow }) {
+        const { ip, version, localEgress } = report;
+        checks.push({ ip, version, localEgress, signal });
+        if (supplement) return supplement(report, { signal, onRow });
+        const extra = extraRows(report);
+        await Promise.resolve();
+        for (const [key, row] of Object.entries(extra)) onRow?.(key, row);
+        return extra;
+      }
+    },
     IPSources: {
       names: rows,
       async detect(ip, { signal, onSource }) {
@@ -70,12 +96,13 @@ function mount({ search = '', observe, query } = {}) {
   };
   env.window = env;
   runInNewContext(code, env);
-  return { get, visits, jobs, timers, events, api: env.IPHome, focused: () => focus,
+  return { get, visits, jobs, checks, timers, events, api: env.IPHome, focused: () => focus,
+    inspectReport(ip) { env.IPLookup.inspect(ip); },
     submit(ip) { get('address').value = ip; get('form').onsubmit({ preventDefault() {} }); } };
 }
 
-test('首页只发两条专用地址请求和一份 IPv4 报告，不写历史、不聚焦、不打开自检', async () => {
-  const { get, visits, jobs, focused, api, timers } = mount();
+test('首页获取双栈地址，自动展示一份含补充检测的 IPv4 报告，不写历史、不聚焦、不打开自检', async () => {
+  const { get, visits, jobs, checks, focused, api, timers } = mount();
   await flush();
   assert.deepEqual(visits.map(v => v.host).sort(), ['api.ipify.org', 'api6.ipify.org']);
   assert.ok(visits.every(v => v.options.credentials === 'omit' && v.options.referrerPolicy === 'no-referrer'));
@@ -86,6 +113,11 @@ test('首页只发两条专用地址请求和一份 IPv4 报告，不写历史�
   assert.match(get('homeInfo').innerHTML, /Example &amp; Co/);
   assert.match(get('homeScore').innerHTML, /住宅 IP.*纯度/);
   assert.deepEqual(jobs.map(j => j.ip), [v4]);
+  assert.deepEqual(checks.map(c => [c.ip, c.version, c.localEgress]), [[v4, 4, true]]);
+  assert.equal(get('homeDialog').open, false);
+  assert.equal(get('homeSupplement').hidden, false);
+  for (const label of ['邻居采样', '邮件黑名单', '历史端口', '0 / 5 有住宅特征', '未列入', '本机历史结果'])
+    assert.ok(get('homeSupplement').innerHTML.includes(label), label);
   assert.equal(get('count').hidden, true);
   assert.equal(get('results').hidden, true);
   assert.equal(focused(), 0);
@@ -98,6 +130,7 @@ test('首页只发两条专用地址请求和一份 IPv4 报告，不写历史�
   assert.equal(get('homeDialog').open, true);
   assert.ok(get('homeBody').innerHTML.includes(v4));
   assert.equal(jobs.length, 1);
+  assert.equal(checks.length, 1);
   get('clearHome').onclick();
   assert.equal(get('homeDialog').open, false);
   assert.equal(get('homeBody').innerHTML, '');
@@ -107,16 +140,18 @@ test('首页只发两条专用地址请求和一份 IPv4 报告，不写历史�
 });
 
 test('auto=0 时不调用网络，手动启动后可刷新，新一轮不使用旧报告', async () => {
-  const { get, visits, jobs } = mount({ search: '?view=demo&auto=0' });
+  const { get, visits, jobs, checks } = mount({ search: '?view=demo&auto=0' });
   await flush();
   assert.equal(visits.length, 0);
   assert.equal(jobs.length, 0);
+  assert.equal(checks.length, 0);
   assert.equal(get('homePanel').hidden, true);
   get('address').value = '1.1.1.1';
   await get('mine').onclick();
   assert.equal(jobs.length, 1);
   await get('refreshHome').onclick();
   assert.equal(jobs.length, 2);
+  assert.deepEqual(checks.map(c => c.ip), [v4, v4]);
   assert.equal(get('address').value, '1.1.1.1');
   assert.equal(get('count').hidden, true);
 });
@@ -138,24 +173,27 @@ test('慢 IPv6 不阻塞 IPv4；接口错误不等同于没有 IPv6 支持', asy
 
 test('IPv6 先到，等待 IPv4 及备选确认后只为 IPv6 生成一份报告', async () => {
   const four = deferred();
-  const { get, visits, jobs } = mount({ observe: h => h === 'api.ipify.org' ? four.promise : v6 });
+  const { get, visits, jobs, checks } = mount({ observe: h => h === 'api.ipify.org' ? four.promise : v6 });
   await flush();
   assert.equal(get('homeIP6').textContent, v6);
   assert.equal(jobs.length, 0);
+  assert.equal(checks.length, 0);
   four.resolve('127.0.0.1');
   await flush();
   assert.equal(get('homeIP4').textContent, '未检测到');
   assert.deepEqual(jobs.map(j => j.ip), [v6]);
+  assert.deepEqual(checks.map(c => [c.ip, c.version, c.localEgress]), [[v6, 6, true]]);
   assert.equal(visits.length, 3);
   assert.ok(visits.some(v => v.host === 'api64.ipify.org'));
 });
 
 test('缺少公网 IP 时不给分，每个服务最多请求一次且允许重测', async () => {
-  const { get, visits, jobs } = mount({ observe: () => '10.123.45.67' });
+  const { get, visits, jobs, checks } = mount({ observe: () => '10.123.45.67' });
   await flush();
   assert.equal(visits.length, 4);
   assert.equal(new Set(visits.map(v => v.host)).size, 4);
   assert.equal(jobs.length, 0);
+  assert.equal(checks.length, 0);
   assert.equal(get('homeIP4').textContent, '未检测到');
   assert.equal(get('homeIP6').textContent, '未检测到');
   assert.equal(get('homeScore').innerHTML, '');
@@ -163,25 +201,27 @@ test('缺少公网 IP 时不给分，每个服务最多请求一次且允许重�
   assert.equal(get('homeDetails').disabled, true);
 });
 
-test('首页与同 IP 手动检测共享在途请求，清空首页不取消手查', async () => {
+test('首页与同 IP 独立报告共享在途请求，清空首页不取消独立报告', async () => {
   const report = deferred();
-  const { get, jobs, submit } = mount({ query: () => report.promise });
+  const { get, jobs, inspectReport } = mount({ query: () => report.promise });
   await flush();
-  submit(v4);
+  inspectReport(v4);
   assert.equal(jobs.length, 1);
   get('clearHome').onclick();
   assert.equal(jobs[0].signal.aborted, false);
   report.resolve(rows);
   await flush();
   assert.ok(get('report').innerHTML.includes(v4));
+  assert.match(get('report').innerHTML, /样本结果/);
+  assert.doesNotMatch(get('report').innerHTML, /本机历史结果/);
   assert.equal(get('homePanel').hidden, true);
   assert.equal(get('count').textContent, '1');
 });
 
 test('首页迟到的结果不改手动输入或报告，查看本机详情不覆盖手查', async () => {
   const home = deferred();
-  const { get, submit, focused } = mount({ query: ip => ip === v4 ? home.promise : rows });
-  submit('1.1.1.1');
+  const { get, inspectReport, focused } = mount({ query: ip => ip === v4 ? home.promise : rows });
+  inspectReport('1.1.1.1');
   await flush();
   const original = get('report').innerHTML, focus = focused();
   assert.ok(original.includes('1.1.1.1'));
@@ -199,12 +239,13 @@ test('首页迟到的结果不改手动输入或报告，查看本机详情不�
 
 test('pagehide 取消首页地址请求，迟到地址不会触发鉴定', async () => {
   const response = deferred();
-  const { events, get, visits, jobs, timers } = mount({ observe: () => response.promise });
+  const { events, get, visits, jobs, checks, timers } = mount({ observe: () => response.promise });
   events.pagehide();
   response.resolve(v4);
   await flush();
   assert.equal(get('homePanel').hidden, true);
   assert.equal(jobs.length, 0);
+  assert.equal(checks.length, 0);
   assert.equal(timers.size, 0);
   assert.ok(visits.every(v => v.options.signal.aborted));
 });
@@ -232,17 +273,22 @@ const enter = (get, ip) => {
 };
 
 test('大号 IP 可直接查询 IPv4/IPv6，报告和返回我的 IP 互不混淆', async () => {
-  const { get, jobs, visits } = mount();
+  const { get, jobs, visits, checks } = mount();
   await flush();
   assert.equal(get('heroIP').value, v4);
   await enter(get, ' 1.1.1.1 ');
   assert.equal(get('heroIP').value, '1.1.1.1');
   assert.match(get('homeHeading').textContent, /查询目标.*IPv4/);
   assert.equal(get('homeRow6').hidden,true);
+  assert.match(get('homeSupplement').innerHTML, /测试名单 1\.1\.1\.1/);
+  assert.match(get('homeSupplement').innerHTML, /仅本机出口/);
+  assert.doesNotMatch(get('homeSupplement').innerHTML, /本机历史结果/);
   get('homeDetails').onclick();
   assert.match(get('homeBody').innerHTML, /1\.1\.1\.1/);
   await enter(get,'2606:4700:4700:0:0:0:0:1111');
   assert.equal(get('heroIP').value,v6);
+  assert.match(get('homeSupplement').innerHTML, /仅 IPv4/);
+  assert.doesNotMatch(get('homeSupplement').innerHTML, /测试名单|本机历史结果/);
   assert.equal(get('homeRow4').hidden,true);
   assert.equal(get('count').textContent, '2');
   assert.equal(visits.length,2);
@@ -250,13 +296,17 @@ test('大号 IP 可直接查询 IPv4/IPv6，报告和返回我的 IP 互不混�
   assert.equal(get('homeRow6').hidden,false);
   assert.equal(get('heroIP').value,v4);
   assert.deepEqual(jobs.map(j=>j.ip),[v4,'1.1.1.1',v6,v4]);
+  assert.deepEqual(checks.map(c => [c.ip, c.localEgress]), [[v4, true], ['1.1.1.1', false], [v6, false], [v4, true]]);
   get('clearHome').onclick();
   assert.equal(get('heroIP').value,'');
   assert.ok(!get('heroMeasure').textContent.includes(v4));
 });
 
 test('输入中不联网，拒绝私网和无效地址，Esc 恢复原值',async()=>{
-  const { get,jobs }=mount();
+  const { get,jobs,checks }=mount();
+  await flush();
+  get('heroIP').value = '1.1.1.1';
+  get('heroIP').oninput();
   await flush();
   for(const invalid of ['127.0.0.1','fe80::1','abc','1.1.1.1:443','8.8.8.8 1.1.1.1']){
     await enter(get,invalid);
@@ -266,6 +316,7 @@ test('输入中不联网，拒绝私网和无效地址，Esc 恢复原值',async
   get('heroIP').onkeydown({key:'Escape',preventDefault(){}});
   assert.equal(get('heroIP').value,v4);
   assert.equal(jobs.length,1);
+  assert.deepEqual(checks.map(c => c.ip), [v4]);
   assert.equal(get('count').hidden,true);
 });
 
@@ -285,11 +336,149 @@ test('出口与目标交错返回时保留草稿，最后提交者拥有首页',
 });
 
 test('关闭自动获取时仍能在首页查询，只提交目标 IP',async()=>{
-  const {get,visits,jobs}=mount({search:'?auto=0'});
+  const {get,visits,jobs,checks}=mount({search:'?auto=0'});
   get('blankIP').value='1.1.1.1';
   await get('blankForm').onsubmit({preventDefault(){}});
   assert.equal(visits.length,0);
   assert.equal(get('homePanel').hidden,false);
   assert.equal(get('heroIP').value,'1.1.1.1');
   assert.deepEqual(jobs.map(j=>j.ip),['1.1.1.1']);
+  assert.deepEqual(checks.map(c => [c.ip, c.localEgress]), [['1.1.1.1', false]]);
+  assert.match(get('homeSupplement').innerHTML, /测试名单 1\.1\.1\.1/);
+});
+
+test('地址确定后并行检测，基础报告和其余补充项尚未返回时首页已显示先到的结果', async () => {
+  const base = deferred(), rest = deferred();
+  const { get, jobs, checks } = mount({
+    query: () => base.promise,
+    async supplement(report, { onRow }) {
+      const extra = extraRows(report);
+      onRow('dnsbl', extra.dnsbl);
+      await rest.promise;
+      onRow('neighbors', extra.neighbors);
+      onRow('shodan', extra.shodan);
+      return extra;
+    }
+  });
+  await flush();
+  assert.equal(jobs.length, 1);
+  assert.equal(checks.length, 1);
+  assert.equal(get('homeSupplement').hidden, false);
+  assert.match(get('homeSupplement').innerHTML, /测试名单/);
+  assert.doesNotMatch(get('homeSupplement').innerHTML, /有住宅特征/);
+  assert.equal(get('homeDialog').open, false);
+  base.resolve(rows);
+  await flush();
+  assert.match(get('homeScore').innerHTML, /85 分/);
+  assert.equal(get('homeDetails').disabled, false);
+  get('homeDetails').onclick();
+  rest.resolve();
+  await flush();
+  assert.match(get('homeScore').innerHTML, /75 分/);
+  assert.match(get('homeSupplement').innerHTML, /0 \/ 5 有住宅特征/);
+  assert.match(get('homeSupplement').innerHTML, /纯度 −10 分/);
+  assert.match(get('homeBody').innerHTML, /样本结果/);
+  assert.match(get('homeBody').innerHTML, /完整抽样中未见住宅宽带反解/);
+  assert.equal(checks.length, 1);
+});
+
+test('补充检测失败仍能查看基础报告，缺少抽样不扣分', async () => {
+  const { get, checks } = mount({ async supplement() { throw new Error('offline'); } });
+  await flush();
+  assert.equal(checks.length, 1);
+  assert.match(get('homeInfo').innerHTML, /California/);
+  assert.match(get('homeScore').innerHTML, /85 分/);
+  assert.match(get('homeSupplement').innerHTML, /未核实/);
+  assert.doesNotMatch(get('homeSupplement').innerHTML, /未列入|检测中/);
+  assert.equal(get('homeDetails').disabled, false);
+  get('homeDetails').onclick();
+  assert.ok(get('homeBody').innerHTML.includes(v4));
+  assert.doesNotMatch(get('homeBody').innerHTML, /完整抽样中未见住宅宽带反解/);
+});
+
+test('重新提交或清空会取消补充检测，迟到的单项和最终结果均不能写回首页', async () => {
+  const old = deferred(), cleared = deferred();
+  const { get, checks } = mount({
+    async supplement(report, { onRow }) {
+      const extra = extraRows(report);
+      if (report.ip === v4) await old.promise;
+      if (report.ip === '9.9.9.9') await cleared.promise;
+      // Simulate an uncooperative provider that still returns after cancellation.
+      for (const [key, row] of Object.entries(extra)) onRow(key, row);
+      return extra;
+    }
+  });
+  await flush();
+  await enter(get, '1.1.1.1');
+  assert.equal(checks[0].signal.aborted, true);
+  const current = get('homeSupplement').innerHTML;
+  assert.match(current, /测试名单 1\.1\.1\.1/);
+  old.resolve();
+  await flush();
+  assert.equal(get('homeSupplement').innerHTML, current);
+  get('homeDetails').onclick();
+  assert.match(get('homeBody').innerHTML, /样本结果 1\.1\.1\.1/);
+  const pending = enter(get, '9.9.9.9');
+  await flush();
+  assert.doesNotMatch(get('homeSupplement').innerHTML, /测试名单|有住宅特征/);
+  get('clearHome').onclick();
+  assert.equal(checks[2].signal.aborted, true);
+  cleared.resolve();
+  await pending;
+  await flush();
+  assert.equal(get('homePanel').hidden, true);
+  assert.equal(get('homeSupplement').hidden, true);
+  assert.equal(get('homeSupplement').innerHTML, '');
+  assert.equal(get('homeScore').innerHTML, '');
+});
+
+test('单个和批量查询均自动补充，每批只查去重后的公网地址，离线示例不请求', async () => {
+  const base = deferred();
+  const { get, submit, jobs, checks, visits } = mount({ search: '?auto=0', query: () => base.promise });
+  get('sample').onclick();
+  assert.equal(checks.length, 0);
+  submit(v4);
+  await flush();
+  assert.deepEqual(checks.map(c => [c.ip, c.localEgress]), [[v4, false]]);
+  base.resolve(rows);
+  await flush();
+  assert.match(get('report').innerHTML, /样本结果 8\.8\.8\.8/);
+  assert.equal(get('homePanel').hidden, false);
+  assert.equal(get('heroIP').value,v4);
+  assert.match(get('homeSupplement').innerHTML, /测试名单 8\.8\.8\.8/);
+  assert.equal(get('count').textContent,'1');
+  get('batch').onclick();
+  get('list').value = '1.1.1.1 9.9.9.9 1.1.1.1';
+  get('form').onsubmit({ preventDefault() {} });
+  await flush();
+  assert.deepEqual(jobs.map(c => c.ip), [v4, '1.1.1.1', '9.9.9.9']);
+  assert.deepEqual(checks.map(c => [c.ip, c.localEgress]), [[v4, false], ['1.1.1.1', false], ['9.9.9.9', false]]);
+  assert.match(get('report').innerHTML, /名单结果 1\.1\.1\.1/);
+  assert.equal(visits.length, 0);
+});
+
+test('停止批量时保留基础报告和先到的一项，迟到的补充结果不会改动分数',async()=>{
+  const remaining=deferred();
+  const {get,checks}=mount({search:'?auto=0', async supplement(report,{onRow}){
+    const extra=extraRows(report);
+    onRow('dnsbl',extra.dnsbl);
+    await remaining.promise;
+    onRow('neighbors',extra.neighbors);
+    return extra;
+  }});
+  get('batch').onclick();
+  get('list').value='1.1.1.1 9.9.9.9';
+  const submit=()=>get('form').onsubmit({preventDefault(){}});
+  submit();
+  await flush();
+  assert.equal(checks.length,2);
+  assert.match(get('report').innerHTML,/名单结果 1\.1\.1\.1/);
+  submit();
+  assert.ok(checks.every(check=>check.signal.aborted));
+  const stopped=get('report').innerHTML;
+  assert.match(stopped,/已停止检测/);
+  assert.doesNotMatch(stopped,/检测中|纯度 −10|样本结果/);
+  remaining.resolve();
+  await flush();
+  assert.equal(get('report').innerHTML,stopped);
 });

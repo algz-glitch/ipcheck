@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  // All checks are opt-in. DNS observations never require a connection to the IP.
+  // DNS observations never require a connection to the IP.
   const lists = [
     { name:'Spamhaus ZEN', zone:'zen.spamhaus.org', accepted:[2,3,4,5,6,7,9,10,11] },
     { name:'Barracuda', zone:'b.barracudacentral.org', accepted:[2] },
@@ -115,7 +115,7 @@
     return {status:'ok',count,text:'本机出口曾记录 '+count+' 个对外端口。历史快照可能过期，也可能属于共享网关。'};
   }
 
-  async function inspect(report,{signal}={}){
+  async function inspect(report,{signal,onRow}={}){
     check(signal);
     const item=IPAddress.parse(report?.ip);
     if(!item?.public||item.ip!==report.ip||report.demo)throw new Error('仅支持有效公网地址。');
@@ -125,7 +125,13 @@
       ipv4?rated(signal,()=>reputation(item.ip,signal)):{status:'na',text:'本页只校验 IPv4 邮件名单。'},
       report.localEgress===true?rated(signal,()=>ownHistory(item.ip,signal)):{status:'na',text:'仅在本机出口报告中核验历史暴露。'}
     ];
-    const [neighbors,dnsbl,shodan]=await Promise.all(jobs);
+    const names=['neighbors','dnsbl','shodan'];
+    const [neighbors,dnsbl,shodan]=await Promise.all(jobs.map(async (job,index)=>{
+      const row=await job;
+      check(signal);
+      onRow?.(names[index],row);
+      return row;
+    }));
     check(signal);
     return {neighbors,dnsbl,shodan};
   }

@@ -25,7 +25,8 @@
     '<dl>'+facts.map(label=>'<div><dt>'+label+'</dt><dd></dd></div>').join('')+'</dl></div>' +
     '<div class="ov-env">' + heading('环境检测','environment') +
     checks.map(([icon,label,id])=>'<button class="env-path" data-go="'+id+'"><svg class="ico" aria-hidden="true"><use href="#i-'+icon+'"/></svg><span>'+label+'</span><strong></strong>'+arrow+'</button>').join('') +
-    '</div></div><div class="ov-panel ov-secondary"><div class="ov-apps">' + heading('平台解锁', 'availability') +
+    '</div><section id="homeSupplement" aria-label="补充检测" aria-live="polite" hidden></section>' +
+    '</div><div class="ov-panel ov-secondary"><div class="ov-apps">' + heading('平台解锁', 'availability') +
     '<ul>' + marks.map(mark => '<li><span class="ov-mark"><svg aria-hidden="true" viewBox="0 0 24 24">' + mark +
       '</svg></span><span class="ov-app"><b></b><small></small></span><span class="ov-state"></span></li>').join('') +
     '</ul></div><div class="ov-speed">' + heading('全球延迟', 'speed') +

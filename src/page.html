@@ -31,7 +31,7 @@
 <div class="empty-home"><h1 id="heading">我的公网 IP</h1><p id="introText">查看本机出口、网络归属和住宅特征。</p><form id="blankForm" novalidate><input id="blankIP" maxlength="160" placeholder="输入要检测的 IP" aria-label="输入要检测的 IP" aria-describedby="blankError" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button>检测</button></form><div id="blankError" role="status" hidden></div><div id="resetActions"><button class="primary" id="openHome">检测我的 IP</button><button class="env-launch" id="emptyEnv"><svg class="ico"><use href="#i-target"/></svg>环境检测</button><button class="link" id="openSample">示例报告</button></div></div>
 </section>
 <div id="homeSpace"><section id="dashboard" aria-label="网络概览"></section>
-<div class="overview-footer"><span>数据来源　 IPQuery · IPinfo · IPWHO · RDAP · RIPEstat · DNS</span><span>公开数据推断　/　<a href="?auto=0">关闭自动查询</a></span></div></div>
+<div class="overview-footer"><span>数据来源　 IPQuery · IPinfo · IPWHO · RDAP · RIPEstat · DNS · Shodan（仅本机）</span><span>公开数据推断　/　<a href="?auto=0">关闭自动查询</a></span></div></div>
 <div id="ipSpace" hidden>
 <section class="panel query" aria-label="查询 IP">
 <div class="query-head">
@@ -56,7 +56,7 @@
 <div class="examples"><span id="hint">试试这些</span><button type="button">1.1.1.1</button><button type="button">8.8.8.8</button><button type="button">2606:4700:4700::1111</button></div>
 </form>
 </section>
-<p class="privacy"><svg class="ico"><use href="#i-shield"/></svg><span>基础查询会向公开数据源发送所查 IP。补充检测可在报告中按需开启。</span></p>
+<p class="privacy"><svg class="ico"><use href="#i-shield"/></svg><span>提交后自动进行基础和补充检测，所查 IP 会发送至公开数据源。</span></p>
 <section id="results" hidden aria-label="检测报告" tabindex="-1">
 <div class="result-head"><h2 id="resultTitle">检测报告</h2><div class="actions">
 <button id="retry"><svg class="ico"><use href="#i-retry"/></svg>重新检测</button>
@@ -130,7 +130,7 @@
 <p>检测工具使用系统网络，浏览器代理可能采用其他线路。macOS 或 Linux 可在解压目录运行 <code>node --use-system-ca verify.cjs</code> 后导入结果码。<a href="https://github.com/algz-glitch/ipcheck/tree/main/local" target="_blank" rel="noopener noreferrer">查看源码 ↗</a></p>
 </details></article></section>
 </main>
-<footer class="wrap"><span>IPCheck <span class="ver">v5.3</span></span><button id="privacy">数据来源与隐私<svg class="ico"><use href="#i-info"/></svg></button></footer>
+<footer class="wrap"><span>IPCheck <span class="ver">v5.4</span></span><button id="privacy">数据来源与隐私<svg class="ico"><use href="#i-info"/></svg></button></footer>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="modal-head"><h2 id="modalTitle"></h2><button class="icon" id="close" aria-label="关闭"><svg class="ico"><use href="#i-x"/></svg></button></div><div id="body"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <noscript>请允许 JavaScript 运行以使用检测功能。</noscript>
