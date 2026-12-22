@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  // No requests at page load. Only the address selected by the user is queried.
+  // Callers pass a validated public address for either the home report or a manual lookup.
   const names = Object.freeze([
     { id: 'ipquery', name: 'IPQuery', kind: 'geo' },
     { id: 'ipwho', name: 'IPWHO', kind: 'geo' },

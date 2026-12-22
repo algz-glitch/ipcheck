@@ -20,22 +20,6 @@
     if(s.name==='Netflix')return s.codes.has(cc)?['地区受限','alert']:['未列为受限','accent'];
     return s.codes.has(cc)?['列为支持','ok']:['未列为支持','alert'];
   }
-  async function reach(s,signal) {
-    if(signal.aborted)throw new DOMException('已取消','AbortError');
-    const ac=new AbortController(),stop=()=>ac.abort();
-    signal.addEventListener('abort',stop,{once:true});
-    const timer=setTimeout(stop,6000);
-    try {
-      const r=await fetch(s.url,{method:'HEAD',mode:'no-cors',credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:ac.signal});
-      if(r.type==='opaque')return '收到响应';
-      return r.ok?'页面可达':'HTTP '+r.status;
-    } catch(e) {
-      if(signal.aborted)throw e;
-      return ac.signal.aborted?'请求超时':'未能连接';
-    } finally {
-      signal.removeEventListener('abort',stop);clearTimeout(timer);
-    }
-  }
   function routeSummary(rows) {
     const seen=rows.filter(r=>r.status==='ok'&&r.ip);
     const groups=[4,6].map(version=>seen.filter(r=>r.version===version));
@@ -80,5 +64,5 @@
     }
     return {country,zones,clock,locale,tag,countries:[...new Set(countries)]};
   }
-  globalThis.IPChecks=Object.freeze({services,availability,reach,routeSummary,compareSTUN,environment});
+  globalThis.IPChecks=Object.freeze({services,availability,routeSummary,compareSTUN,environment});
 })();

@@ -65,5 +65,46 @@
       stop();
     }
   }
-  globalThis.IPEgress = Object.freeze({ providers, check });
+
+  // Lightweight homepage check. Resolve each family once. Unlike the optional
+  // route comparison, no dual-stack request is needed when IPv4 is available.
+  async function home({ signal, onFamily } = {}) {
+    async function probe(id, budget) {
+      if (signal?.aborted) throw cancelled();
+      const controller = new AbortController();
+      const stop = () => controller.abort();
+      const limit = new Promise(resolve => controller.signal.addEventListener('abort', () => resolve(null), { once: true }));
+      const timer = setTimeout(stop, budget);
+      signal?.addEventListener('abort', stop, { once: true });
+      try {
+        const request = observe(providers.find(p => p.id === id), controller.signal);
+        const result = await Promise.race([limit, request.catch(() => null)]);
+        if (signal?.aborted) throw cancelled();
+        return result?.status === 'ok' ? result : null;
+      } finally {
+        clearTimeout(timer);
+        signal?.removeEventListener('abort', stop);
+        stop();
+      }
+    }
+    const addresses = { 4: null, 6: null };
+    const publish = (version, row) => {
+      if (signal?.aborted) throw cancelled();
+      addresses[version] = row?.version === version ? row.ip : null;
+      onFamily?.(version, addresses[version]);
+    };
+    const primary = (async () => {
+      const row = await probe('ipify4', 3200) || await probe('ipify64', 2200) || await probe('ipquery', 2200);
+      publish(4, row);
+      return row;
+    })();
+    const secondary = (async () => {
+      const row = await probe('ipify6', 5500);
+      publish(6, row || await primary);
+    })();
+    await Promise.all([primary, secondary]);
+    if (signal?.aborted) throw cancelled();
+    return addresses;
+  }
+  globalThis.IPEgress = Object.freeze({ providers, check, home });
 })();

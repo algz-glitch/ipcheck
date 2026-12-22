@@ -120,3 +120,73 @@ footer.wrap{min-height:65px}.modal-head{padding:14px 17px}#body{padding:17px}.he
   .diagnostics section{padding:12px 10px}.flagbox{margin-inline:-4px!important}.flagbox b,.flagbox small{font-size:11px}
 }
 @media print{.diagnostics,.source{break-inside:avoid}.sources::details-content{display:block;content-visibility:visible}}
+/* Automatic, page-local egress summary. Keep the map on the open half of the hero. */
+.hero.home-active{min-height:220px}
+.home-active .map{width:50%;right:0}
+#homePanel{width:50%;min-width:0;padding:17px 0 20px}
+.home-head,.home-head h1,.home-address,.home-info,.home-info>span,.home-rating,#homeScore{display:flex;align-items:center}
+.home-head{gap:14px}
+.home-head #homeHeading{font-size:16px;letter-spacing:0;gap:8px;font-weight:650;margin-right:5px}
+.home-head h1 .ico{color:var(--blue);width:18px;height:18px}
+.home-head button{min-height:32px;font-size:13px;gap:4px}
+.home-head button .ico{width:15px;height:15px}
+#refreshHome:disabled .ico{animation:home-spin 1.6s linear infinite}
+@keyframes home-spin{to{transform:rotate(360deg)}}
+#homeAddresses{display:flex;flex-direction:column;margin:2px 0 5px}
+.home-address{gap:10px;min-height:31px}
+.home-address.main-ip{order:-1;min-height:44px}
+.home-address>span{color:var(--sub);background:var(--surface);font-size:12px;line-height:1.65;letter-spacing:.2px;border-radius:6px;font-weight:650;text-align:center;min-width:45px}
+.home-address.main-ip>span{background:var(--blue);color:var(--surface)}
+.home-address strong{color:var(--sub);font-size:14px;line-height:1.28;overflow-wrap:anywhere;font-weight:500}
+.home-address strong.mono{color:var(--text);font-size:16px}
+.home-address.main-ip strong{font-size:20px;font-weight:650}
+.home-address.main-ip strong.mono{font-size:clamp(26px,3vw,38px);font-weight:700;letter-spacing:-.05em}
+#homeRow6.main-ip strong.mono{font-size:clamp(18px,1.6vw,22px);letter-spacing:-.025em}
+.home-address button{min-height:32px;width:32px;margin-left:-5px}
+.home-address button:hover,.home-head button:hover{background:var(--surface)}
+.home-address .ico{width:16px;height:16px}
+.home-info,.home-rating{color:var(--sub);font-size:14px;min-height:26px;gap:18px}
+.home-info>span{min-width:0;gap:6px}
+.home-info span span{text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.home-info .ico{width:16px;height:16px;color:var(--blue)}
+.home-rating{margin-top:5px;flex-wrap:wrap;row-gap:1px;min-height:32px}
+#homeScore{gap:14px}
+#homeScore b{color:var(--text);margin-left:3px;font-weight:650}
+#homeScore span+span{border-left:1px solid var(--line);padding-left:14px}
+#homeScore:empty,#homeDetails:disabled{display:none}
+#homeDetails{font-size:14px;min-height:32px;gap:4px}
+#homeDetails .ico{width:16px;height:16px}
+#homeDialog{width:min(1040px,94%);max-height:90vh}
+#homeDialog .modal-head{z-index:1;gap:6px;flex-wrap:wrap}
+#homeDialog .report{box-shadow:none;margin:0;border:none}
+#homeDialog .policy:last-child{padding:0 28px 20px}
+#homeDialog .report .policy{padding:0}
+@media(max-width:960px){
+  #homePanel{width:59%}.home-active .map{width:43%;right:-1%}
+  .home-address strong.mono{font-size:14px}.home-info,.home-rating{gap:12px;font-size:13px}
+}
+@media(max-width:680px){
+  .hero.home-active{margin-right:0;min-height:210px;overflow:visible}
+  #homePanel{width:100%;padding:13px 0 15px}
+  .home-active .map{width:60%;right:0;top:35%;opacity:.26;mask-image:linear-gradient(90deg,transparent 10%,#000 80%)}
+  .home-head{gap:12px}.home-head #homeHeading{font-size:15px;margin-right:0}
+  .home-head button{min-height:36px}
+  .home-address{gap:8px}.home-address.main-ip{min-height:38px}
+  .home-address>span{font-size:11px;min-width:39px}
+  .home-address strong.mono{font-size:13px}
+  .home-address.main-ip strong.mono{font-size:clamp(22px,6.6vw,30px)}
+  #homeRow6.main-ip strong.mono{font-size:16px}
+  #homeScore{gap:9px}#homeScore span+span{padding-left:9px}
+  #homeDetails{font-size:13px}
+  #homeDialog .modal-head{padding:12px 16px 5px}
+  #homeDialog .policy:last-child{padding:0 18px 18px}
+}
+@media(max-width:390px){
+  .home-head{gap:10px}.home-info,.home-rating{font-size:12px;gap:9px}
+  #homeDetails{font-size:12px}.home-address{gap:6px}
+  #homeScore{gap:6px}#homeScore span+span{padding-left:6px}
+}
+@media(max-width:340px){
+  .home-address.main-ip strong.mono{font-size:20px}
+  #homeDetails .ico{display:none}
+}

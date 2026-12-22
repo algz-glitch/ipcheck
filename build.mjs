@@ -5,7 +5,7 @@ const parts={
   CSS:text('style.css'), LABCSS:text('lab.css'), ICONS:text('icons.svg'),
   ART:text('art.svg').replace('<svg ', '<svg aria-hidden="true" class="sprite" width="0" height="0" '),
   WORLD:text('world.path'),
-  SCRIPT:['address','sources','report','egress','checks','latency','device','app','lab'].map(k=>text(k+'.js')).join('\n;\n')
+  SCRIPT:['address','sources','report','egress','checks','unlock','latency','device','app','lab'].map(k=>text(k+'.js')).join('\n;\n')
 };
 if (/<\/script/i.test(parts.SCRIPT)) throw new Error('Unexpected script end');
 // Check the combined script, including the UI code outside the unit tests.

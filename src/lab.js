@@ -5,7 +5,7 @@ const html=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'
 const tag=(s,style='')=>'<span class="tag '+style+'">'+html(s)+'</span>';
 const text=(id,s)=>{$(id).textContent=s};
 const badge=(id,pair)=>{$(id).innerHTML=tag(...pair)};
-const {services,environment,routeSummary,availability,reach,compareSTUN}=IPChecks;
+const {services,environment,routeSummary,availability,compareSTUN}=IPChecks;
 const idle='点击后连接公开检测服务。WebRTC 和渲染指纹需另行点击。';
 const modeButtons=['lookupPage','selfPage'];
 function mode(local) {
@@ -15,11 +15,12 @@ function mode(local) {
   text('heading',local?'本机网络自检':'IP 成色鉴定');
   text('introText',local?'查看这台设备的出口、浏览器环境和连接质量。':'查 IP 纯度、住宅属性和每一项扣分原因。');
   if(location.hash)try{history.replaceState(null,'',location.pathname+location.search)}catch{}
+  window.IPHome?.setVisible(!local);
   window.scrollTo(0,0);
 }
 $('lookupPage').onclick=()=>mode(false);
 $('selfPage').onclick=$('jumpSelf').onclick=()=>mode(true);
-const initial=()=>({r:[],ref:null,geo:null,rtc:null,gpu:null,sites:{},speed:{},status:'',sitePending:false});
+const initial=()=>({r:[],ref:null,geo:null,rtc:null,gpu:null,speed:{},status:''});
 let data=initial();
 const jobs=new Map();
 function bindings(){
@@ -29,7 +30,7 @@ function bindings(){
   text('runRTC',jobs.has('rtc')?'停止检测':data.rtc?'重测 STUN':'检测 STUN');
   text('runGPU',jobs.has('gpu')?'取消计算':data.gpu?'重新计算':'本机计算');
   text('runSpeed',jobs.has('speed')?'取消测速':'单独测速');
-  $('clearNetwork').hidden=!jobs.size&&!data.status&&!data.rtc&&!data.gpu&&!Object.keys(data.speed).length;
+  $('clearNetwork').hidden=!hasVerification()&&!jobs.size&&!data.status&&!data.rtc&&!data.gpu&&!Object.keys(data.speed).length;
 }
 const status=s=>{data.status=s;text('networkStatus',s||idle)};
 function pair(name,value,sub=''){
@@ -75,17 +76,50 @@ function renderRtc(){
     (r.message?'<p class="hint">'+html(r.message)+'</p>':'')+
     '<p class="hint">无公网候选不能证明没有泄漏。只比较相同协议的地址，不同出口也可能由分流引起。</p>';
 }
+let packet=null,verified={},expiry;
+const hasVerification=()=>!!packet||Object.keys(verified).length>0;
+function clearVerification(){
+  packet=null;verified={};clearTimeout(expiry);
+  $('verifyForm').hidden=true;$('verifyCode').value='';text('verifyMessage','');
+}
 function matrix(){
   const cc=data.geo?.country;
-  badge('reference',cc?['参考地区 '+cc,'accent']:[data.geo?.countries.length>1?'参考地区有分歧':'等待一致定位','']);
-  $('serviceRows').innerHTML='<div class="matrix-row matrix-head"><span>平台</span><span>地区清单</span><span>网页连通性</span><span>核对</span></div>'+
-    services.map(s=>{
-      const state=data.sites[s.name]||(data.sitePending?'连接中':'未检测');
-      const tone=['收到响应','页面可达'].includes(state)?'ok':['未能连接','请求超时'].includes(state)?'alert':'';
-      return '<div class="matrix-row"><a class="site" href="'+s.url+'" target="_blank" rel="noopener noreferrer">'+html(s.name)+' ↗<small>'+s.group+'</small></a>'+
-      '<div>'+tag(...availability(s,cc))+'</div><div>'+tag(state,tone)+'</div><a class="official" href="'+s.help+'" target="_blank" rel="noopener noreferrer" aria-label="'+s.name+' 官方地区说明">官方说明 ↗</a></div>';
-    }).join('')+'<p class="policy">地区清单为本版静态快照。分流时不同平台可能使用不同出口。点击平台名称可自行验证真实访问权限。</p>';
+  const now=Math.floor(Date.now()/1000);
+  const time=ts=>new Date(ts*1000).toLocaleTimeString('zh-CN',{hour12:false});
+  const valid=packet&&IPUnlock.fresh(packet.at,now);
+  const passes=Object.values(verified).filter(ts=>IPUnlock.fresh(ts,now));
+  const msg=valid?'本机报告 · '+time(packet.at):passes.length?'已导入 '+passes.length+' 项功能核验':hasVerification()?'结果已过期，请重测':'等待实测';
+  badge('reference',[msg,valid||passes.length?'accent':'']);
+  $('serviceRows').innerHTML='<div class="service-grid service-title"><span>平台</span><span>解锁状态</span><span>站点地区</span><span>核验依据</span></div>'+
+    services.map((s,i)=>{
+      const result=IPUnlock.verdict(i,packet,verified[i],now);
+      const [policy]=availability(s,cc);
+      const verifiedAt=IPUnlock.fresh(verified[i],now)?' · '+time(verified[i]):'';
+      return '<div class="service-grid"><a class="service-name" href="'+s.url+'" rel="noopener noreferrer" target="_blank">'+html(s.name)+' ↗<small>'+s.group+'</small></a>'+
+        '<div>'+tag(result.label,result.tone)+'</div><div class="service-region">'+html(result.region)+'<small>'+html(result.source)+'</small></div>'+
+        '<div class="service-proof">'+html(result.detail+verifiedAt)+'<small>'+(cc?'参考出口 '+html(cc)+' · '+html(policy)+' · ':'')+
+        '<a href="'+s.help+'" target="_blank" rel="noopener noreferrer" aria-label="'+s.name+' 官方地区说明">官方说明 ↗</a></small></div></div>';
+    }).join('');
+  const dates=valid?[packet.at,...passes]:passes;
+  clearTimeout(expiry);
+  if(dates.length)expiry=setTimeout(matrix,Math.max(1,(Math.min(...dates)+900)*1000-Date.now()+50));
 }
+function importCode(raw,link=false){
+  try {
+    if(link&&!raw.startsWith('IPC2-'))throw Error('功能核验码需手动导入。');
+    const result=IPUnlock.decode(raw);
+    if(result.kind==='local'){packet=result;verified={}}
+    else verified[result.index]=result.at;
+    $('verifyForm').hidden=true;
+    text('verifyMessage','已导入'+(link?'链接中的匿名检测数据':result.kind==='addon'?'本机扩展结果':'匿名检测数据')+'。仅供本人核对，未经签名，15 分钟后失效。');
+    $('verifyMessage').classList.remove('caution');
+    bindings();matrix();
+  }catch(err){text('verifyMessage',err.message);$('verifyMessage').classList.add('caution')}
+  $('verifyCode').value='';
+}
+$('openImport').onclick=()=>{$('verifyForm').hidden=false;$('verifyCode').focus()};
+$('cancelImport').onclick=()=>{$('verifyForm').hidden=true;$('verifyCode').value='';text('verifyMessage','')};
+$('verifyForm').onsubmit=e=>{e.preventDefault();importCode($('verifyCode').value)};
 function speed(){
   const measured=Object.values(data.speed).filter(r=>r.ms!=null);
   const best=measured.length?Math.min(...measured.map(r=>r.ms)):null;
@@ -109,7 +143,7 @@ function gpu(){
 function draw(){renderAddresses();local();renderRtc();speed();matrix();gpu();bindings()}
 function clear(){
   for(const job of jobs.values())job.abort();
-  jobs.clear();data=initial();status('');draw();
+  jobs.clear();clearVerification();data=initial();status('');draw();
 }
 $('clearNetwork').onclick=clear;
 addEventListener('pagehide',clear);
@@ -124,7 +158,7 @@ async function execute(key,action){
     const msg=signal.aborted?'已取消':'本项检测未完成，请稍后重试。';
     if(key==='rtc')data.rtc={ips:[],message:msg};
     if(key==='gpu')data.gpu={webgl:'未知',canvas:'未知',vendor:'未知',renderer:'未知',notes:[msg]};
-    if(key==='network'){data.sitePending=false;status(msg)}
+    if(key==='network')status(msg)
     if(key==='speed'&&signal.aborted)status('已取消单独测速');
   }
   finally{
@@ -168,15 +202,11 @@ async function observe(signal) {
 }
 $('runNetwork').onclick=()=>execute('network',async signal=>{
   if(jobs.has('rtc')){jobs.get('rtc').abort();jobs.delete('rtc')}
-  data={...initial(),gpu:data.gpu,sitePending:true};
-  status('正在获取双栈出口并检查平台响应…');draw();
-  const requests=services.map(async s=>{
-    const r=await reach(s,signal);
-    if(!signal.aborted){data.sites[s.name]=r;matrix()}
-  });
-  await Promise.allSettled([observe(signal),...requests]);
+  data={...initial(),gpu:data.gpu};
+  status('正在获取双栈出口并比较分流…');draw();
+  await observe(signal);
   if(signal.aborted)throw new DOMException('已取消','AbortError');
-  data.sitePending=false;matrix();
+  matrix();
   status('正在测量五个区域的 HTTP 往返时间…');
   await probeSpeed(signal);
   if(signal.aborted)throw new DOMException('已取消','AbortError');
@@ -184,4 +214,9 @@ $('runNetwork').onclick=()=>execute('network',async signal=>{
   status('自检结束 · '+new Date().toLocaleTimeString('zh-CN',{hour12:false})+' · '+data.r.filter(r=>r.ip).length+'/4 个出口来源返回地址 · '+count+'/5 个区域测得延迟');
 });
 status('');draw();
+if(location.hash.startsWith('#verify=')){
+  const raw=location.hash.slice(8);
+  mode(true);importCode(raw,true);
+  $('availability').scrollIntoView({block:'start'});
+}
 })();

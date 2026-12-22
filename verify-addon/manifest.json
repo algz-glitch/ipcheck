@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "IPCheck · 本机核验",
+  "description": "由你启动，观察当前标签页最多 45 秒。在扩展中查看结果并手动复制核验码。",
+  "version": "1.0.0",
+  "permissions": ["activeTab", "scripting"],
+  "action": {
+    "default_title": "IPCheck 本机核验",
+    "default_popup": "popup.html"
+  },
+  "content_security_policy": {
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; object-src 'none'; connect-src 'none'; base-uri 'none'"
+  }
+}

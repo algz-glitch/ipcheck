@@ -1,0 +1,24 @@
+:root{color-scheme:light;font:14px/1.58 system-ui,"Microsoft YaHei",sans-serif;color:#152e42;background:#fff}
+body{width:340px;margin:0}
+header{display:flex;align-items:center;gap:10px;padding:15px 18px;border-bottom:1px solid #e1e8eb}
+header b{color:#006b68;font-size:17px;letter-spacing:-.04em}
+header span{font-size:12px;background:#e9f6f3;border-radius:5px;padding:2px 7px;color:#17645f}
+main{padding:18px}
+h1{margin:0 0 5px;font-size:21px;line-height:1.3}
+p{margin:0;color:#40586a}
+section{margin-top:13px;padding:11px 12px;border-radius:10px;background:#fff4e4;color:#85470d}
+section[data-state=ok]{background:#e9f7f2;color:#0c674e}
+section[data-state=running]{background:#eaf2fc;color:#124d87}
+section p,#how,footer{font-size:12px}
+section p{margin-top:4px}
+button,input{font:inherit;border-radius:7px}
+button{background:#006b68;color:white;cursor:pointer;font-weight:600;border:0;padding:8px 12px}
+button:hover{background:#004e4d}
+button:disabled{cursor:wait;opacity:.7}
+button:focus-visible,input:focus-visible{outline:3px solid #2065d5;outline-offset:2px}
+#action{margin-top:15px;width:100%;padding:10px 12px}
+#action[data-cancel=yes]{background:#8c4027}
+#how{margin:10px 0 0}
+#codeBox:not([hidden]){display:flex;gap:7px;margin-top:11px}
+input{min-width:0;flex:1;background:white;border:1px solid #b6d4cd;color:#15403c;padding:7px;font:14px/1.5 ui-monospace,Consolas,monospace}
+footer{padding:12px 18px 16px;background:#f4f7f9;color:#546575}

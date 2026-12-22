@@ -1,15 +1,16 @@
-# IPCheck · IP 成色鉴定 v5
+# IPCheck · IP 成色鉴定 v5.1
 
-[打开在线版](https://algz-glitch.github.io/ipcheck/) · [评分规则](#如何看纯度和住宅判断) · [本机自检](#本机网络自检)
+[打开在线版](https://algz-glitch.github.io/ipcheck/) · [关闭自动查询的入口](https://algz-glitch.github.io/ipcheck/?auto=0) · [下载本机工具](./IPCheck-Local.zip) · [平台实测](#平台实测) · [评分规则](#如何看纯度和住宅判断)
 
-**IP 鉴定**查看指定公网地址的公开记录。**本机自检**只测当前浏览器的出口、环境和连接质量，结果不参与 IP 评分。
+**首页默认自动查询当前公网 IP。** 浏览器同时向 ipify 查询 IPv4 和 IPv6，必要时再尝试双栈接口或 IPQuery。优先查 IPv4 的归属和网络特征，取不到 IPv4 时再查 IPv6。被查地址会发往下方列出的公开数据源。只想看示例或手动查询时，请用带 `?auto=0` 的入口。
 
 ## 快速使用
 
-- 输入一个公网 IPv4 或 IPv6，按 Enter 开始。「检测我的 IP」先通过 ipify 或 IPQuery 获取本次请求的出口，再查询该地址。「查看示例报告」使用离线数据。
+- 「我的公网 IP」可复制地址、查看完整报告或导出 TXT。「刷新」和「检测我的 IP」会重新查询。「清空」会停止本轮自动查询并清除本机出口报告。自动结果不写入查询历史。
+- 手动输入一个公网 IPv4 或 IPv6，按 Enter 开始。「查看示例报告」使用离线数据。
 - 批量模式支持空格、换行、中英文逗号或分号。地址规范化去重后最多 10 个，按 Ctrl / ⌘ + Enter 提交。遇到私网、保留或非法地址，整批停在本地等待修正。
 - 点批量列表中的一行查看详情。中途停止会保留已完成的报告，「重新检测」可重跑原批次。复制和导出 TXT 包含当前结果集及评分依据。
-- 下载 `index.html` 即可使用单文件版。真实查询需要联网，建议通过 HTTPS 打开以获得完整的浏览器功能。
+- 下载 `index.html` 即可使用单文件版。打开本地文件也会尝试自动查询，可在文件网址末尾附加 `?auto=0`。查看示例、导入结果码和检查格式可离线完成，查询和平台实测需要联网。
 
 ## 如何看纯度和住宅判断
 
@@ -36,13 +37,9 @@
 
 ## 本机网络自检
 
-点「开始自检」会查询出口、定位参考出口、检查六个平台的匿名网页响应，再测五个区域的 HTTPS 延迟。
+点「开始自检」会查询出口、定位参考出口，再测五个区域的 HTTPS 延迟。网页不会自动请求六个平台。自检针对当前浏览器，手动输入的地址不参与自检，自检结果也不影响 IP 评分。
 
 **出口和环境**　浏览器请求 [ipify](https://www.ipify.org/) 的 IPv4、IPv6 和双栈接口，以及 [IPQuery](https://ipquery.io/tools/my-ip) 的双栈接口。仅比较同一 IP 版本，判为一致需要两家服务商相互印证。不同地址可能来自分流或多个上游。优先用双栈结果作为参考出口，在本机对照浏览器语言中的地区标签和时区。季度时差相同也可能对应不同地区。
-
-**平台可用性**　参考出口至少两个定位源返回一致国家或地区，才比对本版内置的地区清单。清单可能过期，Netflix 采用受限地区清单。最新规则请查 [ChatGPT](https://help.openai.com/en/articles/7947663-chatgpt-supported-countries)、[Claude](https://www.anthropic.com/legal/supported-regions)、[Gemini](https://support.google.com/gemini/answer/13575153?hl=en)、[Netflix](https://help.netflix.com/en/node/14164)、[YouTube Premium](https://support.google.com/youtube/answer/6307365?hl=en) 和 [Spotify](https://support.spotify.com/us/article/where-spotify-is-available/) 官方说明。
-
-匿名网页检查发送不带登录凭据的 HEAD 请求，限时 6 秒。浏览器对[不透明响应](https://developer.mozilla.org/en-US/docs/Web/API/Response/type)隐藏状态码，「收到响应」可能包括错误页。地区清单和网页响应都无法验证登录、订阅或播放权限。分流时，平台看到的出口也可能与参考出口不同。
 
 **测速**　也可直接点「单独测速」。浏览器并行访问东京、悉尼、法兰克福、卡尔加里、圣保罗五个 [AWS 区域端点](https://docs.aws.amazon.com/general/latest/gr/ddb.html) 的 `/ping`。每个区域先预热一次，再依次请求三次，单次限时 3 秒，遇限流提前停止。显示成功样本的中位数，两次成功取平均，仅一次成功则显示该次。耗时包含浏览器调度、网络和服务响应，受 DNS、TLS、代理和连接复用影响。此项不测下载带宽或 ICMP 延迟。
 
@@ -51,9 +48,42 @@
 - 「检测 STUN」通过 [Cloudflare STUN](https://developers.cloudflare.com/realtime/turn/) 获取 WebRTC 公网映射候选，与同协议网页出口对比。不同可能源于泄漏或分流，未取得候选也无法排除泄漏。
 - 「本机计算」读取浏览器公开的 WebGL 厂商和渲染器信息，对 Canvas、WebGL 固定图形的像素计算 SHA-256 摘要。浏览器、驱动和隐私设置会影响结果，不能据此唯一识别设备。摘要仅在当前页面显示。
 
+## 平台实测
+
+在「本机自检 → 解锁矩阵」查看结果。**先导入匿名检测，再按需核验已登录的功能。** 导入新一轮匿名结果会清除上一轮的扩展核验。使用浏览器代理或分流时，本机工具、浏览器和不同平台可能各走一条线路。
+
+### 匿名检测
+
+下载并解压仓库根目录的 [IPCheck-Local.zip](./IPCheck-Local.zip)，需要 [Node.js](https://nodejs.org/) 22.15 或更新版本。
+
+- **Windows**　双击 `Start.cmd`。完成后会自动打开在线版并尝试导入结果，本次不会自动查询 IP。若浏览器未打开，请复制终端中的结果码，手动导入。
+- **各系统通用**　在解压目录运行 `node --use-system-ca verify.cjs`，复制 `IPC2-` 开头的结果码，在网页点击「导入结果码」。只看终端摘要可追加 `--summary`。
+
+[本机工具](./local/verify.cjs) 并行请求六个平台的公开 HTTPS 页面，不登录、不使用浏览器 Cookie，也不执行网页脚本。每个平台限时 14.5 秒，只跟随限定路径的同源跳转，最多三次。页面提供输入框、注册入口或套餐信息，只能说明当前请求收到了这些内容。
+
+| 平台及官方地区说明 | 匿名页面能看到什么 | 可选扩展怎样核验 |
+| --- | --- | --- |
+| [ChatGPT](https://help.openai.com/en/articles/7947663-chatgpt-supported-countries) 和 [Claude](https://www.anthropic.com/legal/supported-regions) | 对话入口或登录提示。可用时从同站 `/cdn-cgi/trace` 的 `loc` 读取边缘定位 | 开始核验后点击网页发送按钮，等待新回复增长并完成 |
+| [Gemini](https://support.google.com/gemini/answer/13575153?hl=en) | 对话入口或登录提示，不推测站点地区 | 同上，键盘发送或瞬间完成可能无法识别 |
+| [Netflix](https://help.netflix.com/en/node/14164) | 注册市场及订阅入口，无法确认片库 | 在正片播放页退出全屏，选择时长至少 20 分钟的内容，保持播放器可见并连续播放至少 8 秒 |
+| [YouTube Premium](https://support.google.com/youtube/answer/6307365?hl=en) | 内容地区、套餐和月费提示 | 打开[付费会员页](https://www.youtube.com/paid_memberships)，展开同时显示产品名和有效状态的会员卡片 |
+| [Spotify](https://support.spotify.com/us/article/where-spotify-is-available/) | 套餐市场及月费提示 | 在网页版播放至少两分钟的曲目，进度超过一分钟后再连续播放至少 8 秒。核对音频与进度条 |
+
+站点地区来自各自的页面或边缘响应，缺失或冲突时留空。网络自检会另列参考出口与内置地区清单的比对结果，清单可能过期。边缘定位、内容地区、套餐市场均不能证明账号注册地或实际订阅权限。
+
+### 可选扩展
+
+在桌面版 Chrome 或 Edge 的扩展管理页启用开发者模式，选择「加载已解压的扩展程序」，选中解压后的 [verify-addon](./verify-addon) 文件夹。在相应平台官网自行登录，点扩展中的「开始核验」，按上表操作并保持标签页可见。成功后重新打开扩展，将 `IC1-` 开头的单项核验码手动导入 IPCheck。
+
+扩展只请求 `activeTab` 和 `scripting` 权限，启动后在当前标签页观察最多 45 秒，可随时取消。它在本地检查回复长度变化、播放器进度或指定会员标签，不上传对话、账号或播放记录。页面改版、语言、扩展兼容性和播放器实现都可能导致无法确认。
+
+**怎样解读结果**　只有明确的地区限制提示才标为「未解锁」。通用拒绝、限流、人机验证、超时或要求登录分别显示。「已解锁」只表示导入了本次功能核验成功码，与匿名地区限制同时出现时显示「结果冲突」。换网络后请重新检测。
+
+**结果码与隐私**　两类码都未签名，属于本机自报。网页离线检查格式、字段和时间，无法验证来源或绑定设备与出口。请只导入自己刚生成的码，生成后 15 分钟失效。匿名码仅含时间、六项状态和可选地区码，扩展码仅含平台序号、时间和成功标记。Windows 自动打开使用 `?auto=0#verify=…`，网址片段不会随 HTTP 请求发往托管站，仍可能留在浏览器历史或剪贴板中。扩展核验码只接受手动导入。
+
 ## 数据来源与隐私
 
-首页和示例报告不调用检测接口。启动鉴定后，浏览器会把待查公网地址直接提交给下列服务。本机自检也会用这些服务查询参考出口。
+首页自动查询、手动鉴定和本机自检都会按需将待查公网地址提交给下列服务。输入格式在本地检查，私网、保留或非法地址不送出。
 
 - [IPQuery](https://ipquery.io/developers/api)、[IPWHO](https://ipwhois.io/documentation) 和 [IPinfo](https://ipinfo.io/developers) 提供定位与网络资料。IPWHO 出错时尝试 [GeoJS](https://www.geojs.io/docs/v1/endpoints/geo/)。标记和风险分仅取自 IPQuery。
 - [RIPEstat](https://stat.ripe.net/docs/data-api/api-endpoints/network-info) 提供 ASN 和路由公告，[RDAP](https://www.arin.net/resources/registry/whois/rdap/) 提供地址段登记。登记地不参加定位投票。
@@ -63,12 +93,13 @@
 
 ## 构建和测试
 
-使用 Node.js 22 或更新版本，无需安装依赖。
+使用 Node.js 22.15 或更新版本。另用 Python 3 打包本机工具。以下命令在仓库根目录运行。
 
 ```sh
 node --test tests/*.test.mjs
 node build.mjs
 node build.mjs --check
+python tools/pack.py
 ```
 
-修改 `src/` 后重新生成并提交 `index.html`。单元测试使用模拟响应。首页装饰地图来自 [Natural Earth 陆地轮廓](https://www.naturalearthdata.com/downloads/110m-physical-vectors/110m-land/)，可用 `node tools/map.mjs path/to/ne_110m_land.geojson` 重新生成。
+修改 `src/` 后重新生成 `index.html`，修改本机工具或扩展后重新打包根目录的 `IPCheck-Local.zip`。单元测试使用本地样本和模拟响应，可离线验证分类、跳转、导入与过期逻辑，无法验证真实平台当前的页面或账号状态。首页装饰地图来自 [Natural Earth 陆地轮廓](https://www.naturalearthdata.com/downloads/110m-physical-vectors/110m-land/)，可用 `node tools/map.mjs path/to/ne_110m_land.geojson` 重新生成。

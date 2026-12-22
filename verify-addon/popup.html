@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IPCheck · 本机核验</title>
+  <link rel="stylesheet" href="popup.css">
+  <script defer src="popup.js"></script>
+</head>
+<body>
+  <header><b>IPCheck</b><span>本机核验</span></header>
+  <main>
+    <h1 id="platform">当前标签页</h1>
+    <p id="guide">正在确认当前页是否支持核验…</p>
+    <section id="result" hidden>
+      <strong id="outcome" role="status"></strong>
+      <p id="detail"></p>
+      <div id="codeBox" hidden>
+        <input id="code" readonly aria-label="本次核验码" spellcheck="false">
+        <button id="copy" type="button">复制</button>
+      </div>
+    </section>
+    <button id="action" type="button" hidden>开始核验</button>
+    <p id="how" hidden>保持当前标签页可见，最多 45 秒。弹窗关闭后核验仍会继续。浮条消失后，在本页重开扩展取码，再切回 IPCheck 粘贴。</p>
+  </main>
+  <footer>仅在本机观察页面状态。核验码只含平台编号、时间和成功标记。刷新页面即清空。本次结果不判断地区或其他功能。</footer>
+</body>
+</html>

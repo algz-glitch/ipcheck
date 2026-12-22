@@ -70,62 +70,6 @@ test('缺失、非地区标记或无效代码都不能按已支持处理', () =>
   }
 });
 
-test('页面响应和地区支持互相独立，隔离请求凭证、来源和缓存', async () => {
-  for (const [response, expected] of [
-    [{ type: 'opaque', status: 0, ok: false }, '收到响应'],
-    [{ type: 'basic', status: 200, ok: true }, '页面可达'],
-    [{ type: 'basic', status: 403, ok: false }, 'HTTP 403'],
-    [null, '未能连接']
-  ]) {
-    let request, cleared = false;
-    const { reach } = load({
-      fetch: async (url, options) => {
-        request = { url, options };
-        if (!response) throw Error('offline');
-        return response;
-      },
-      setTimeout: () => 42,
-      clearTimeout(id) { cleared = id === 42; }
-    });
-    const service = services.find(s => s.name === 'Netflix');
-    assert.equal(await reach(service, new AbortController().signal), expected);
-    assert.equal(request.url, service.url);
-    assert.equal(request.options.method, 'HEAD');
-    assert.equal(request.options.mode, 'no-cors');
-    assert.equal(request.options.credentials, 'omit');
-    assert.equal(request.options.referrerPolicy, 'no-referrer');
-    assert.equal(request.options.cache, 'no-store');
-    assert.equal(cleared, true);
-    assert.deepEqual(policy('Netflix', 'CN'), ['地区受限', 'alert']);
-  }
-});
-
-test('页面检测区分超时和主动中止，均释放定时器', async () => {
-  for (const userAbort of [true, false]) {
-    let expire, timer = false, requests = 0;
-    const { reach } = load({
-      setTimeout(fn) { timer = true; expire = fn; return 1; },
-      clearTimeout() { timer = false; },
-      fetch(url, { signal }) {
-        requests++;
-        return new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason)));
-      }
-    });
-    const controller = new AbortController();
-    const result = reach(services[0], controller.signal);
-    if (userAbort) {
-      controller.abort();
-      await assert.rejects(result, { name: 'AbortError' });
-      await assert.rejects(reach(services[0], controller.signal), { name: 'AbortError' });
-    } else {
-      expire();
-      assert.equal(await result, '请求超时');
-    }
-    assert.equal(timer, false);
-    assert.equal(requests, 1);
-  }
-});
-
 test('分流比较排除失败、无地址和跨协议，ipify 多个域名只算一个来源', () => {
   const absent = ['没有取得公网地址', 'alert'];
   const insufficient = ['独立来源不足，暂不能对比', ''];
