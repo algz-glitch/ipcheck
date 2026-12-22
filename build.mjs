@@ -8,8 +8,8 @@ const parts={
   FAVICON:'data:image/svg+xml,'+encodeURIComponent(mark),
   CSS:text('style.css'), LABCSS:text('lab.css'), ICONS:text('icons.svg'),
   ART:text('art.svg').replace('<svg ', '<svg aria-hidden="true" class="sprite" width="0" height="0" '),
-  LAYERS:text('layers.svg'), GLASS:text('glass.css'), OVERVIEW:text('overview.css'), PLUS:text('plus.css'),
-  SCRIPT:['address','sources','report','identity','profile','timeline','egress','checks','unlock','platform-core','auto-platform','latency','downlink','device','overview','environment','resolver','consistency','reputation','reach','app','lab'].map(k=>text(k+'.js')).join('\n;\n')
+  LAYERS:text('layers.svg'), GLASS:text('glass.css'), OVERVIEW:text('overview.css')+'\n'+text('compare.css'), PLUS:text('plus.css'),
+  SCRIPT:['address','sources','report','identity','profile','timeline','egress','checks','unlock','platform-core','auto-platform','latency','downlink','device','overview','score-import','public-lists','compare','environment','resolver','consistency','reputation','reach','app','lab'].map(k=>text(k+'.js')).join('\n;\n')
 };
 if (/<\/script/i.test(parts.SCRIPT)) throw new Error('Unexpected script end');
 // Check the combined script, including the UI code outside the unit tests.

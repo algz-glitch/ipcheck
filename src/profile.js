@@ -104,7 +104,7 @@
       label('ASN 所有者',org)+
       label('企业',provider?(company?'':chip('ISP'))+esc(company?.data.company||carrier?.data.isp)+source(provider.name):'',!company&&carrier?'仅取得接入运营商，未核实实际使用企业。':'')+
       label('IP 类型',network)+
-      label('风险分',riskInfo+other,riskNote)+
+      label('风险分',riskInfo+'<button type="button" data-compare>对比欺诈分 ↓</button>'+other,riskNote)+
       label('IP 范围',identity.prefix?esc(identity.prefix)+source('RIPEstat · 路由公告'):'',registered&&registered!=='未知'?'RDAP 登记网段 '+registered:'')+
       label('时区',esc(fact('地区时区')))+
       label('邮政编码',postal?esc(postal.data.postal)+source(postal.name):'')+

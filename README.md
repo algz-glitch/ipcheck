@@ -1,4 +1,4 @@
-# IPCheck · IP、环境与平台检测 v5.6
+# IPCheck · IP、环境与平台检测 v5.7
 
 [打开在线版](https://ipck.top/) · [仅测六个平台](https://ipck.top/?auto=platforms) · [关闭自动检测](https://ipck.top/?auto=0) · [评分规则](#如何看纯度和住宅判断) · [环境检测](#环境检测) · [平台解锁](#平台解锁) · [下载可选工具包](https://ipck.top/IPCheck-Local.zip)
 
@@ -36,6 +36,20 @@
 | IP 类型、网段与登记 | 分开查看网络类型、原生特征、RIPEstat 公告前缀、RDAP 登记地区、主体、年限和反向域名。登记网段与实际公告范围可能不同。 |
 | 风险分 | 展示 IPQuery 返回的风险分及来源。公网 IPv4 可另点「查看 Scamalytics 欺诈值」前往第三方页面，链接包含所查地址。IPCheck 不自动抓取或合并其评分。 |
 | 隐私与网络标志 | 分列 VPN、代理、Tor、中继、托管、Anycast、移动网络、匿名网络、卫星网络和数据中心标志。缺少明确记录显示「未知」，来源互相矛盾时显示「有分歧」。 |
+
+### 欺诈风险对比
+
+首页信息表下方并列显示 IPQuery 风险分和用户导入的两家欺诈分，点「对比欺诈分」可直达。分数越高代表该来源评估的风险越高。各家采用独立的计算方法，分数不取平均值。导入结果和下方的公开名单不改变纯度分、住宅判断或人机流量比。
+
+1. 查询公网 IP，在 [IPQualityScore](https://www.ipqualityscore.com/ip-fraud-score-risk-checker) 或 [Scamalytics](https://scamalytics.com/ip) 栏点「官网查询」。只有点击后才把待查地址带到所选官网。第三方可能要求登录或限制次数。
+2. 点「导入结果」粘贴单条查询的评分段落，或选择本机的一份 UTF-8 JSON、TXT 文件，文件上限 64 KB。IPQS 支持含 `fraud_score` 的结果或带明确分数的英文评分语句。Scamalytics 支持 `score`、`scamalytics_score`、嵌套 `scamalytics` 或带 Fraud Score 的文本。请勿粘贴密钥、请求链接、登录资料或其他人的信息。
+3. 页面核对 IP 和分数。地址不同会拒绝，缺地址时需手动确认。分数为 0 至 100 的整数。导入资料未经签名，无法验证是否来自厂商。可单独移除或清空。关闭导入框会清空输入，换 IP、刷新或清空首页会丢弃对比结果。导入内容不上传、不写入查询历史、不随 TXT 或图片导出。
+
+各列按来源提供的标记对比代理、VPN、Tor、数据中心、公开代理、住宅代理、近期滥用等信息。未提供不代表安全。IPQS 的 [bot_status](https://www.ipqualityscore.com/documentation/proxy-detection-api/response-parameters) 描述该 IP 的近期自动化欺诈记录，不能用它判断当前用户身份或计算人机比例。
+
+### 公开名单比对
+
+首页取得公网地址后从 GitHub 和 OpenAI 下载 [IPsum 第三级名单](https://github.com/stamparm/ipsum)、[GPTBot](https://openai.com/gptbot.json) 和 [OAI-SearchBot](https://openai.com/searchbot.json) 的公开列表，在内存缓存 5 分钟。服务方可见请求来源，固定的列表网址不含待查 IP。IPsum 只覆盖至少出现于 3 份来源名单的 IPv4。两种[网络爬虫](https://developers.openai.com/api/docs/bots)的网段可能重叠。命中只能说明地址在名单内，未命中也不能保证安全。网络失败时显示「无法核实」，地址族不适用时显示「不覆盖」。
 
 ### ASN 人机流量比
 

@@ -34,6 +34,7 @@
     '<ul>' + IPLatency.nodes.map(() => '<li><span></span><span class="ov-track" aria-hidden="true"><i></i></span><strong></strong></li>').join('') +
     '</ul></div></div>'+
     '<section id="homeProfile" tabindex="-1" aria-label="IP 信息" hidden></section>'+
+    '<section id="homeCompare" tabindex="-1" aria-label="欺诈风险对比" hidden></section>'+
     '<section id="homeTraffic" tabindex="-1" aria-label="人机流量比" hidden></section>'+
     '<section id="homeEvidence" aria-label="住宅特征与风险明细" hidden></section>'+
     '<section class="ov-panel ov-local" id="homeLocal" aria-label="本机环境检测">'+
