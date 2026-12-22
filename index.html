@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>IP 成色鉴定 v3</title>
+<style>
+body{font-family:"Microsoft YaHei",sans-serif;max-width:900px;margin:24px auto;padding:0 16px;color:#222}
+h1{font-size:22px} textarea{width:100%;height:64px;font-size:16px;font-family:Consolas,monospace;padding:8px;box-sizing:border-box}
+button{font-size:16px;padding:8px 22px;margin:10px 8px 10px 0;cursor:pointer}
+#go{background:#1a73e8;color:#fff;border:0;border-radius:6px;font-weight:bold}
+#go:disabled{background:#999} #status{color:#666}
+.card{border:1px solid #ddd;border-radius:10px;padding:16px 20px;margin:16px 0}
+.card h2{margin:0 0 6px;font-size:19px} .reason{font-weight:bold;margin-bottom:12px}
+.ok{color:#137333;font-weight:bold}.warn{color:#b06000;font-weight:bold}.bad{color:#c5221f;font-weight:bold}
+.layer{margin:8px 0;line-height:1.55}.small{color:#777;font-size:13px}
+#hist{border:1px dashed #bbb;border-radius:10px;padding:10px 16px;margin:16px 0;display:none}
+#hist h3{margin:4px 0 8px;font-size:15px} #hist div{line-height:1.6}
+</style></head><body>
+<h1>IP 成色鉴定 <span class="small">v3（功能齐全版）</span></h1>
+<p>输入 IP，多个用空格或换行分开。七层公开数据：段户口 / rDNS / 定位一致性 / ASN 广播 / 标记库（多源汇总） / 邻居 / 端口暴露（提示层，不扣分）。</p>
+<p class="small"><b>用法：把本文件下载到电脑桌面，用 Chrome 双击打开再查</b>（在聊天预览窗里查接口会被拦、六层全空）。国内直连部分国外接口可能超时，开着代理查最稳；接口连不上时本工具会明说「未鉴定」，不会乱给分。</p>
+<textarea id="inp" placeholder="例如 12.198.49.182"></textarea><br>
+<button id="go">查 询</button><button id="copy">复制全部结果</button><button id="dl">导出 TXT</button><button id="clear">清空</button><span id="status"></span>
+<div id="hist"><h3>本次查询历史（关页面即清）</h3><div id="histList"></div></div>
+<div id="out"></div>
+<p class="small">注：ip-api 免费版只有 http，浏览器若拦截会自动降级为三家定位（ipwho/ipquery/ipinfo），标记层以 ipquery 为准，其余层不受影响。纯度分只量「像不像真居民段」，能不能用看定级。第 7 层端口数据来自 Shodan InternetDB 的历史扫描记录：有记录只说明该 IP 被扫到时在对外提供服务（托管痕迹参考）；无记录只说明没被扫到，不等于干净。第 5 层每个标记都标了出处；proxycheck / ipapi.is / bgpview 三家经实测不可用（无 CORS / 需 key / 接口已下线），未接入。</p>
+<script>
+const CARRIER_ASNS={7922:"Comcast",22773:"Cox",7018:"AT&T",701:"AT&T",20115:"Charter/Spectrum",10796:"Charter/Spectrum",11427:"Charter/Spectrum",33363:"Charter/Spectrum",7012:"Verizon",19262:"Verizon",6167:"Verizon",209:"CenturyLink/Lumen",3356:"Lumen",20951:"Frontier",5650:"Frontier",10753:"Frontier",22258:"RCN/Astound",6128:"Cablevision/Optimum",10507:"Sprint/T-Mobile",21928:"T-Mobile",12042:"Windstream",7029:"Windstream",20057:"AT&T Mobility",22394:"Verizon Wireless",13977:"Mediacom",30036:"Mediacom",18717:"Cable One/Sparklight",17350:"WideOpenWest",14593:"Starlink",20454:"Viasat"};
+const CLOUD_ASNS={16509:"AWS",14618:"AWS",15169:"Google",8075:"Microsoft Azure",14061:"DigitalOcean",63949:"Linode/Akamai",24940:"Hetzner",16276:"OVH",20473:"Vultr",31898:"Oracle Cloud",36352:"ColoCrossing",13335:"Cloudflare",54113:"Fastly",20940:"Akamai",45102:"Alibaba",132203:"Tencent",136907:"Huawei Cloud",9009:"M247",212238:"Datacamp"};
+const CARRIER_WORDS=["comcast","cox communications","at&t","sbc ","charter","spectrum","verizon","frontier","centurylink","windstream","mediacom","cablevision","optimum","rcn","astound","sparklight","cable one","wideopenwest","t-mobile","bellsouth","pacbell","qwest","suddenlink"];
+const LEASE_WORDS=["ipxo","lardex","ip trading","ip lease","leasing","ip broker","university","college","school district","city of","county of","state of","department of","government"];
+const RESI_PTR=/(cox\.net|comcast\.net|hsd1\.|sbcglobal\.net|att\.net|charter\.com|res\.rr\.com|spectrum|fios\.verizon|verizon\.net|frontier\.com|windstream|mediacom|optonline|cable|dyn\.|dynamic|dsl|pppoe|pool|dhcp|residential|\.res\.|cust)/i;
+const isCarrier=s=>CARRIER_WORDS.some(w=>(s||"").toLowerCase().includes(w));
+async function getj(url){const[d]=await getjs(url);return[d,url];}
+async function getjs(url){try{const c=new AbortController();setTimeout(()=>c.abort(),18000);
+  const r=await fetch(url,{signal:c.signal,headers:{Accept:"application/json"}});
+  let d=null;try{d=await r.json();}catch(e){}
+  return[d,r.url,r.status];}catch(e){return[null,url,0];}}
+async function ptr(ip){const rev=ip.split(".").reverse().join(".");
+  // 三路 DoH 依次试：Google → Cloudflare → 阿里（国内直连阿里最稳）。全失败返回 null，与「查到了但无 PTR」区分。
+  for(const base of["https://dns.google/resolve","https://cloudflare-dns.com/dns-query","https://dns.alidns.com/resolve"]){
+    const[d]=await getj(`${base}?name=${rev}.in-addr.arpa&type=PTR`);
+    if(d&&typeof d.Status==="number")
+      return(d.Answer||[]).filter(a=>a.type===12).map(a=>a.data.replace(/\.$/,""));}
+  return null;}
+
+async function check(ip){
+  const R={ip,layers:[],facts:{},score:100,notes:[],sources:0},f=R.facts;
+  const layer=(n,title,mark,text)=>R.layers.push({n,title,mark,text});
+  const dock=(p,w)=>{R.score-=p;R.notes.push(`-${p} ${w}`);};
+  // 1 RDAP（ARIN → RIPE → rdap.org 兜底，与 py 版对齐）
+  let rdap=null,rir="?";
+  for(const[url,name]of[[`https://rdap.arin.net/registry/ip/${ip}`,"ARIN"],[`https://rdap.db.ripe.net/ip/${ip}`,"RIPE"],[`https://rdap.org/ip/${ip}`,"rdap.org"]]){
+    const[d,final]=await getj(url);
+    if(d&&d.startAddress){rdap=d;rir=final.includes("ripe")?"RIPE":final.includes("arin")?"ARIN":name;break;}}
+  f.rir=rir;
+  if(rdap){R.sources++;
+    const cidrs=(rdap.cidr0_cidrs||[]).map(c=>`${c.v4prefix}/${c.length}`);
+    f.reg_prefixlen=(rdap.cidr0_cidrs||[]).length?Math.min(...rdap.cidr0_cidrs.map(c=>c.length)):null;
+    let registrant="";
+    for(const e of rdap.entities||[])if((e.roles||[]).includes("registrant")){
+      const v=e.vcardArray?e.vcardArray[1]:[];const fn=v.find(x=>x[0]==="fn");registrant=fn?fn[3]:(e.handle||"");}
+    const ev={};(rdap.events||[]).forEach(e=>ev[e.eventAction]=e.eventDate.slice(0,10));
+    Object.assign(f,{registrant,registered:ev.registration});
+    f.carrier_registrant=isCarrier(registrant)||isCarrier(rdap.name);
+    f.lease_like=LEASE_WORDS.some(w=>registrant.toLowerCase().includes(w));
+    let age=null;if(f.registered)age=Math.round((Date.now()-new Date(f.registered))/31557600000*10)/10;
+    f.reg_age_years=age;
+    let txt=`${rir} 登记 ${cidrs.join(", ")||rdap.startAddress+" – "+rdap.endAddress}，名 ${rdap.name}，类型 ${rdap.type}，登记人 ${registrant||"?"}，注册 ${f.registered}（${age} 年），最后变更 ${ev["last changed"]}`,mark;
+    if(f.carrier_registrant){mark="✓";txt+="。运营商本人登记。";}
+    else if(f.lease_like){mark="✗";txt+="。登记人是大学/政府/租赁类机构，不是运营商——典型租段。";dock(20,"登记机构非运营商（大学/政府/租赁类）");}
+    else{mark="⚠";txt+="。登记人是商业客户名、非运营商本人（商业 assignment 或转售，公开数据分不开）。";dock(20,"登记机构非运营商");}
+    if(age!==null&&age<2){txt+=" 段注册不到 2 年，新段。";dock(10,"段注册 <2 年");if(mark==="✓")mark="⚠";}
+    layer(1,"段户口",mark,txt);
+  }else{layer(1,"段户口","⚠","RDAP 三源都没查到（网络或段异常），本层无证据。");f.carrier_registrant=false;f.lease_like=false;f.registrant="";}
+  // 2 rDNS
+  const p=await ptr(ip);f.ptr=p||[];f.resi_ptr=(p||[]).some(x=>RESI_PTR.test(x));
+  if(p===null)layer(2,"rDNS","⚠","反解接口没连上（三路 DoH 全失败），本层无证据，不扣分。");
+  else{R.sources++;
+    if(f.resi_ptr){layer(2,"rDNS","✓",p.join(", ")+" —— 运营商居民反解模式。");R.score=Math.min(100,R.score+10);}
+    else if(p.length)layer(2,"rDNS","⚠",p.join(", ")+" —— 有反解但不是居民模式。");
+    else{layer(2,"rDNS","⚠","无 PTR。真居民线通常有运营商反解；无反解多见于商业/转售段。");dock(10,"无 PTR");}}
+  // 3 定位
+  const geo={};let ipapi={};
+  const[[a],[w],[q],[i2]]=await Promise.all([
+    getj(`http://ip-api.com/json/${ip}?fields=status,country,countryCode,regionName,city,isp,org,as,reverse,mobile,proxy,hosting`),
+    getj(`https://ipwho.is/${ip}`),getj(`https://api.ipquery.io/${ip}`),getj(`https://ipinfo.io/${ip}/json`)]);
+  if(a&&a.status==="success"){ipapi=a;geo["ip-api"]=[a.countryCode,a.regionName,a.city];}
+  if(w&&w.success)geo.ipwho=[w.country_code,w.region,w.city];
+  const ipq=q||{};if(ipq.location)geo.ipquery=[ipq.location.country_code,ipq.location.state,ipq.location.city];
+  if(i2&&i2.country)geo.ipinfo=[i2.country,i2.region,i2.city];
+  const countries=new Set(Object.values(geo).map(v=>v[0]).filter(Boolean));
+  const states=new Set(Object.values(geo).map(v=>(v[1]||"").toLowerCase()).filter(Boolean));
+  f.country_conflict=countries.size>1;f.state_conflict=states.size>1;f.countries=[...countries];
+  if(Object.keys(geo).length)R.sources++;
+  const detail=Object.entries(geo).map(([k,v])=>`${k}: ${v[0]}/${v[1]}/${v[2]}`).join("；")||"定位库全失败";
+  if(f.country_conflict){layer(3,"定位一致性","✗",detail+"。国家都打架——段搬过家，伪装段最典型症状。");dock(25,"国家打架");}
+  else if(f.state_conflict){layer(3,"定位一致性","⚠",detail+"。国家一致、州打架（定位库滞后或段多地使用）。");dock(10,"州打架");}
+  else if(Object.keys(geo).length)layer(3,"定位一致性","✓",detail+"。一致。");
+  else layer(3,"定位一致性","⚠",detail);
+  f.ripe_in_us=(rir==="RIPE"&&countries.has("US"));
+  if(f.ripe_in_us){dock(25,"RIPE 段定位美国");const L=R.layers[R.layers.length-1];L.text+=" 且这是 RIPE（欧洲）段却定位美国，红旗。";L.mark="✗";}
+  // 4 ASN（RIPEstat network-info + as-overview + prefix-overview 补充登记块信息）
+  const[ni0]=await getj(`https://stat.ripe.net/data/network-info/data.json?resource=${ip}`);
+  const ni=(ni0||{}).data||{},asn=(ni.asns||[]).map(Number).find(x=>x)||null,prefix=ni.prefix;
+  let holder="";
+  if(asn){const[o]=await getj(`https://stat.ripe.net/data/as-overview/data.json?resource=AS${asn}`);holder=((o||{}).data||{}).holder||"";}
+  const[po0]=await getj(`https://stat.ripe.net/data/prefix-overview/data.json?resource=${ip}`);
+  const po=(po0||{}).data||null;
+  if(asn)R.sources++;
+  Object.assign(f,{asn,carrier_asn:CARRIER_ASNS[asn]||(isCarrier(holder)?holder:null),cloud_asn:CLOUD_ASNS[asn]});
+  const bgpLen=prefix&&prefix.includes("/")?+prefix.split("/")[1]:null;
+  let txt4=`广播 AS${asn} ${holder}，广播段 ${prefix}`;
+  if(po&&po.block)txt4+=`；登记块 ${po.block.resource}「${po.block.name||""}」${po.block.desc?`（${po.block.desc}）`:""}${po.announced?"":"；注意：该段当前未被广播"}${po.is_less_specific?"；定位到的是上级段":""}`;
+  if(f.cloud_asn){layer(4,"ASN 广播","✗",txt4+`。已知云/机房 ASN（${f.cloud_asn}）。`);dock(15,"云/机房 ASN");}
+  else if(f.carrier_asn){let t=txt4+`。运营商 ASN（${f.carrier_asn}）广播。`,mark="✓";
+    if(!f.carrier_registrant){t+=" 但登记人不是运营商——运营商替商业客户/转售段广播，ASN 真不等于居民段。";mark="⚠";}
+    if(bgpLen&&f.reg_prefixlen&&bgpLen-f.reg_prefixlen>=6){t+=` 广播段 /${bgpLen} 远小于登记段 /${f.reg_prefixlen}，切小段使用。`;dock(5,"广播段远小于登记段");}
+    layer(4,"ASN 广播",mark,t);}
+  else if(asn){layer(4,"ASN 广播","⚠",txt4+"。不在已知居民运营商名单。");dock(15,"广播 ASN 非已知运营商");}
+  else layer(4,"ASN 广播","⚠","RIPEstat 没查到广播。");
+  // 5 标记（多源汇总：每个标记标出处。源 = ip-api + ipquery；proxycheck 无 CORS、ipapi.is 需 key，实测不可用未接入）
+  const risk=ipq.risk||{};
+  const flags=[];
+  if(ipapi.proxy)flags.push("proxy（ip-api）");
+  if(ipapi.hosting)flags.push("hosting（ip-api）");
+  for(const k of["is_proxy","is_vpn","is_datacenter","is_tor"])if(risk[k])flags.push(`${k}（ipquery）`);
+  f.bad_flags=flags;f.datacenter=!!(ipapi.hosting||risk.is_datacenter);
+  const flagKnown=!!(ipq.risk||ipapi.status==="success");
+  if(flagKnown)R.sources++;
+  if(flags.length){layer(5,"标记库","✗",`被标 ${flags.join("、")}，ipquery 风险分 ${risk.risk_score}。`);dock(20,"proxy/hosting/datacenter 标记");}
+  else if(!flagKnown)layer(5,"标记库","⚠","标记接口没连上，本层无证据——没查到不等于没被标。");
+  else layer(5,"标记库","✓",`proxy/hosting/VPN/datacenter 全未标（ip-api＋ipquery 两源），ipquery 风险分 ${risk.risk_score}，mobile=${ipapi.mobile}。（最弱一层：新段还没被标不等于干净）`);
+  if(risk.risk_score>25)dock(15,`风险分 ${risk.risk_score}>25`);
+  // 6 邻居
+  const base=ip.split(".").slice(0,3).join(".");
+  const samples=[1,25,100,200,254].map(n=>`${base}.${n}`).filter(s=>s!==ip);
+  const neigh=await Promise.all(samples.map(async s=>[s,await ptr(s)]));
+  const neighKnown=neigh.some(([,v])=>v!==null);
+  const resiN=neigh.filter(([,v])=>(v||[]).some(x=>RESI_PTR.test(x))).length;
+  f.neighbor_resi=resiN;
+  const shown=neigh.map(([k,v])=>`${k}→${v===null?"接口失败":(v[0]||"无")}`).join("；");
+  if(!neighKnown)layer(6,"邻居","⚠","反解接口没连上，本层无证据，不扣分。");
+  else if(resiN>=3){layer(6,"邻居","✓",`同 /24 抽样 ${samples.length} 个，${resiN} 个居民反解成片。${shown}`);R.score=Math.min(100,R.score+10);}
+  else if(resiN)layer(6,"邻居","⚠",`抽样 ${samples.length} 个，仅 ${resiN} 个居民反解。${shown}`);
+  else{layer(6,"邻居","⚠",`抽样 ${samples.length} 个，零居民反解——不是千家万户的居民 /24。${shown}`);dock(10,"邻居零居民反解");}
+  // 7 端口/服务暴露（Shodan InternetDB 历史扫描记录；提示层：不扣分、不影响定级、不计入证据门）
+  const[idb,,idbStatus]=await getjs(`https://internetdb.shodan.io/${ip}`);
+  if(idb&&idb.ports){
+    const cpes=(idb.cpes||[]).map(c=>{const p=c.replace(/^cpe:\//,"").split(":");return p.slice(1,3).join(" ")+(p[3]?" "+p[3]:"");}).filter(Boolean);
+    const vulns=idb.vulns||[];
+    layer(7,"端口暴露","⚠",`Shodan 扫描记录：开放端口 ${(idb.ports||[]).join(", ")||"无"}；主机名 ${(idb.hostnames||[]).join(", ")||"无"}；设备/软件指纹 ${cpes.join("、")||"无"}；已知漏洞 ${vulns.length?vulns.join(", "):"无"}${(idb.tags||[]).length?`；标签 ${idb.tags.join(", ")}`:""}。这只说明该 IP 被扫到时在对外提供服务——是托管/服务器痕迹的参考信号，居民家宽一般很少有固定开放端口；但商家托管的住宅段也会有，本层只提示、不扣分。`);
+  }else if(idbStatus===404)layer(7,"端口暴露","⚠","Shodan 无扫描记录——只说明没被扫到过，无证据，不扣分（不等于干净）。");
+  else layer(7,"端口暴露","⚠","Shodan InternetDB 接口没连上，本层无证据，不扣分。");
+  R.score=Math.max(0,Math.min(100,R.score));
+  // 证据门：核心来源（段户口/定位/ASN）一个都没连上，或总来源 <2 —— 不给定级和分数，免得断网查出「80 分可用」误导。第 7 层是辅助源，不计入证据门。
+  if(R.sources<2||(!rdap&&!Object.keys(geo).length&&!asn)){
+    R.grade="未鉴定（接口没连上）";R.score=null;
+    R.reason="这不是 IP 的问题，是查询接口没连上，证据不足不能定级。请把本文件下载到电脑桌面、用 Chrome 双击打开，并开着代理再查（聊天预览窗里查会被拦）。";
+    return R;}
+  [R.grade,R.reason]=grade(f,R.score);return R;
+}
+function grade(f,score){
+  if(f.datacenter||f.cloud_asn)return["机房段",`机房标记/云 ASN（${f.cloud_asn||"hosting/datacenter"}），不是住宅。`];
+  if(!f.carrier_registrant&&(f.country_conflict||f.lease_like||f.ripe_in_us)){
+    const why=[];if(f.lease_like)why.push("登记人是 "+f.registrant);
+    if(f.country_conflict)why.push("定位国家打架 "+f.countries.join("/"));
+    if(f.ripe_in_us)why.push("RIPE 段定位美国");
+    return["租赁伪装段",why.join("；")+`，只是借 AS${f.asn} 广播，ASN 真、段不是居民段。`];}
+  if(f.carrier_registrant&&(f.resi_ptr||f.neighbor_resi>=3))
+    return["真居民段","运营商本人登记 + 居民反解（本人/邻居成片），户口和长相对得上。"];
+  if(f.carrier_asn&&!f.country_conflict&&!f.bad_flags.length){
+    const warn=[];if(!f.carrier_registrant)warn.push(`登记人 ${f.registrant||"?"} 非运营商`);
+    if(f.state_conflict)warn.push("州定位打架");
+    if((f.reg_age_years??99)<2)warn.push("新段");
+    if(!f.ptr.length)warn.push("无居民反解");
+    return["运营商商业段(可用)",`运营商 ASN 广播、国家一致、无机房/代理标记，账号用途可用；但不是真居民段（${warn.join("、")||"无居民特征"}）。`];}
+  if(score>=55)return["运营商商业段(可用)","证据不全，分数尚可；用前人工看上面警告。"];
+  return["租赁伪装段","证据不全且警告多，按伪装段对待。"];
+}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const HISTORY=[]; // 页面变量保存，关页面即清
+function show(R){
+  const cls={"✓":"ok","⚠":"warn","✗":"bad"};
+  const t=new Date().toLocaleString("zh-CN",{hour12:false});
+  $("out").insertAdjacentHTML("beforeend",
+   `<div class="card"><h2>${esc(R.ip)} —— ${esc(R.grade)}${R.score===null?"":`（居民纯度 ${R.score} 分）`}</h2>
+    <div class="reason">一句话：${esc(R.reason)}</div>`+
+    R.layers.map(L=>`<div class="layer"><span class="${cls[L.mark]}">${L.mark} ${L.n}. ${L.title}：</span>${esc(L.text)}</div>`).join("")+
+   `<div class="small">扣分明细：${esc(R.notes.join("；")||"无")}（第 7 层为提示层，不扣分）</div></div>`);
+  HISTORY.push({t,ip:R.ip,grade:R.grade,score:R.score});
+  $("hist").style.display="block";
+  $("histList").innerHTML=HISTORY.map(h=>`<div>${esc(h.t)}　${esc(h.ip)} —— ${esc(h.grade)}${h.score===null?"":`（${h.score} 分）`}</div>`).join("");
+}
+$("go").onclick=async()=>{
+  const ips=$("inp").value.trim().split(/[\s,;，；]+/).filter(s=>/^(\d{1,3}\.){3}\d{1,3}$/.test(s));
+  if(!ips.length){alert("请输入有效的 IPv4 地址");return;}
+  $("go").disabled=true;
+  for(let n=0;n<ips.length;n++){
+    $("status").textContent=`查询中 ${n+1}/${ips.length}：${ips[n]}（约10秒/条）`;
+    try{show(await check(ips[n]));}catch(e){$("out").insertAdjacentHTML("beforeend",`<div class="card">${esc(ips[n])} 查询失败：${esc(e.message)}</div>`);}
+  }
+  $("status").textContent="完成";$("go").disabled=false;
+};
+$("copy").onclick=async()=>{await navigator.clipboard.writeText($("out").innerText);$("status").textContent="已复制全部结果";};
+$("dl").onclick=()=>{
+  const txt="IP 成色鉴定 v3　导出时间 "+new Date().toLocaleString("zh-CN",{hour12:false})+"\n\n"+$("out").innerText;
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([txt],{type:"text/plain;charset=utf-8"}));
+  a.download="ipcheck-"+new Date().toISOString().slice(0,19).replace(/[:T]/g,"-")+".txt";
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  $("status").textContent="已导出 TXT";};
+$("clear").onclick=()=>{$("out").innerHTML="";HISTORY.length=0;$("histList").innerHTML="";$("hist").style.display="none";$("status").textContent="已清空";};
+$("inp").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey))$("go").click();});
+</script></body></html>
