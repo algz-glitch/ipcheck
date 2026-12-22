@@ -1270,7 +1270,7 @@ header{background:none;border:0}
 <p>检测工具使用系统网络，浏览器代理可能采用其他线路。macOS 或 Linux 可在解压目录运行 <code>node --use-system-ca verify.cjs</code> 后导入结果码。<a href="https://github.com/algz-glitch/ipcheck/tree/main/local" target="_blank" rel="noopener noreferrer">查看源码 ↗</a></p>
 </details></article></section>
 </main>
-<footer class="wrap"><span>IPCheck <span class="ver">v6.7</span></span><span class="contact">联系邮箱：<a href="mailto:algz10086@gmail.com">algz10086@gmail.com</a></span><button id="privacy">数据来源与隐私<svg class="ico"><use href="#i-info"/></svg></button></footer>
+<footer class="wrap"><span>IPCheck <span class="ver">v6.8</span></span><span class="contact">联系邮箱：<a href="mailto:algz10086@gmail.com">algz10086@gmail.com</a></span><button id="privacy">数据来源与隐私<svg class="ico"><use href="#i-info"/></svg></button></footer>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="modal-head"><h2 id="modalTitle"></h2><button class="icon" id="close" aria-label="关闭"><svg class="ico"><use href="#i-x"/></svg></button></div><div id="body"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <noscript>请允许 JavaScript 运行以使用检测功能。</noscript>
@@ -1643,11 +1643,17 @@ header{background:none;border:0}
       return net && Number.isInteger(block?.length) ? net + '/' + block.length : '';
     }).filter(Boolean).join(', ');
     // RDAP country belongs to the registration, not the geolocation vote.
-    // Never include personal contacts or vCard data in the report.
+    // Never include personal contacts or vCard data in the report. Entity
+    // *handles* (registry account identifiers such as ATT-1) are not contact
+    // data; they feed the native-segment comparison as a grouping signal.
+    const entityHandles = (Array.isArray(body.entities) ? body.entities : [])
+      .map(item => text(item?.handle)).filter(Boolean).slice(0, 4);
     return defined({
       org: text(body.name), registered, country: country(body.country),
       prefix: prefix || text(body.startAddress) + ' – ' + text(body.endAddress),
-      registry: registries[new URL(url).hostname] || 'RDAP'
+      registry: registries[new URL(url).hostname] || 'RDAP',
+      type: text(body.type), handle: text(body.handle), parent: text(body.parentHandle),
+      entities: entityHandles.length ? entityHandles.join(' ') : ''
     });
   }
   function parseWhoisCountry(body) {
@@ -2165,6 +2171,124 @@ header{background:none;border:0}
     return n ? '已满 ' + n + ' 年' : '未满 1 年';
   }
 
+  // ---- Native-segment comparison (v6.8) ----------------------------------
+  // The registrant-vs-broadcaster comparison must err on the side of NOT
+  // calling a genuine native segment a re-announced one: 宁可漏判，不可误伤.
+  // Names alone are fragile (abbreviations, rebrands, subsidiaries), so the
+  // comparison fuses several signals and returns three states:
+  //   native    — names match, or both sides resolve to the same operator
+  //               group in the alias table (brands / historical names /
+  //               merger lineage), or name + ASN group agree;
+  //   pending   — names differ, but a relatedness signal exists (shared
+  //               distinctive token, registry-handle overlap, or a legacy
+  //               direct allocation whose country agrees): reported as
+  //               待确认, never as 广播段, and never feeds the fake verdict;
+  //   broadcast — names differ and no relatedness signal exists, or both
+  //               sides resolve to *different* known operator groups.
+  // Alias groups rest on public corporate history (brand ownership and
+  // mergers): Xfinity is Comcast's brand; SBC and BellSouth were folded
+  // into AT&T (2005/2006); Time Warner Cable and Bright House into Charter
+  // (Spectrum, 2016); Qwest and Level 3 into CenturyLink/Lumen (2011/2017,
+  // renamed Lumen 2020); UUNET/MCI into Verizon; Sprint into T-Mobile
+  // (2020); Cablevision/Suddenlink trade as Optimum (Altice).
+  const GENERIC = new Set(['LLC', 'INC', 'INCS', 'CORP', 'CORPORATION', 'LTD', 'LIMITED',
+    'COMPANY', 'CO', 'THE', 'COMMUNICATIONS', 'COMMUNICATION', 'ENTERPRISES', 'ENTERPRISE',
+    'TECHNOLOGIES', 'TECHNOLOGY', 'SERVICES', 'SERVICE', 'NETWORKS', 'NETWORK', 'INTERNET',
+    'ONLINE', 'GLOBAL', 'GROUP', 'HOLDINGS', 'AMERICA', 'AMERICAS', 'USA', 'US', 'OF']);
+  const nameNorm = value => clean(value).toUpperCase().split(/[^A-Z0-9]+/)
+    .filter(w => w && !GENERIC.has(w)).join('');
+  const nameTokens = value => clean(value).toUpperCase().split(/[^A-Z0-9]+/)
+    .filter(w => w.length >= 3 && !GENERIC.has(w));
+  // keys: operator group id; label: display name; names: distinctive
+  // normalised keys (substring-matched against the normalised full name);
+  // asns: AS numbers publicly operated by the group.
+  const OPERATOR_GROUPS = [
+    { id: 'att', label: 'AT&T', names: ['ATT', 'SBC', 'BELLSOUTH', 'PACIFICBELL', 'AMERITECH', 'SOUTHWESTERNBELL'], asns: ['7018', '7132', '6389', '7010', '13977'] },
+    { id: 'comcast', label: 'Comcast', names: ['COMCAST', 'XFINITY'], asns: ['7922', '7015', '7016', '11025', '21508', '13367'] },
+    { id: 'verizon', label: 'Verizon', names: ['VERIZON', 'UUNET', 'BELLATLANTIC', 'GTE', 'MCI', 'XO'], asns: ['701', '702', '703', '19262', '2828'] },
+    { id: 'tmobile', label: 'T-Mobile', names: ['TMOBILE', 'SPRINT', 'METROPCS', 'VOICESTREAM'], asns: ['21928', '1239', '10507'] },
+    { id: 'charter', label: 'Charter / Spectrum', names: ['CHARTER', 'SPECTRUM', 'TIMEWARNER', 'BRIGHTHOUSE', 'ROADRUNNER'], asns: ['20115', '11427', '10796', '7843', '11351'] },
+    { id: 'cox', label: 'Cox', names: ['COX', 'COXCOM'], asns: ['22773'] },
+    { id: 'lumen', label: 'CenturyLink / Lumen', names: ['CENTURYLINK', 'LUMEN', 'QWEST', 'LEVEL3', 'EMBARQ', 'CENTURYTEL'], asns: ['209', '3356', '22561'] },
+    { id: 'frontier', label: 'Frontier', names: ['FRONTIER', 'CITIZENS'], asns: ['7012', '5650'] },
+    { id: 'altice', label: 'Altice / Optimum', names: ['ALTICE', 'OPTIMUM', 'CABLEVISION', 'SUDDENLINK'], asns: ['6128'] },
+    { id: 'googlefiber', label: 'Google Fiber', names: ['GOOGLEFIBER', 'WEBPASS'], asns: ['16591'] },
+    { id: 'windstream', label: 'Windstream', names: ['WINDSTREAM'], asns: ['7029'] },
+    { id: 'mediacom', label: 'Mediacom', names: ['MEDIACOM'], asns: ['30036'] }
+  ];
+  function groupOfName(value) {
+    const n = nameNorm(value);
+    if (n.length < 3) return null;
+    return OPERATOR_GROUPS.find(g => g.names.some(k => n.includes(k))) || null;
+  }
+  function groupOfAsn(value) {
+    const id = String(value || '').replace(/^AS/i, '');
+    return OPERATOR_GROUPS.find(g => g.asns.includes(id)) || null;
+  }
+  function groupOfHandles(handles) {
+    const n = nameNorm(handles);
+    if (n.length < 3) return null;
+    return OPERATOR_GROUPS.find(g => g.names.some(k => k.length >= 3 && n.includes(k))) || null;
+  }
+  // input: {regOrg, asnOrgs:[names], asn, regCountry, geoCountry, regType,
+  //         registered, handles} — every field optional; missing parties
+  // yield state 'unknown' so callers keep their 数据不足 wording.
+  function compareNative(input) {
+    const regOrg = clean(input?.regOrg), asnOrgs = (input?.asnOrgs || []).map(clean).filter(Boolean);
+    if (!regOrg || !asnOrgs.length) return { state: 'unknown', signals: [], regGroup: null, asnGroup: null };
+    // Broadcaster identity is a consensus, never an any-match: some geo
+    // providers echo the RDAP holder as their "org" (ipwho does this on
+    // leased segments), so a single source repeating the registrant's name
+    // must not flip the verdict. Cluster the broadcaster names by operator
+    // group (or normalised name) and judge against the largest cluster.
+    const clusters = new Map();
+    for (const o of asnOrgs) {
+      const g = groupOfName(o);
+      const key = g ? 'g:' + g.id : 'n:' + nameNorm(o);
+      if (!clusters.has(key)) clusters.set(key, { group: g, names: [] });
+      clusters.get(key).names.push(o);
+    }
+    const consensus = [...clusters.values()].sort((a, b) => b.names.length - a.names.length)[0];
+    const asnNames = consensus.names;
+    const regN = nameNorm(regOrg);
+    const sameName = asnNames.some(o => {
+      const n = nameNorm(o);
+      return regN.length >= 3 && n.length >= 3 && (regN.includes(n) || n.includes(regN));
+    });
+    const regGroup = groupOfName(regOrg) || groupOfHandles(input?.handles);
+    const asnGroup = consensus.group || groupOfAsn(input?.asn);
+    if (sameName) return { state: 'native', signals: ['登记名与广播方名称一致'], regGroup, asnGroup };
+    if (regGroup && asnGroup && regGroup.id === asnGroup.id)
+      return { state: 'native', signals: ['双方同属 ' + regGroup.label + ' 集团（别名/历史名）'], regGroup, asnGroup };
+    if (regGroup && asnGroup)
+      return { state: 'broadcast', signals: ['登记方属 ' + regGroup.label + '、广播方属 ' + asnGroup.label + '，为两家已知运营商'], regGroup, asnGroup };
+    const signals = [];
+    const regTokens = nameTokens(regOrg);
+    const asnTokens = asnNames.flatMap(nameTokens);
+    const shared = regTokens.filter(t => t.length >= 4 && asnTokens.includes(t));
+    if (shared.length) signals.push('双方名称共享特征词「' + shared[0] + '」');
+    const handleN = nameNorm(input?.handles);
+    if (handleN.length >= 4 && asnTokens.some(t => t.length >= 4 && handleN.includes(t)))
+      signals.push('RDAP 登记 handle 与广播方名称特征吻合');
+    const stamp = Date.parse(input?.registered || '');
+    const age = Number.isFinite(stamp) ? (Date.now() - stamp) / 31557600000 : -1;
+    const countryAgree = input?.regCountry && input?.geoCountry && input.regCountry === input.geoCountry;
+    if (/direct/i.test(input?.regType || '') && age >= 10 && countryAgree)
+      signals.push('登记为直接分配的老段（' + Math.floor(age) + ' 年）且登记国家与定位一致');
+    // Operator-internal regional assignments: big ISPs register their
+    // regional blocks under geographic labels (Comcast's MINNESOTA-29),
+    // not the company name. Such a record is a sub-assignment inside the
+    // broadcaster's own announced parent block, is years old, and agrees
+    // on country — a leased spoof segment is a fresh top-level allocation
+    // announced in sub-blocks, so it cannot meet these terms.
+    if (input?.hasParent && !/direct/i.test(input?.regType || '') && age >= 5 &&
+        countryAgree && input?.announceCovers && asnGroup)
+      signals.push('登记段是广播方（' + asnGroup.label + '）母块内的老子分配（' +
+        Math.floor(age) + ' 年），属运营商内部地区分配形态');
+    if (signals.length) return { state: 'pending', signals, regGroup, asnGroup };
+    return { state: 'broadcast', signals: [], regGroup, asnGroup };
+  }
+
   function describe(report) {
     const target = address(report?.ip);
     const rows = Array.isArray(report?.rows) ? report.rows.filter(row => row?.status === 'ok' && row.data &&
@@ -2228,21 +2352,30 @@ header{background:none;border:0}
       } else if (accessMatch && registryMatch) {
         isp = { value: '双 ISP 特征', detail: '接入网络和 RDAP 登记名称均匹配常见运营商，仅凭此项不能确定住宅属性。' };
       } else {
-        // Judge the two parties themselves, not only the curated carrier
-        // list: both names known and different is a factual mismatch (name
-        // both sides), a missing broadcaster name is a data gap.
-        const norm = value => clean(value).toUpperCase().split(/[^A-Z0-9]+/)
-          .filter(w => w && !['LLC', 'INC', 'CORP', 'CORPORATION', 'LTD', 'LIMITED', 'COMPANY', 'CO', 'THE'].includes(w)).join('');
+        // Judge the two parties themselves with the fused comparison
+        // (alias groups + relatedness signals, three states). A name
+        // mismatch with a relatedness signal is 待确认, never a mismatch.
         const regSide = clean(reg.org), accessSide = orgs[0] || carriers[0] || '';
-        const regNorm = norm(regSide), accessNorm = norm(accessSide);
-        const sameName = regNorm.length >= 3 && accessNorm.length >= 3 &&
-          (regNorm.includes(accessNorm) || accessNorm.includes(regNorm));
-        if (accessSide && sameName) {
-          isp = { value: '名称匹配', detail: '登记方与广播方名称一致（' + regSide + '），但未同时收录于常见运营商名单，不能据此认定双 ISP。' };
-        } else if (accessSide) {
-          isp = { value: '未匹配双 ISP', detail: '登记方 ' + regSide + '、广播方 ' + accessSide + '，不是同一运营商。' };
-        } else {
+        const cmp = compareNative({
+          regOrg: regSide, asnOrgs: [...orgs, ...carriers], asn,
+          regCountry: cc, geoCountry: countries[0] || '',
+          regType: clean(reg.type), registered: clean(reg.registered),
+          handles: [clean(reg.handle), clean(reg.parent), clean(reg.entities)].filter(Boolean).join(' '),
+          hasParent: !!clean(reg.parent) && clean(reg.parent) !== clean(reg.handle),
+          announceCovers: !!(announce && allocation && announce.length < allocation.length)
+        });
+        if (!accessSide) {
           isp = { value: '数据不足', detail: '已取得登记方 ' + regSide + '，但来源未提供广播方（AS' + asn + '）的运营商名称，无法判断是否同一运营商。' };
+        } else if (cmp.state === 'native') {
+          isp = { value: '名称匹配', detail: '登记方与广播方为同一运营商（' + regSide + '）' +
+            (cmp.signals.length ? '：' + cmp.signals.join('；') + '。' : '。') +
+            '但未同时收录于常见运营商名单，不能据此认定双 ISP。' };
+        } else if (cmp.state === 'pending') {
+          isp = { value: '待确认', detail: '登记方 ' + regSide + ' 与广播方 ' + accessSide +
+            ' 名称不同，但存在同集团关联信号（' + cmp.signals.join('；') + '），暂不判为广播段，待确认。' };
+        } else {
+          isp = { value: '未匹配双 ISP', detail: '登记方 ' + regSide + '、广播方 ' + accessSide + '，不是同一运营商。' +
+            (cmp.signals.length ? cmp.signals.join('；') + '。' : '') };
         }
       }
     }
@@ -2270,6 +2403,7 @@ header{background:none;border:0}
   }
 
   globalThis.IPIdentity = Object.freeze({ describe });
+  globalThis.IPNative = Object.freeze({ compare: compareNative, groups: OPERATOR_GROUPS });
 })();
 ;
 // A local evidence index. No third-party score or device data enters this model.
@@ -4967,6 +5101,7 @@ function ispBadge(isp){
   if(!isp)return '';
   if(isp.value==='未匹配双 ISP')return '<span class="badge inline red">未匹配双 ISP（疑似伪装）</span>';
   if(isp.value==='名称匹配'||isp.value==='双 ISP 特征')return '<span class="badge inline core">双 ISP 匹配</span>';
+  if(isp.value==='待确认')return '<span class="badge inline gray">待确认（疑似同集团）</span>';
   if(isp.value==='数据不足')return '<span class="badge inline gray">数据不足</span>';
   return '';
 }
@@ -4980,7 +5115,7 @@ function identitySummary({native,isp},segBadge=''){
 function evidencePlus(r) {
   const identity=IPIdentity.describe(r);
   const seg=badgeFacts(IPReport.analyze(r.rows,r.extra),r).segment;
-  const segBadge=seg?' <span class="badge inline '+(seg==='原生段'?'core':'red')+'">'+seg+'</span>':'';
+  const segBadge=seg?' <span class="badge inline '+(seg==='原生段'?'core':seg==='待确认'?'gray':'red')+'">'+seg+'</span>':'';
   const {facts,prefix}=identity;
   const extra=r.demo?'离线样例不查询路由历史。':!prefix?'缺少已核实的公告前缀。':
     '<button type="button" class="minor" data-route'+(r.checking||active&&reports.includes(r)?' disabled':'')+'>查询近 90 天</button>';
@@ -5172,11 +5307,24 @@ const normName = s => String(s || '').toUpperCase().split(/[^A-Z0-9]+/)
 // A check with no usable data earns no badge in either direction.
 function badgeFacts(a, r) {
   const okRows = r.rows.filter(x => x.status === 'ok' && x.data);
-  const regName = normName(okRows.find(x => x.id === 'rdap')?.data?.org);
-  const asnNames = okRows.filter(x => x.kind === 'geo' && x.data.asn === a.asCompare.best)
-    .map(x => normName(x.data.isp || x.data.org)).filter(Boolean);
-  const segment = !regName || !asnNames.length ? null :
-    regName.length >= 3 && asnNames.some(n => n.length >= 3 && (n.includes(regName) || regName.includes(n))) ? '原生段' : '广播段';
+  const regRow = okRows.find(x => x.id === 'rdap')?.data || {};
+  const asnRaw = okRows.filter(x => x.kind === 'geo' && x.data.asn === a.asCompare.best)
+    .map(x => x.data.isp || x.data.org).filter(Boolean);
+  // Three-state segment from the fused comparison (IPNative): native /
+  // pending / broadcast. Pending earns a neutral 待确认 badge, never red,
+  // and never feeds the fake verdict.
+  const plen = p => { const m = /\/(\d{1,3})$/.exec(String(p || '').split(',')[0].trim()); return m ? +m[1] : null; };
+  const regLen = plen(regRow.prefix), annLen = plen(okRows.find(x => x.id === 'ripe')?.data?.prefix);
+  const cmp = globalThis.IPNative ? IPNative.compare({
+    regOrg: regRow.org || '', asnOrgs: asnRaw, asn: a.asCompare.best,
+    regCountry: regRow.country || '', geoCountry: a.geo?.best || '',
+    regType: regRow.type || '', registered: regRow.registered || '',
+    handles: [regRow.handle, regRow.parent, regRow.entities].filter(Boolean).join(' '),
+    hasParent: !!regRow.parent && regRow.parent !== regRow.handle,
+    announceCovers: regLen != null && annLen != null && annLen < regLen
+  }) : { state: 'unknown' };
+  const segment = cmp.state === 'native' ? '原生段' : cmp.state === 'pending' ? '待确认' :
+    cmp.state === 'broadcast' ? '广播段' : null;
   const n = r.extra?.neighbors, bl = r.extra?.dnsbl;
   return {
     residential: a.rating.verdict === '是',
@@ -5193,13 +5341,17 @@ function badgeFacts(a, r) {
 // the same company (badgeFacts segment 广播段, or the dual-ISP check's
 // 未匹配双 ISP). That alone is not enough to cry fake — at least one
 // corroborating signal already computed by this page must agree, and a
-// verified native residential segment is never flagged. When the party
-// names cannot both be read (segment unknown) the verdict stays silent:
-// missing data is reported as 数据不足 elsewhere, never as fake.
+// verified native residential segment is never flagged. Since v6.8 the
+// comparison is three-state: a 待确认 segment (names differ but a
+// relatedness signal exists) never counts as strong, so the red banner
+// can only fire on the 广播段 state. When the party names cannot both be
+// read (segment unknown) the verdict stays silent: missing data is
+// reported as 数据不足 elsewhere, never as fake.
 // The basis sentence is assembled from the live rows, never hard-coded.
 function fakeVerdict(a, r, identity) {
   const f = badgeFacts(a, r);
   if (f.segment === '原生段' && a.rating.verdict === '是') return null;
+  if (f.segment === '待确认' || identity?.isp?.value === '待确认') return null;
   const strong = f.segment === '广播段' || identity?.isp?.value === '未匹配双 ISP';
   if (!strong) return null;
   const n = r.extra?.neighbors, bl = r.extra?.dnsbl;
@@ -5240,6 +5392,7 @@ function reportBadges(a, r) {
   if (f.neighbors) out.push(badge('邻居成片', 'lite'));
   if (f.geo === '定位一致') out.push(badge('定位一致', 'lite'));
   if (f.dnsbl === '黑名单全清') out.push(badge('黑名单全清', 'lite'));
+  if (f.segment === '待确认') out.push(badge('待确认', 'gray'));
   if (f.segment === '广播段') out.push(badge('广播段', 'red'));
   if (f.geo === '定位不一致') out.push(badge('定位不一致', 'red'));
   if (f.dnsbl === '黑名单命中') out.push(badge('黑名单命中', 'red'));
@@ -5270,7 +5423,7 @@ function p0Table(a, r, identity) {
   const ptr = dnsRow?.data?.ptr || '';
   const ptrText = ptr || (dnsRow?.status === 'empty' ? '无 PTR 记录' : '');
   const n = r.extra?.neighbors, bl = r.extra?.dnsbl;
-  const segBadge = f.segment ? badge(f.segment, f.segment === '原生段' ? 'core' : 'red') : '';
+  const segBadge = f.segment ? badge(f.segment, f.segment === '原生段' ? 'core' : f.segment === '待确认' ? 'gray' : 'red') : '';
   const geoBadge = f.geo ? badge(f.geo, f.geo === '定位一致' ? 'lite' : 'red') : '';
   const row = (label, value) => '<div class="p0-row"><div class="p0-label">' + esc(label) + '</div><div class="p0-value">' + value + '</div></div>';
   const group = (title, rows) => '<div class="p0-group"><h4>' + esc(title) + '</h4>' + rows.join('') + '</div>';
@@ -5286,7 +5439,7 @@ function p0Table(a, r, identity) {
   ];
   const judgeRows = [
     row('IP 类型', '<span>' + esc(a.network) + '</span>' +
-      (f.residential ? badge('住宅 IP', 'core') : f.segment === '广播段' ? badge('广播段', 'red') : '')),
+      (f.residential ? badge('住宅 IP', 'core') : f.segment === '广播段' ? badge('广播段', 'red') : f.segment === '待确认' ? badge('待确认', 'gray') : '')),
     row('原生判定', '<span>' + esc(identity.native.value) + '</span>' + segBadge +
       (identity.native.detail ? '<small class="p0-detail">' + esc(identity.native.detail) + '</small>' : '')),
     row('双 ISP', (ispBadge(identity.isp) || '<span>' + esc(identity.isp.value) + '</span>') +
