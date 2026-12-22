@@ -1238,7 +1238,7 @@ header{background:none;border:0}
 <p>检测工具使用系统网络，浏览器代理可能采用其他线路。macOS 或 Linux 可在解压目录运行 <code>node --use-system-ca verify.cjs</code> 后导入结果码。<a href="https://github.com/algz-glitch/ipcheck/tree/main/local" target="_blank" rel="noopener noreferrer">查看源码 ↗</a></p>
 </details></article></section>
 </main>
-<footer class="wrap"><span>IPCheck <span class="ver">v5.10</span></span><button id="privacy">数据来源与隐私<svg class="ico"><use href="#i-info"/></svg></button></footer>
+<footer class="wrap"><span>IPCheck <span class="ver">v6.0</span></span><button id="privacy">数据来源与隐私<svg class="ico"><use href="#i-info"/></svg></button></footer>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="modal-head"><h2 id="modalTitle"></h2><button class="icon" id="close" aria-label="关闭"><svg class="ico"><use href="#i-x"/></svg></button></div><div id="body"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <noscript>请允许 JavaScript 运行以使用检测功能。</noscript>
@@ -1618,6 +1618,14 @@ header{background:none;border:0}
       registry: registries[new URL(url).hostname] || 'RDAP'
     });
   }
+  function cymruName(ip) {
+    if (!ip.includes(':')) return ip.split('.').reverse().join('.') + '.origin.asn.cymru.com';
+    const [left, right = ''] = ip.split('::');
+    const front = left ? left.split(':') : [];
+    const back = right ? right.split(':') : [];
+    const groups = [...front, ...Array(8 - front.length - back.length).fill('0'), ...back];
+    return groups.map(g => g.padStart(4, '0')).join('').split('').reverse().join('.') + '.origin6.asn.cymru.com';
+  }
   function reverseName(ip) {
     if (!ip.includes(':')) return ip.split('.').reverse().join('.') + '.in-addr.arpa';
     const [left, right = ''] = ip.split('::');
@@ -1625,6 +1633,18 @@ header{background:none;border:0}
     const back = right ? right.split(':') : [];
     const groups = [...front, ...Array(8 - front.length - back.length).fill('0'), ...back];
     return groups.map(g => g.padStart(4, '0')).join('').split('').reverse().join('.') + '.ip6.arpa';
+  }
+  function parseCymru(body) {
+    if (body.Status === 3) throw new SourceError('empty', 'Cymru 没有该地址的起源记录');
+    if (body.Status !== 0 || body.TC) throw new SourceError('error', 'Cymru DNS 暂时无法完成解析');
+    const records = Array.isArray(body.Answer) ? body.Answer : [];
+    const line = records.filter(item => item?.type === 16)
+      .map(item => text(item.data).replace(/^"|"$/g, ''))[0];
+    const fields = line ? line.split('|').map(v => v.trim()) : [];
+    const id = asn(fields[0]);
+    const prefix = fields[1] || '';
+    if (!id || !/^[\da-f.:]+\/\d{1,3}$/i.test(prefix)) throw new SourceError('error', 'Cymru 返回格式不完整');
+    return defined({ asn: id, prefix });
   }
   function parsePTR(body) {
     if (body.Status === 3) throw new SourceError('empty', '该地址没有 PTR 记录');
@@ -1647,6 +1667,15 @@ header{background:none;border:0}
     };
   }
   const backups = {
+    ripe: { id: 'cymru', name: 'Team Cymru', kind: 'cymru', accept: 'application/dns-json',
+      url: ip => 'https://cloudflare-dns.com/dns-query?name=' +
+        cymruName(ip) + '&type=TXT',
+      backup2: { id: 'cymru-g', name: 'Team Cymru（Google DNS）', kind: 'cymru',
+        url: ip => 'https://dns.google/resolve?name=' + cymruName(ip) + '&type=TXT' } },
+    rdap: { id: 'rdaporg', name: 'RDAP.org', kind: 'registry',
+      url: ip => 'https://rdap.org/ip/' + ip,
+      backup2: { id: 'rdap-ripe', name: 'RIPE RDAP', kind: 'registry',
+        url: ip => 'https://rdap.db.ripe.net/ip/' + ip } },
     ipwho: { id: 'geojs', name: 'GeoJS', url: ip => 'https://get.geojs.io/v1/ip/geo/' + ip + '.json' },
     ipinfo: { id: 'ipsb', name: 'IP.SB', url: ip => 'https://api.ip.sb/geoip/' + ip },
     dns: { id: 'cloudflare', name: 'Cloudflare DNS', accept: 'application/dns-json',
@@ -1660,6 +1689,7 @@ header{background:none;border:0}
       const { body, url } = await request(endpoint, signal, timeout, accept);
       const data = source.kind === 'geo' ? parseGeo(source.id, body, ip)
         : source.kind === 'asn' ? parseASN(body)
+        : source.kind === 'cymru' ? parseCymru(body)
         : source.kind === 'registry' ? parseRegistry(body, url)
         : parsePTR(body);
       if (!Object.keys(data).length) throw new SourceError('empty');
@@ -1736,7 +1766,7 @@ header{background:none;border:0}
     }
   }
   async function myIP({ signal } = {}) {
-    for (const url of ['https://api64.ipify.org?format=json', 'https://api.ipquery.io/?format=json', 'https://get.geojs.io/v1/ip.json']) {
+    for (const url of ['https://api64.ipify.org?format=json', 'https://api.ipquery.io/?format=json', 'https://get.geojs.io/v1/ip.json', 'https://ipwho.is/']) {
       try {
         const { body } = await schedule(signal, () => request(url, signal, 4500));
         check(signal);
@@ -2491,7 +2521,13 @@ header{background:none;border:0}
       signal?.removeEventListener('abort', stop);
     }
   }
-  globalThis.IPTimeline = Object.freeze({ load });
+  async function loadWithRetry(raw, options) {
+    const first = await load(raw, options);
+    if (first.status !== 'error' || options?.signal?.aborted) return first;
+    // One retry on a transient failure; an empty history is a real answer.
+    return load(raw, options);
+  }
+  globalThis.IPTimeline = Object.freeze({ load: loadWithRetry });
 })();
 ;
 (() => {
@@ -2504,22 +2540,34 @@ header{background:none;border:0}
     { id: 'ipify6', name: 'ipify IPv6', family: 6 },
     { id: 'ipify64', name: 'ipify 双栈', family: 0 },
     { id: 'ipquery', name: 'IPQuery 双栈', family: 0 },
-    { id: 'geojs', name: 'GeoJS 双栈', family: 0 }
+    { id: 'geojs', name: 'GeoJS 双栈', family: 0 },
+    { id: 'ipwho', name: 'IPWHO 双栈', family: 0 }
   ].map(provider => Object.freeze(provider)));
   const endpoints = {
     ipify4: 'https://api.ipify.org?format=json',
     ipify6: 'https://api6.ipify.org?format=json',
     ipify64: 'https://api64.ipify.org?format=json',
     ipquery: 'https://api.ipquery.io/?format=json',
-    geojs: 'https://get.geojs.io/v1/ip.json'
+    geojs: 'https://get.geojs.io/v1/ip.json',
+    ipwho: 'https://ipwho.is/'
   };
   const cancelled = () => new DOMException('已停止检测', 'AbortError');
 
   async function observe(provider, signal) {
-    const response = await fetch(endpoints[provider.id], {
-      signal, headers: { Accept: 'application/json' },
-      credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', redirect: 'error'
-    });
+    const local = new AbortController();
+    const stop = () => local.abort();
+    const timer = setTimeout(stop, 6000);
+    signal?.addEventListener('abort', stop, { once: true });
+    let response;
+    try {
+      response = await fetch(endpoints[provider.id], {
+        signal: local.signal, headers: { Accept: 'application/json' },
+        credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', redirect: 'error'
+      });
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', stop);
+    }
     if (response.status === 429) return { status: 'limited', message: '请求受限，请稍后重试' };
     if (!response.ok) return { status: 'error', message: '服务返回 HTTP ' + response.status };
     const payload = await response.json();
@@ -3925,7 +3973,7 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
     root.innerHTML='<div class="fc-heading"><h2>公开名单比对</h2><span class="fc-ip">'+addr.ip+'</span>'+
       '<button id="retryLists" type="button">重新比对</button></div>'+
       '<div id="publicMatches" aria-live="polite"></div>'+
-      '<p class="fc-note">下载公开名单后在浏览器内比对。IPsum 只查至少被 3 份名单收录的 IPv4。爬虫网段可能重叠，命中无法证明当前请求由爬虫发出。</p>';
+      '<p class="fc-note">下载公开名单后在浏览器内比对。IPsum 只查至少被 3 份名单收录的 IPv4（名单文件有 GitHub 与 jsDelivr 双源）。GPTBot 与 OAI-SearchBot 网段只有 OpenAI 官方单一来源，下载失败时显示「无法核实」。爬虫网段可能重叠，命中无法证明当前请求由爬虫发出。</p>';
     root.hidden=false;
     byId('retryLists').onclick=checkLists;
     checkLists();
@@ -4118,7 +4166,7 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
 (() => {
   'use strict';
   const endpoint = 'https://edns.upset.dev/';
-  const sampleURL = /^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.edns\.upset\.dev\/$/;
+  const sampleURL = /^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.edns\.(?:upset\.dev\/|ip-api\.com\/json)$/;
   const cancelled = () => new DOMException('已停止 DNS 检测', 'AbortError');
   const error = (message, ip = '') => ({ status: 'error', ip, country: '', org: '', message });
   const publicAddress = raw => {
@@ -4170,16 +4218,26 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
       signal?.removeEventListener('abort', stop);
     }
   }
-  function check({ signal } = {}) {
+  async function check({ signal } = {}) {
     // The service redirects to a fresh subdomain. Never retain edns.ip (a client subnet).
-    return request(endpoint, signal, '', data => {
+    const parse = data => {
       const ip = publicAddress(data?.dns?.ip);
       if (!ip || data.error) return error('未观测到有效的 DNS 解析器公网出口。');
       return {
         status: 'ok', ip, country: '', org: '',
         message: '仅显示本次查询中权威 DNS 看到的一个递归解析器出口，无法据此判断 DNS 泄漏。'
       };
-    });
+    };
+    const primary = await request(endpoint, signal, '', parse);
+    if (primary.status === 'ok' || signal?.aborted) return primary;
+    // Second independent EDNS observer (ip-api). Same response shape,
+    // different operator and infrastructure.
+    const backup = await request('https://edns.ip-api.com/json', signal, '', parse);
+    if (backup.status === 'ok') {
+      backup.message += '（主服务 upset.dev 不可用，本次由备用服务 ip-api 观测。）';
+      return backup;
+    }
+    return primary;
   }
 
   // Only invoked after a separate explicit action, never as part of check().
@@ -4187,7 +4245,7 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
     if (signal?.aborted) throw cancelled();
     const ip = publicAddress(raw);
     if (!ip) return error('缺少有效的解析器公网地址。');
-    return request('https://api.ipquery.io/' + ip, signal, ip, data => {
+    const primary = await request('https://api.ipquery.io/' + ip, signal, ip, data => {
       if (publicAddress(data?.ip) !== ip || data.error || data.success === false)
         return error('IPQuery 返回的解析器地址缺失或与本次查询不符。', ip);
       const country = region(data.location?.country_code);
@@ -4198,6 +4256,19 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
         message: 'IPQuery 的定位可能受公共 DNS 多地部署影响，地区差异无法单独证明 DNS 泄漏。'
       };
     });
+    if (primary.status === 'ok' || signal?.aborted) return primary;
+    const backup = await request('https://ipwho.is/' + ip, signal, ip, data => {
+      if (publicAddress(data?.ip) !== ip || data.success === false)
+        return error('备用来源 IPWHO 返回的解析器地址缺失或与本次查询不符。', ip);
+      const country = region(data.country_code);
+      const org = provider(data.connection?.isp) || provider(data.connection?.org);
+      if (!country && !org) return error('备用来源 IPWHO 没有可用的解析器归属资料。', ip);
+      return {
+        status: 'ok', ip, country, org,
+        message: 'IPQuery 不可用，本次由备用来源 IPWHO 定位；定位可能受公共 DNS 多地部署影响，地区差异无法单独证明 DNS 泄漏。'
+      };
+    });
+    return backup.status === 'ok' ? backup : primary;
   }
 
   function compare(result, referenceCountry) {
@@ -4370,8 +4441,10 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
   }
 
   async function reputation(ip,signal){
-    const listResults=[],deadline=performance.now()+9000;
-    for(const list of lists){
+    const deadline=performance.now()+12000;
+    // The three lists are independent: check them in parallel so one slow
+    // zone cannot starve the others out of the shared deadline.
+    const listResults=await Promise.all(lists.map(async list=>{
       const ask=prefix=>performance.now()>=deadline?{}:dnsAll(prefix+'.'+list.zone,'A',signal);
       const valid=v=>list.accepted.some(n=>v==='127.0.0.'+n);
       // Validate both directions first. A blocked, parked or wildcard zone is unknown.
@@ -4390,8 +4463,8 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
           }else reason='响应不可判定';
         }else reason=absent.blocked?'解析受限':'对照结果异常';
       }
-      listResults.push({name:list.name,status,reason});
-    }
+      return {name:list.name,status,reason};
+    }));
     const hits=listResults.filter(v=>v.status==='listed').map(v=>v.name);
     const n=listResults.filter(v=>v.status!=='unknown').length;
     return {hits,items:listResults,status:n===lists.length?'ok':n?'partial':'error',
@@ -4401,8 +4474,10 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
   // Only a fresh first-party egress observation can be checked. Discard raw results.
   async function ownHistory(ip,signal){
     const provider=ip.includes(':')?'api6':'api';
-    const observed=await json('https://'+provider+'.ipify.org?format=json',signal);
-    if(IPAddress.parse(observed.body?.ip)?.ip!==ip)return {status:'error',text:'无法确认本机仍使用这一出口，未查询历史库。'};
+    let observed=await json('https://'+provider+'.ipify.org?format=json',signal);
+    if(IPAddress.parse(observed.body?.ip)?.ip!==ip)
+      observed=await json('https://get.geojs.io/v1/ip.json',signal);
+    if(IPAddress.parse(observed.body?.ip)?.ip!==ip)return {status:'error',text:'无法确认本机仍使用这一出口（ipify 与 GeoJS 均未确认），未查询历史库。'};
     let shodanResult=await json('https://internetdb.shodan.io/'+ip,signal);
     // One retry on a failed first attempt: a single transient drop used to
     // silence this layer for the whole report. A 404 or a rate limit is a
@@ -4410,12 +4485,12 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
     if(!shodanResult.body&&shodanResult.code!==404&&shodanResult.code!==429)
       shodanResult=await json('https://internetdb.shodan.io/'+ip,signal);
     const {body,code}=shodanResult;
-    if(code===404)return {status:'empty',text:'历史库无记录，无法据此确认端口关闭。'};
+    if(code===404)return {status:'empty',text:'历史库无记录，无法据此确认端口关闭。（来源 Shodan InternetDB，单源）'};
     if(!body||IPAddress.parse(body.ip)?.ip!==ip||!Array.isArray(body.ports)||
       !body.ports.every(p=>Number.isInteger(p)&&p>=1&&p<=65535))
       return {status:'error',text:code===429?'历史库查询受限。':'本次未取得可核实的历史记录。'};
     const count=new Set(body.ports).size;
-    return {status:'ok',count,text:'本机出口曾记录 '+count+' 个对外端口。历史快照可能过期，也可能属于共享网关。'};
+    return {status:'ok',count,text:'本机出口曾记录 '+count+' 个对外端口。历史快照可能过期，也可能属于共享网关。（来源 Shodan InternetDB，单源）'};
   }
 
   async function inspect(report,{signal,onRow}={}){
@@ -4699,9 +4774,9 @@ $('modal').onclick=e=>{
 const guides={
   location:['地理位置','对比 IPQuery、IPWHO（备用 GeoJS）和 IPinfo 的国家或地区记录。只有一个来源时会注明。两地名称不同也可能源于语言、行政区划或更新时间差异。','IP 定位是网络服务的大致位置。全球分布式节点、移动网络、代理和共享出口都可能与实际所在地相距很远。'],
   network:['网络属性','RIPEstat 提供网络公告前缀与自治系统号（ASN），RDAP 提供 IP 段登记信息，阿里 DNS（备用 Cloudflare、Google DNS）提供该地址的反向域名（PTR）。登记地不参与实际定位表决。','网络类型是依据常见 ASN、运营商品牌、宽带域名和数据中心标记作出的推断。来源不足时说明缺少的依据，不对住址或账号可用性作保证。'],
-  risk:['风险标记','代理、VPN、数据中心、Tor、移动网络与风险分取自 IPQuery。数值按其原始结果展示，分数越高代表该来源提示的风险越高。移动网络不计入风险项。','未提供的字段显示未知。未见标记不代表线路安全，也不能排除代理。工具不探测目标设备的端口或服务。']
+  risk:['风险标记','代理、VPN、数据中心、Tor、移动网络与风险分取自 IPQuery（单一来源，无等价公开替代；该源不可用时这些字段显示未知）。数值按其原始结果展示，分数越高代表该来源提示的风险越高。移动网络不计入风险项。','未提供的字段显示未知。未见标记不代表线路安全，也不能排除代理。工具不探测目标设备的端口或服务。']
 };
-const privacy='<h3>什么时候会发出请求？</h3><p>打开首页时自动查询本机 IP 并检测环境，向 ipify 和 IPQuery 获取 IPv4、IPv6 和双栈出口。优先查询 IPv4 的归属和特征，获取不到时使用 IPv6。当前出口不会自动写入查询历史。可用 <a href="?auto=0">关闭自动查询的入口</a>。</p><p>手动输入时只在本机核对格式。自动或手动检测会把被查的公网 IP 发往下列数据源，对方也可看到请求的出口地址。私网、保留地址与非法输入不会送出。</p><h3>哪些服务会收到地址？</h3><p>IPQuery、IPWHO、IPinfo、RIPEstat、区域互联网注册机构的 RDAP 和阿里 DNS。当 IPWHO 或 IPinfo 不可用时，分别尝试 GeoJS 和 IP.SB；阿里 DNS 不可用时改用 Cloudflare 或 Google DNS。分流和双栈网络可能有多个出口。</p><h3>补充检测</h3><p>打开首页或提交公网地址后，补充检测与基础查询同时开始。IPv4 会通过阿里、Cloudflare、Google 三家 DNS 查询同段少量反向域名和邮件信誉名单（Spamhaus、Barracuda、SpamCop），只保留汇总结果。本机报告还会经 ipify 复核当前出口，再将同一公网地址发送给 Shodan InternetDB，仅读取历史端口数量。</p><h3>环境检测</h3><p>首页自动检测和「重新检测」会在本机核对浏览器信息、语言、时区和渲染稳定性，联网比较多源出口、查询参考出口归属并访问五个区域节点。Cloudflare STUN 可能看到另一条网络出口。DNS 检测服务 upset.dev 可见网页出口、递归解析器和可能附带的客户端子网。只有点击查询解析器归属，才将解析器地址发给 IPQuery。单独点击下行测速会从 Cloudflare 下载 25 MB 数据，不可达时改从 CacheFly 下载 10 MB。时区、语言和渲染摘要仅在当前页面处理，不加入查询报告。</p><h3>平台实测</h3><p>打开首页会从当前浏览器匿名访问六个平台的公开页面，并按需读取 ChatGPT、Claude 的站点边缘地区。每个平台可以看到请求来源。请求不带登录凭据，不发送对话或启动播放。页面无法读取数据时会显示无法核实。单独检测网页连通性只表示能否收到响应。本机工具只访问六个平台的公开页面和可用的站点边缘定位服务。电脑端的结果只含检测时间、状态和地区码，通过网址片段或手动导入在本页处理。浏览器可能将链接保存在历史中。功能核验扩展只在用户启动时检查当前标签页，网站不读取会话、密码、聊天内容或播放记录。</p><h3>保留哪些记录？</h3><p>最多 30 份报告临时保存在页面内存，刷新或关闭后清除。主题偏好保存在浏览器。本站没有查询后台，网站托管和数据服务方可能各自保留访问日志。导出的报告由你保管。</p><p>归属档案仅使用公开记录。如另行查询 BGP 历史，仅把公告前缀发给 RIPEstat。资料不足时不估算共享人数。IPCheck 在本机按公开滥用名单、邮件信誉与代理特征计算欺诈风险。浏览器会从 GitHub 和 OpenAI 下载 IPsum、GPTBot 和 OAI-SearchBot 名单，服务方能看到请求来源，名单请求不包含待查地址。点击地图会将表中的经纬度发往 OpenStreetMap。保存图片仅在本机生成表格图片。</p>';
+const privacy='<h3>什么时候会发出请求？</h3><p>打开首页时自动查询本机 IP 并检测环境，向 ipify 和 IPQuery 获取 IPv4、IPv6 和双栈出口。优先查询 IPv4 的归属和特征，获取不到时使用 IPv6。当前出口不会自动写入查询历史。可用 <a href="?auto=0">关闭自动查询的入口</a>。</p><p>手动输入时只在本机核对格式。自动或手动检测会把被查的公网 IP 发往下列数据源，对方也可看到请求的出口地址。私网、保留地址与非法输入不会送出。</p><h3>哪些服务会收到地址？</h3><p>IPQuery、IPWHO、IPinfo、RIPEstat、区域互联网注册机构的 RDAP 和阿里 DNS。当 IPWHO 或 IPinfo 不可用时，分别尝试 GeoJS 和 IP.SB；阿里 DNS 不可用时改用 Cloudflare 或 Google DNS；RIPEstat 不可用时改用 Team Cymru 的 DNS 起源记录（经 Cloudflare 或 Google DNS 查询）；RDAP 不可用时改用 RDAP.org 引导到区域注册机构。IPQuery 的风险标记与风险分是单一来源，没有等价公开替代。分流和双栈网络可能有多个出口。</p><h3>补充检测</h3><p>打开首页或提交公网地址后，补充检测与基础查询同时开始。IPv4 会通过阿里、Cloudflare、Google 三家 DNS 查询同段少量反向域名和邮件信誉名单（Spamhaus、Barracuda、SpamCop），只保留汇总结果。本机报告还会经 ipify（备用 GeoJS）复核当前出口，再将同一公网地址发送给 Shodan InternetDB（单一来源），仅读取历史端口数量。</p><h3>环境检测</h3><p>首页自动检测和「重新检测」会在本机核对浏览器信息、语言、时区和渲染稳定性，联网比较多源出口、查询参考出口归属并访问五个区域节点。Cloudflare STUN 可能看到另一条网络出口。DNS 检测服务 upset.dev（不可用时改用 ip-api 的 EDNS 服务）可见网页出口、递归解析器和可能附带的客户端子网。只有点击查询解析器归属，才将解析器地址发给 IPQuery。单独点击下行测速会从 Cloudflare 下载 25 MB 数据，不可达时改从 CacheFly 下载 10 MB。时区、语言和渲染摘要仅在当前页面处理，不加入查询报告。</p><h3>平台实测</h3><p>打开首页会从当前浏览器匿名访问六个平台的公开页面，并按需读取 ChatGPT、Claude 的站点边缘地区。每个平台可以看到请求来源。请求不带登录凭据，不发送对话或启动播放。页面无法读取数据时会显示无法核实。单独检测网页连通性只表示能否收到响应。本机工具只访问六个平台的公开页面和可用的站点边缘定位服务。电脑端的结果只含检测时间、状态和地区码，通过网址片段或手动导入在本页处理。浏览器可能将链接保存在历史中。功能核验扩展只在用户启动时检查当前标签页，网站不读取会话、密码、聊天内容或播放记录。</p><h3>保留哪些记录？</h3><p>最多 30 份报告临时保存在页面内存，刷新或关闭后清除。主题偏好保存在浏览器。本站没有查询后台，网站托管和数据服务方可能各自保留访问日志。导出的报告由你保管。</p><p>归属档案仅使用公开记录。如另行查询 BGP 历史，仅把公告前缀发给 RIPEstat。资料不足时不估算共享人数。IPCheck 在本机按公开滥用名单、邮件信誉与代理特征计算欺诈风险。浏览器会从 GitHub 和 OpenAI 下载 IPsum、GPTBot 和 OAI-SearchBot 名单，服务方能看到请求来源，名单请求不包含待查地址。点击地图会将表中的经纬度发往 OpenStreetMap。保存图片仅在本机生成表格图片。</p>';
 const explain=([title,...ps])=>'<h3>'+title+'</h3>'+ps.map(p=>'<p>'+p+'</p>').join('');
 $('guide').onclick=()=>showModal('检测说明',rules+'<h3>单个与批量</h3><p>输入一个 IPv4 或 IPv6，按回车开始。批量模式可用空格、逗号或换行分隔，最多 10 个不同公网地址，按 Ctrl / ⌘ + Enter 提交。点击批量结果中的任意一行查看详情。</p>'+Object.values(guides).map(explain).join('')+'<h3>结果不完整？</h3><p>每个来源单独计时，8 秒后停止等待。限流、网络阻断或跨域限制只影响对应来源。可稍后重新检测。</p>');
 $('privacy').onclick=()=>showModal('数据来源与隐私',privacy);
@@ -4736,7 +4811,7 @@ function diagnostics(a,rows) {
     '<section><div class="diag-head"><h3>'+icon('home')+'住宅特征</h3><small>'+(known?'已匹配 <b>'+matched+'</b> / '+a.signals.length:'资料不足')+'</small></div>'+
     '<ul class="traits">'+traits+'</ul><p>'+(known<a.signals.length?'有 '+(a.signals.length-known)+' 项缺少资料。':'')+'仅比对常见运营商和宽带域名，未匹配也可能是家宽。</p></section>'+
     '<section><div class="diag-head"><h3>'+icon('shield')+'风险明细</h3><small>IPQuery</small></div>'+
-    '<ul class="flagbox">'+flags+'</ul><p>移动网络单独列示。缺失的标记显示为未知。</p></section></div>';
+    '<ul class="flagbox">'+flags+'</ul><p>移动网络单独列示。缺失的标记显示为未知。风险标记与风险分只有 IPQuery 一个来源（单源，无等价公开替代），该源失败时本节显示未知，不影响其他检测项。</p></section></div>';
 }
 function sourceGroup(type,name,summary,rows,conflict) {
   const errors=rows.filter(r=>!['ok','empty'].includes(r.status)).length;
