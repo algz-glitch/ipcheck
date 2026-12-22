@@ -216,6 +216,25 @@ footer.wrap{min-height:65px}.modal-head{padding:14px 17px}#body{padding:17px}.he
 .badge.red{background:#cf222e}
 .badge.gold{background:linear-gradient(135deg,#9a7200,#c79a1b);box-shadow:inset 0 0 0 1px #ffffff38}
 .isp-tag{display:inline-block;background:#22b14c;color:#fff;font:700 10px/1 "Segoe UI",sans-serif;padding:3px 5px;border-radius:3px;margin-right:6px;vertical-align:2px;letter-spacing:.04em}
+.tag.limited{color:var(--sub);background:var(--soft);box-shadow:inset 0 0 0 1px var(--line)}
+.badge.inline{padding:3px 11px;font-size:12px;line-height:1.5;flex:none}
+.rep-row b .badge.inline{margin-left:8px}
+.p0{margin:4px 0 22px}
+.p0-group{margin-top:18px}
+.p0-group:first-child{margin-top:4px}
+.p0-group>h4{margin:0;font-size:12px;font-weight:600;letter-spacing:.16em;color:var(--muted)}
+.p0-row{display:grid;grid-template-columns:92px minmax(0,1fr);gap:5px 14px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.p0-label{color:var(--muted);font-size:12.5px;font-weight:500}
+.p0-value{display:flex;flex-wrap:wrap;align-items:center;gap:5px 9px;font-weight:600;min-width:0;overflow-wrap:anywhere}
+.p0-value small{font-weight:400;color:var(--muted);font-size:12.5px}
+.p0-value small.p0-detail{flex-basis:100%;line-height:1.55}
+.p0-good{color:var(--green)}
+.p0-bad{color:var(--red)}
+.risk-cap{display:inline-flex;align-items:center;border-radius:999px;padding:4px 12px;color:#fff;font:600 12.5px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;white-space:nowrap}
+.risk-dots{display:inline-flex;gap:4px;align-items:center}
+.risk-dots i{width:9px;height:9px;border-radius:50%;opacity:.25}
+.risk-dots i.on{opacity:1;transform:scale(1.35)}
+@media (max-width:520px){.p0-row{grid-template-columns:76px minmax(0,1fr);gap:4px 10px;padding:8px 0}}
 .score-main{display:flex;align-items:center;gap:24px}.score-main>div:first-child{flex-shrink:0;text-align:center;font-size:14px}.score-main p,.score-list>p{font-size:14px;color:var(--sub);line-height:1.7;margin-top:6px}
 .ring{width:122px;height:122px;position:relative;display:grid;place-items:center;margin-bottom:4px}
 .ring svg{position:absolute;inset:0;width:100%;height:100%}.ring b{font:700 37px/1.2 "Segoe UI",sans-serif;letter-spacing:-1.5px}.ring small{display:block;font-size:12px}
@@ -1245,7 +1264,7 @@ header{background:none;border:0}
 <p>检测工具使用系统网络，浏览器代理可能采用其他线路。macOS 或 Linux 可在解压目录运行 <code>node --use-system-ca verify.cjs</code> 后导入结果码。<a href="https://github.com/algz-glitch/ipcheck/tree/main/local" target="_blank" rel="noopener noreferrer">查看源码 ↗</a></p>
 </details></article></section>
 </main>
-<footer class="wrap"><span>IPCheck <span class="ver">v6.1</span></span><button id="privacy">数据来源与隐私<svg class="ico"><use href="#i-info"/></svg></button></footer>
+<footer class="wrap"><span>IPCheck <span class="ver">v6.2</span></span><button id="privacy">数据来源与隐私<svg class="ico"><use href="#i-info"/></svg></button></footer>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="modal-head"><h2 id="modalTitle"></h2><button class="icon" id="close" aria-label="关闭"><svg class="ico"><use href="#i-x"/></svg></button></div><div id="body"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <noscript>请允许 JavaScript 运行以使用检测功能。</noscript>
@@ -1625,6 +1644,50 @@ header{background:none;border:0}
       registry: registries[new URL(url).hostname] || 'RDAP'
     });
   }
+  function parseWhoisCountry(body) {
+    const groups = Array.isArray(body?.data?.records) ? body.data.records : [];
+    for (const group of groups) {
+      if (!Array.isArray(group)) continue;
+      for (const item of group) {
+        if (text(item?.key).toLowerCase() === 'country') {
+          const code = country(item?.value);
+          if (code) return code;
+        }
+      }
+    }
+    return '';
+  }
+  function parseCymruCountry(body) {
+    if (body.Status !== 0 || body.TC) return '';
+    const records = Array.isArray(body.Answer) ? body.Answer : [];
+    const line = records.filter(item => item?.type === 16)
+      .map(item => text(item.data).replace(/^"|"$/g, ''))[0];
+    const fields = line ? line.split('|').map(v => v.trim()) : [];
+    return country(fields[2]);
+  }
+  // ARIN often omits the network object's country field entirely (the
+  // address then lives only in entity vCards, which this tool never reads),
+  // so an RDAP answer can be complete yet carry no registration country.
+  // Fill just that one field from RIPEstat's structured Whois mirror,
+  // then from Team Cymru's origin record (AliDNS first for reachability).
+  async function supplementCountry(row, ip, signal) {
+    const attempts = [
+      ['RIPEstat Whois', 'https://stat.ripe.net/data/whois/data.json?resource=' + encodeURIComponent(ip), 'application/json', parseWhoisCountry],
+      ['Team Cymru', 'https://dns.alidns.com/resolve?name=' + cymruName(ip) + '&type=TXT', 'application/dns-json', parseCymruCountry],
+      ['Team Cymru', 'https://cloudflare-dns.com/dns-query?name=' + cymruName(ip) + '&type=TXT', 'application/dns-json', parseCymruCountry]
+    ];
+    for (const [name, url, accept, parse] of attempts) {
+      try {
+        const { body } = await request(url, signal, 4000, accept);
+        const code = parse(body);
+        if (code) {
+          row.data = { ...row.data, country: code };
+          row.fallback = (row.fallback ? row.fallback + '；' : '') + '登记地区由 ' + name + ' 补齐';
+          return;
+        }
+      } catch { check(signal); }
+    }
+  }
   function cymruName(ip) {
     if (!ip.includes(':')) return ip.split('.').reverse().join('.') + '.origin.asn.cymru.com';
     const [left, right = ''] = ip.split('::');
@@ -1745,6 +1808,9 @@ header{background:none;border:0}
       if (tried.length === chain.length && row.status === primary.status && !row.fallback) {
         row.message = reason + '，' + tried.join('，');
       }
+    }
+    if (source.id === 'rdap' && row.status === 'ok' && !row.data.country) {
+      await supplementCountry(row, ip, signal);
     }
     row.ms = Math.round(performance.now() - start);
     return row;
@@ -2148,16 +2214,33 @@ header{background:none;border:0}
       } else if (hosting) {
         isp = { value: '托管网络特征', detail: '网络归属或登记名称带有托管特征，不满足双 ISP 判断条件。' };
       } else if (!asn) {
-        isp = { value: '缺少 ASN', detail: '未取得接入网络的 ASN。' + (clean(reg.org) ? '' : '也未取得 RDAP 登记名称。') };
+        isp = { value: '数据不足', detail: '未取得接入网络的 ASN，无法确认广播方。' + (clean(reg.org) ? '' : '也未取得 RDAP 登记名称。') };
       } else if (!clean(reg.org)) {
-        isp = { value: '缺少登记名称', detail: '已取得 AS' + asn + '，但缺少可比对的 RDAP 登记名称。' };
+        isp = { value: '数据不足', detail: '已取得 AS' + asn + '，但 RDAP 未提供登记名称，无法与广播方比对。' };
       } else if (!accessMatch && !orgs.length && !carriers.length) {
-        isp = { value: '缺少接入信息', detail: '仅凭 AS' + asn + ' 无法识别接入运营商，来源未提供该网络的运营商或组织名称。' };
+        isp = { value: '数据不足', detail: '仅凭 AS' + asn + ' 无法识别广播方运营商，来源未提供该网络的运营商或组织名称，无法与登记方比对。' };
       } else if (accessMatch && registryMatch) {
         isp = { value: '双 ISP 特征', detail: '接入网络和 RDAP 登记名称均匹配常见运营商，仅凭此项不能确定住宅属性。' };
       } else {
-        const unmatched = accessMatch ? 'RDAP 登记名称' : registryMatch ? '接入网络' : '接入网络和 RDAP 登记名称均';
-        isp = { value: '未匹配双 ISP', detail: unmatched + '未匹配常见运营商特征。比对范围仅限已收录的运营商。' };
+        // Judge the two parties themselves, not only the curated carrier
+        // list: both names known and different is a factual mismatch (name
+        // both sides), a missing broadcaster name is a data gap.
+        const norm = value => clean(value).toUpperCase().split(/[^A-Z0-9]+/)
+          .filter(w => w && !['LLC', 'INC', 'CORP', 'CORPORATION', 'LTD', 'LIMITED', 'COMPANY', 'CO', 'THE'].includes(w)).join('');
+        const regSide = clean(reg.org), accessSide = orgs[0] || carriers[0] || '';
+        const regNorm = norm(regSide), accessNorm = norm(accessSide);
+        const sameName = regNorm.length >= 3 && accessNorm.length >= 3 &&
+          (regNorm.includes(accessNorm) || accessNorm.includes(regNorm));
+        if (accessSide && sameName) {
+          isp = { value: '名称匹配', detail: '登记方与广播方名称一致（' + regSide + '），但未同时收录于常见运营商名单，不能据此认定双 ISP。' };
+        } else if (accessSide) {
+          const listNote = accessMatch && !registryMatch ? '广播方是常见运营商，登记方未收录于常见运营商名单。' :
+            !accessMatch && registryMatch ? '登记方是常见运营商，广播方未收录于常见运营商名单。' :
+            '两方均未收录于常见运营商名单，比对范围仅限已收录的运营商。';
+          isp = { value: '未匹配双 ISP', detail: '登记方为 ' + regSide + '，广播方为 ' + accessSide + '，不是同一运营商。' + listNote };
+        } else {
+          isp = { value: '数据不足', detail: '已取得登记方 ' + regSide + '，但来源未提供广播方（AS' + asn + '）的运营商名称，无法判断是否同一运营商。' };
+        }
       }
     }
 
@@ -3626,7 +3709,7 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
     const box=get('#homeLocalResults');
     box.hidden=!(info||busy||data.dns||data.status||jobs.size);
     get('#homeLocalStatus').textContent=busy?(data.testing?'正在测量五地延迟…':'正在检测本机环境…'):
-      info?'相符 '+info.match+' 项 · 有差异 '+info.diff+' 项 · 未判定 '+info.unknown+' 项':
+      info?'相符 '+info.match+' 项 · 有差异 '+info.diff+' 项 · 未判定 '+info.unknown+' 项'+(info.limited?' · 浏览器限制 '+info.limited+' 项':''):
       data.status||'仅检查当前设备，手动查询的 IP 不参与环境检测。';
     const fields=data.env?.groups.flatMap(group=>group.rows)||[];
     const field=label=>fields.find(r=>r.label===label)?.value;
@@ -3651,7 +3734,7 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
       const state=row.status;
       item.dataset.state=state;
       label.textContent=row.label;
-      verdict.textContent=({pass:'相符',diff:'有差异',unknown:'未判定',pending:'检测中'})[state]||'未判定';
+      verdict.textContent=({pass:'相符',diff:'有差异',unknown:'未判定',pending:'检测中',limited:'浏览器限制'})[state]||'未判定';
       detail.textContent=row.detail;
       item.append(label,verdict,detail);
       return item;
@@ -4087,6 +4170,13 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
       else check(label, 'diff', a + ' 与 ' + b + ' 不同。' + (diff || ''));
     };
     const root = globalThis, nav = get(root, 'navigator'), hints = get(nav, 'userAgentData');
+    // iOS Safari (and Firefox) expose no userAgentData at all. Checks that
+    // need Client Hints are then a browser limitation, not missing data.
+    const noHints = !hints || typeof hints !== 'object';
+    const compareHints = (label, a, b, fallback, diff) => {
+      if (noHints) check(label, 'limited', '当前浏览器不提供 Client Hints（平台提示），此项无法比对；这是浏览器限制，不是数据缺失。');
+      else compare(label, a, b, fallback, diff);
+    };
     const ua = text(get(nav, 'userAgent')), product = browser(ua);
     const os = platform(ua), hinted = text(get(hints, 'platform')), mobile = get(hints, 'mobile');
     const brands = read(() => Array.from(get(hints, 'brands') || [], item => ({
@@ -4103,15 +4193,15 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
     browserInfo('User-Agent', ua);
     const hintOS = platform(hinted);
     const mixedApple = (os === 'macOS' && hintOS === 'iOS') || (os === 'iOS' && hintOS === 'macOS');
-    compare('系统平台', os, mixedApple ? '' : hintOS, '缺少可直接比较的 UA 与平台提示，或受桌面模式影响。');
+    compareHints('系统平台', os, mixedApple ? '' : hintOS, '缺少可直接比较的 UA 与平台提示，或受桌面模式影响。');
     // Match the specific product, never a Chromium engine or a placeholder brand.
     const versions = new Set(brands.filter(b => b.name === product?.brand && b.version).map(b => b.version));
-    compare('浏览器主版本', product?.version, versions.size === 1 ? [...versions][0] : '',
+    compareHints('浏览器主版本', product?.version, versions.size === 1 ? [...versions][0] : '',
       '缺少与 UA 同一产品的唯一主版本提示。');
     const uaMobile = /\b(?:iPhone|iPod|Mobile)\b/i.test(ua) && !/\biPad\b/i.test(ua);
     const uaDesktop = ['Windows', 'Linux', 'macOS', 'ChromeOS'].includes(os);
     const mobileLabel = v => yesNo(v, '移动模式', '桌面模式');
-    compare('移动提示', !mixedApple && (uaMobile || uaDesktop) ? mobileLabel(uaMobile) : '',
+    compareHints('移动提示', !mixedApple && (uaMobile || uaDesktop) ? mobileLabel(uaMobile) : '',
       typeof mobile === 'boolean' ? mobileLabel(mobile) : '', '缺少明确提示，平板或桌面模式不作推断。',
       '浏览器可单独请求桌面版网页。');
 
@@ -4316,7 +4406,8 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
     const match=checks.filter(c=>c.status==='pass').length;
     const diff=checks.filter(c=>c.status==='diff').length;
     const count=match+diff;
-    return {checks,match,diff,count,unknown:checks.length-count,score:count>=3?Math.round(match/count*100):null};
+    const limited=checks.filter(c=>c.status==='limited').length;
+    return {checks,match,diff,count,limited,unknown:checks.length-count-limited,score:count>=3?Math.round(match/count*100):null};
   }
   async function repeat(signal) {
     const runs=[];
@@ -4783,7 +4874,7 @@ const guides={
   network:['网络属性','RIPEstat 提供网络公告前缀与自治系统号（ASN），RDAP 提供 IP 段登记信息，阿里 DNS（备用 Cloudflare、Google DNS）提供该地址的反向域名（PTR）。登记地不参与实际定位表决。','网络类型是依据常见 ASN、运营商品牌、宽带域名和数据中心标记作出的推断。来源不足时说明缺少的依据，不对住址或账号可用性作保证。'],
   risk:['风险标记','代理、VPN、数据中心、Tor、移动网络与风险分取自 IPQuery（单一来源，无等价公开替代；该源不可用时这些字段显示未知）。数值按其原始结果展示，分数越高代表该来源提示的风险越高。移动网络不计入风险项。','未提供的字段显示未知。未见标记不代表线路安全，也不能排除代理。工具不探测目标设备的端口或服务。']
 };
-const privacy='<h3>什么时候会发出请求？</h3><p>打开首页时自动查询本机 IP 并检测环境，向 ipify 和 IPQuery 获取 IPv4、IPv6 和双栈出口。优先查询 IPv4 的归属和特征，获取不到时使用 IPv6。当前出口不会自动写入查询历史。可用 <a href="?auto=0">关闭自动查询的入口</a>。</p><p>手动输入时只在本机核对格式。自动或手动检测会把被查的公网 IP 发往下列数据源，对方也可看到请求的出口地址。私网、保留地址与非法输入不会送出。</p><h3>哪些服务会收到地址？</h3><p>IPQuery、IPWHO、IPinfo、RIPEstat、区域互联网注册机构的 RDAP 和阿里 DNS。当 IPWHO 或 IPinfo 不可用时，分别尝试 GeoJS 和 IP.SB；阿里 DNS 不可用时改用 Cloudflare 或 Google DNS；RIPEstat 不可用时改用 Team Cymru 的 DNS 起源记录（经 Cloudflare 或 Google DNS 查询）；RDAP 不可用时改用 RDAP.org 引导到区域注册机构。IPQuery 的风险标记与风险分是单一来源，没有等价公开替代。分流和双栈网络可能有多个出口。</p><h3>补充检测</h3><p>打开首页或提交公网地址后，补充检测与基础查询同时开始。IPv4 会通过阿里、Cloudflare、Google 三家 DNS 查询同段少量反向域名和邮件信誉名单（Spamhaus、Barracuda、SpamCop），只保留汇总结果。本机报告还会经 ipify（备用 GeoJS）复核当前出口，再将同一公网地址发送给 Shodan InternetDB（单一来源），仅读取历史端口数量。</p><h3>环境检测</h3><p>首页自动检测和「重新检测」会在本机核对浏览器信息、语言、时区和渲染稳定性，联网比较多源出口、查询参考出口归属并访问五个区域节点。Cloudflare STUN 可能看到另一条网络出口。DNS 检测服务 upset.dev（不可用时改用 ip-api 的 EDNS 服务）可见网页出口、递归解析器和可能附带的客户端子网。只有点击查询解析器归属，才将解析器地址发给 IPQuery。单独点击下行测速会从 Cloudflare 下载 25 MB 数据，不可达时改从 CacheFly 下载 10 MB。时区、语言和渲染摘要仅在当前页面处理，不加入查询报告。</p><h3>平台实测</h3><p>打开首页会从当前浏览器匿名访问六个平台的公开页面，并按需读取 ChatGPT、Claude 的站点边缘地区。每个平台可以看到请求来源。请求不带登录凭据，不发送对话或启动播放。页面无法读取数据时会显示无法核实。单独检测网页连通性只表示能否收到响应。本机工具只访问六个平台的公开页面和可用的站点边缘定位服务。电脑端的结果只含检测时间、状态和地区码，通过网址片段或手动导入在本页处理。浏览器可能将链接保存在历史中。功能核验扩展只在用户启动时检查当前标签页，网站不读取会话、密码、聊天内容或播放记录。</p><h3>保留哪些记录？</h3><p>最多 30 份报告临时保存在页面内存，刷新或关闭后清除。主题偏好保存在浏览器。本站没有查询后台，网站托管和数据服务方可能各自保留访问日志。导出的报告由你保管。</p><p>归属档案仅使用公开记录。如另行查询 BGP 历史，仅把公告前缀发给 RIPEstat。资料不足时不估算共享人数。IPCheck 在本机按公开滥用名单、邮件信誉与代理特征计算欺诈风险。浏览器会从 GitHub 和 OpenAI 下载 IPsum、GPTBot 和 OAI-SearchBot 名单，服务方能看到请求来源，名单请求不包含待查地址。点击地图会将表中的经纬度发往 OpenStreetMap。保存图片仅在本机生成表格图片。</p>';
+const privacy='<h3>什么时候会发出请求？</h3><p>打开首页时自动查询本机 IP 并检测环境，向 ipify 和 IPQuery 获取 IPv4、IPv6 和双栈出口。优先查询 IPv4 的归属和特征，获取不到时使用 IPv6。当前出口不会自动写入查询历史。可用 <a href="?auto=0">关闭自动查询的入口</a>。</p><p>手动输入时只在本机核对格式。自动或手动检测会把被查的公网 IP 发往下列数据源，对方也可看到请求的出口地址。私网、保留地址与非法输入不会送出。</p><h3>哪些服务会收到地址？</h3><p>IPQuery、IPWHO、IPinfo、RIPEstat、区域互联网注册机构的 RDAP 和阿里 DNS。当 IPWHO 或 IPinfo 不可用时，分别尝试 GeoJS 和 IP.SB；阿里 DNS 不可用时改用 Cloudflare 或 Google DNS；RIPEstat 不可用时改用 Team Cymru 的 DNS 起源记录（经 Cloudflare 或 Google DNS 查询）；RDAP 不可用时改用 RDAP.org 引导到区域注册机构；RDAP 未提供登记地区时，仅向 RIPEstat Whois（备用 Team Cymru 起源记录）补查地区代码。IPQuery 的风险标记与风险分是单一来源，没有等价公开替代。分流和双栈网络可能有多个出口。</p><h3>补充检测</h3><p>打开首页或提交公网地址后，补充检测与基础查询同时开始。IPv4 会通过阿里、Cloudflare、Google 三家 DNS 查询同段少量反向域名和邮件信誉名单（Spamhaus、Barracuda、SpamCop），只保留汇总结果。本机报告还会经 ipify（备用 GeoJS）复核当前出口，再将同一公网地址发送给 Shodan InternetDB（单一来源），仅读取历史端口数量。</p><h3>环境检测</h3><p>首页自动检测和「重新检测」会在本机核对浏览器信息、语言、时区和渲染稳定性，联网比较多源出口、查询参考出口归属并访问五个区域节点。Cloudflare STUN 可能看到另一条网络出口。DNS 检测服务 upset.dev（不可用时改用 ip-api 的 EDNS 服务）可见网页出口、递归解析器和可能附带的客户端子网。只有点击查询解析器归属，才将解析器地址发给 IPQuery。单独点击下行测速会从 Cloudflare 下载 25 MB 数据，不可达时改从 CacheFly 下载 10 MB。时区、语言和渲染摘要仅在当前页面处理，不加入查询报告。</p><h3>平台实测</h3><p>打开首页会从当前浏览器匿名访问六个平台的公开页面，并按需读取 ChatGPT、Claude 的站点边缘地区。每个平台可以看到请求来源。请求不带登录凭据，不发送对话或启动播放。页面无法读取数据时会显示无法核实。单独检测网页连通性只表示能否收到响应。本机工具只访问六个平台的公开页面和可用的站点边缘定位服务。电脑端的结果只含检测时间、状态和地区码，通过网址片段或手动导入在本页处理。浏览器可能将链接保存在历史中。功能核验扩展只在用户启动时检查当前标签页，网站不读取会话、密码、聊天内容或播放记录。</p><h3>保留哪些记录？</h3><p>最多 30 份报告临时保存在页面内存，刷新或关闭后清除。主题偏好保存在浏览器。本站没有查询后台，网站托管和数据服务方可能各自保留访问日志。导出的报告由你保管。</p><p>归属档案仅使用公开记录。如另行查询 BGP 历史，仅把公告前缀发给 RIPEstat。资料不足时不估算共享人数。IPCheck 在本机按公开滥用名单、邮件信誉与代理特征计算欺诈风险。浏览器会从 GitHub 和 OpenAI 下载 IPsum、GPTBot 和 OAI-SearchBot 名单，服务方能看到请求来源，名单请求不包含待查地址。点击地图会将表中的经纬度发往 OpenStreetMap。保存图片仅在本机生成表格图片。</p>';
 const explain=([title,...ps])=>'<h3>'+title+'</h3>'+ps.map(p=>'<p>'+p+'</p>').join('');
 $('guide').onclick=()=>showModal('检测说明',rules+'<h3>单个与批量</h3><p>输入一个 IPv4 或 IPv6，按回车开始。批量模式可用空格、逗号或换行分隔，最多 10 个不同公网地址，按 Ctrl / ⌘ + Enter 提交。点击批量结果中的任意一行查看详情。</p>'+Object.values(guides).map(explain).join('')+'<h3>结果不完整？</h3><p>每个来源单独计时，8 秒后停止等待。限流、网络阻断或跨域限制只影响对应来源。可稍后重新检测。</p>');
 $('privacy').onclick=()=>showModal('数据来源与隐私',privacy);
@@ -4804,7 +4895,7 @@ function diagnostics(a,rows) {
   const values=[a.org||a.asn,rows.find(r=>r.id==='rdap')?.data?.org,rows.find(r=>r.id==='dns')?.data?.ptr];
   const traits=a.signals.map((s,i)=>{
     const state=s.match===null?'unknown':s.match?'match':'miss';
-    return '<li class="'+state+'"><span>'+esc(s.label)+'</span><small>'+esc(s.match===null?'—':values[i])+'</small><b>'+
+    return '<li class="'+state+'"><span>'+esc(s.label)+'</span><small>'+esc(s.match===null?'—':values[i])+(i===2&&s.match===true?' <span class="badge inline lite">cpe 反解</span>':'')+'</small><b>'+
       icon(s.match?'check':s.match===null?'info':'dash')+esc(s.text)+'</b></li>';
   }).join('');
   const matched=a.signals.filter(s=>s.match).length;
@@ -4869,16 +4960,18 @@ function recordsOf(result){
     result.entries.map(e=>'<div class="observation"><b>'+esc(e.asn)+'</b><span>'+esc(e.start)+' — '+esc(e.end)+'</span></div>').join('')+
     (result.truncated?'<p>显示最近 12 段。</p>':''):'')+'<p>'+esc(result.message)+'</p>';
 }
-function identitySummary({native,isp}){
-  const rows=[native,isp].map((x,i)=>'<div><small>'+(i?'双 ISP 判断':'原生 IP 判断')+'</small><h3>'+esc(x.value)+'</h3><p>'+esc(x.detail)+'</p></div>').join('');
+function identitySummary({native,isp},segBadge=''){
+  const rows=[native,isp].map((x,i)=>'<div><small>'+(i?'双 ISP 判断':'原生 IP 判断')+'</small><h3>'+esc(x.value)+(i?'':segBadge)+'</h3><p>'+esc(x.detail)+'</p></div>').join('');
   return '<div class="insight">'+rows+'</div>';
 }
 function evidencePlus(r) {
   const identity=IPIdentity.describe(r);
+  const seg=badgeFacts(IPReport.analyze(r.rows,r.extra),r).segment;
+  const segBadge=seg?' <span class="badge inline '+(seg==='原生段'?'core':'red')+'">'+seg+'</span>':'';
   const {facts,prefix}=identity;
   const extra=r.demo?'离线样例不查询路由历史。':!prefix?'缺少已核实的公告前缀。':
     '<button type="button" class="minor" data-route'+(r.checking||active&&reports.includes(r)?' disabled':'')+'>查询近 90 天</button>';
-  return '<section class="identity">'+identitySummary(identity)+
+  return '<section class="identity">'+identitySummary(identity,segBadge)+
     '<details><summary>归属与网络档案 <small>运营商、登记地、网段、反向域名</small></summary><dl>'+
     facts.map(f=>'<div><dt>'+esc(f.label)+'</dt><dd>'+esc(f.value)+'<small>'+esc(f.detail)+'</small></dd></div>').join('')+
     '</dl></details>'+
@@ -4983,11 +5076,19 @@ function supplemental(report,rating){
   const result=report.extra;
   const {x,y,missing}=rating.completeness;
   const labels={pending:'检测中',ok:'已完成',error:'未核实',empty:'无记录',partial:'部分返回',na:'不适用'};
-  function row(title,v) {
+  const suppBadge=(kind,v)=>{
+    if(kind==='dnsbl'){
+      if(v.hits?.length)return ' <span class="badge inline red">黑名单命中</span>';
+      if(v.status==='ok')return ' <span class="badge inline lite">黑名单全清</span>';
+    }
+    if(kind==='neighbors'&&v.status==='ok'&&v.total>=4&&v.completed===v.total&&v.resi>0)return ' <span class="badge inline lite">邻居成片</span>';
+    return '';
+  };
+  function row(title,v,badgeHTML='') {
     const meta=v.ms==null?'':v.ms+' ms';
     const tone=v.hits?.length?'bad':v.status==='ok'?'accent':['partial','error'].includes(v.status)?'alert':'';
     const details=(v.items||[]).map(i=>tag(i.name+' · '+i.reason,i.status==='listed'?'bad':i.status==='clear'?'ok':'')).join('');
-    return '<div class="rep-row"><b>'+title+'</b><div>'+esc(v.text)+(details?'<div class="mail-sources">'+details+'</div>':'')+'</div>'+
+    return '<div class="rep-row"><b>'+title+badgeHTML+'</b><div>'+esc(v.text)+(details?'<div class="mail-sources">'+details+'</div>':'')+'</div>'+
       '<div>'+tag(v.hits?.length?'有记录':labels[v.status],tone)+'<small>'+meta+'</small></div></div>';
   }
   const info=report.demo?'离线示例不发送请求。':report.checking?'正在自动补充检测，结果将逐项更新。':result?'数据完整度统计已明确返回的适用项目，无记录也计入。':[
@@ -5003,7 +5104,7 @@ function supplemental(report,rating){
     '<div data-rep-state role="status"></div>'+
     (missing.length?'<p class="rep-missing">未完整返回　'+esc(missing.join('、'))+'</p>':'')+
 
-    (result?row('邻居采样',result.neighbors)+row('端口暴露',result.shodan)+row('邮件黑名单',result.dnsbl)+
+    (result?row('邻居采样',result.neighbors,suppBadge('neighbors',result.neighbors))+row('端口暴露',result.shodan)+row('邮件黑名单',result.dnsbl,suppBadge('dnsbl',result.dnsbl))+
     '<p class="rep-info">名单反映邮件策略或信誉。未列入不代表线路安全，受限或无效响应不算命中。</p>':'')+'</section>';
 }
 async function requestSupplement(event,r,root,render){
@@ -5051,33 +5152,104 @@ function detailedText(r){
 // a passed check, red for a failed one, gold for the top honour. Every badge
 // is driven by data this report already computed; a check with no usable
 // data earns no badge in either direction.
-function reportBadges(a,r) {
-  const rating=a.rating,out=[];
-  const badge=(text,tone)=>'<span class="badge '+tone+'" role="listitem">'+esc(text)+'</span>';
-  if(rating.verdict==='是'&&rating.score!=null&&rating.score>=90)out.push(badge('优选住宅','gold'));
-  if(rating.verdict==='是')out.push(badge('住宅 IP','core'));
-  // Native vs announced segment: compare the RDAP registrant name with the
-  // operator names the geo sources attach to the consensus ASN. Names are
-  // normalised (case, punctuation, legal suffixes) because one side may be a
-  // short registry form such as "ATT" for "AT&T Enterprises, LLC".
-  const normName=s=>String(s||'').toUpperCase().split(/[^A-Z0-9]+/)
-    .filter(w=>w&&!['LLC','INC','INCS','CORP','CORPORATION','LTD','LIMITED','COMPANY','CO','THE'].includes(w)).join('');
-  const okRows=r.rows.filter(x=>x.status==='ok'&&x.data);
-  const regName=normName(okRows.find(x=>x.id==='rdap')?.data?.org);
-  const asnNames=okRows.filter(x=>x.kind==='geo'&&x.data.asn===a.asCompare.best)
-    .map(x=>normName(x.data.isp||x.data.org)).filter(Boolean);
-  const sameOperator=regName.length>=3&&asnNames.some(n=>n.length>=3&&(n.includes(regName)||regName.includes(n)));
-  if(regName&&asnNames.length&&sameOperator)out.push(badge('原生段','core'));
-  if(a.signals[2]?.match===true)out.push(badge('cpe 反解','lite'));
-  const n=r.extra?.neighbors;
-  if(n?.status==='ok'&&n.total>=4&&n.completed===n.total&&n.resi>0)out.push(badge('邻居成片','lite'));
-  if(a.geo.n>=2&&!a.geo.conflict)out.push(badge('定位一致','lite'));
-  const bl=r.extra?.dnsbl;
-  if(bl?.status==='ok'&&!(bl.hits?.length))out.push(badge('黑名单全清','lite'));
-  if(regName&&asnNames.length&&!sameOperator)out.push(badge('广播段','red'));
-  if(a.geo.conflict)out.push(badge('定位不一致','red'));
-  if(bl?.hits?.length)out.push(badge('黑名单命中','red'));
-  return out.length?'<div class="badges" role="list" aria-label="检测标志">'+out.join('')+'</div>':'';
+const normName = s => String(s || '').toUpperCase().split(/[^A-Z0-9]+/)
+  .filter(w => w && !['LLC', 'INC', 'INCS', 'CORP', 'CORPORATION', 'LTD', 'LIMITED', 'COMPANY', 'CO', 'THE'].includes(w)).join('');
+// One badge model for the summary row, the field table and the detail
+// sections, so a badge can never disagree with itself across the report.
+// A check with no usable data earns no badge in either direction.
+function badgeFacts(a, r) {
+  const okRows = r.rows.filter(x => x.status === 'ok' && x.data);
+  const regName = normName(okRows.find(x => x.id === 'rdap')?.data?.org);
+  const asnNames = okRows.filter(x => x.kind === 'geo' && x.data.asn === a.asCompare.best)
+    .map(x => normName(x.data.isp || x.data.org)).filter(Boolean);
+  const segment = !regName || !asnNames.length ? null :
+    regName.length >= 3 && asnNames.some(n => n.length >= 3 && (n.includes(regName) || regName.includes(n))) ? '原生段' : '广播段';
+  const n = r.extra?.neighbors, bl = r.extra?.dnsbl;
+  return {
+    residential: a.rating.verdict === '是',
+    excellent: a.rating.excellent === true,
+    segment,
+    cpe: a.signals[2]?.match === true,
+    neighbors: n?.status === 'ok' && n.total >= 4 && n.completed === n.total && n.resi > 0,
+    geo: a.geo.conflict ? '定位不一致' : a.geo.n >= 2 ? '定位一致' : null,
+    dnsbl: bl?.hits?.length ? '黑名单命中' : bl?.status === 'ok' ? '黑名单全清' : null
+  };
+}
+function reportBadges(a, r) {
+  const rating = a.rating, out = [];
+  const badge = (text, tone) => '<span class="badge ' + tone + '" role="listitem">' + esc(text) + '</span>';
+  const f = badgeFacts(a, r);
+  if (rating.verdict === '是' && rating.score != null && rating.score >= 90) out.push(badge('优选住宅', 'gold'));
+  if (f.residential) out.push(badge('住宅 IP', 'core'));
+  if (f.segment === '原生段') out.push(badge('原生段', 'core'));
+  if (f.cpe) out.push(badge('cpe 反解', 'lite'));
+  if (f.neighbors) out.push(badge('邻居成片', 'lite'));
+  if (f.geo === '定位一致') out.push(badge('定位一致', 'lite'));
+  if (f.dnsbl === '黑名单全清') out.push(badge('黑名单全清', 'lite'));
+  if (f.segment === '广播段') out.push(badge('广播段', 'red'));
+  if (f.geo === '定位不一致') out.push(badge('定位不一致', 'red'));
+  if (f.dnsbl === '黑名单命中') out.push(badge('黑名单命中', 'red'));
+  return out.length ? '<div class="badges" role="list" aria-label="检测标志">' + out.join('') + '</div>' : '';
+}
+function flagEmoji(code) {
+  return /^[A-Z]{2}$/.test(code || '') ? [...code].map(c => String.fromCodePoint(0x1F1E6 + c.charCodeAt(0) - 65)).join('') : '';
+}
+function riskMeter(risk) {
+  if (risk == null) return '<small>未取得风险分（IPQuery 单源）</small>';
+  const levels = [[15, '极度纯净', '#0b7a3e'], [25, '纯净', '#43a047'], [40, '中性', '#c19100'], [70, '稍高风险', '#e07b24'], [100, '极度风险', '#cf222e']];
+  const idx = levels.findIndex(([max]) => risk <= max);
+  const label = levels[idx][1], color = levels[idx][2];
+  const dots = levels.map(([, , c], i) => '<i style="background:' + c + '"' + (i === idx ? ' class="on"' : '') + '></i>').join('');
+  return '<span class="risk-cap" style="background:' + color + '">' + esc(risk) + '% ' + label + '</span>' +
+    '<span class="risk-dots" aria-hidden="true">' + dots + '</span><small>IPQuery 风险分，越低越好</small>';
+}
+// ping0-style field table: muted field names on the left, values and badges
+// on the right, one field per row, grouped 身份 / 判定 / 核查.
+function p0Table(a, r, identity) {
+  const f = badgeFacts(a, r);
+  const badge = (text, tone) => '<span class="badge inline ' + tone + '">' + esc(text) + '</span>';
+  const reg = r.rows.find(x => x.id === 'rdap' && x.status === 'ok')?.data || {};
+  const geoRows = r.rows.filter(x => x.kind === 'geo' && x.status === 'ok' && x.data.latitude != null && x.data.longitude != null);
+  const geoRow = geoRows.find(x => x.data.country === a.geo.best) || geoRows[0];
+  const coords = geoRow ? geoRow.data.latitude + ', ' + geoRow.data.longitude : '';
+  const dnsRow = r.rows.find(x => x.id === 'dns');
+  const ptr = dnsRow?.data?.ptr || '';
+  const ptrText = ptr || (dnsRow?.status === 'empty' ? '无 PTR 记录' : '');
+  const n = r.extra?.neighbors, bl = r.extra?.dnsbl;
+  const segBadge = f.segment ? badge(f.segment, f.segment === '原生段' ? 'core' : 'red') : '';
+  const geoBadge = f.geo ? badge(f.geo, f.geo === '定位一致' ? 'lite' : 'red') : '';
+  const row = (label, value) => '<div class="p0-row"><div class="p0-label">' + esc(label) + '</div><div class="p0-value">' + value + '</div></div>';
+  const group = (title, rows) => '<div class="p0-group"><h4>' + esc(title) + '</h4>' + rows.join('') + '</div>';
+  const verdict = a.rating.verdict;
+  const identityRows = [
+    row('IP 地址', '<span class="mono">' + esc(r.ip) + '</span>' + tag('IPv' + r.version, 'accent')),
+    row('位置', (flagEmoji(a.geo.best) ? flagEmoji(a.geo.best) + ' ' : '') + '<span>' + esc(a.place) + '</span>' +
+      (a.area ? '<small>' + esc(a.area) + '</small>' : '') + geoBadge),
+    row('ASN', '<span>' + esc(a.asn) + '</span>'),
+    row('运营商', a.org ? '<span class="isp-tag">ISP</span><span>' + esc(a.org) + '</span>' : '<small>机构未知</small>'),
+    row('登记方', reg.org ? '<span>' + esc(reg.org) + '</span>' + (reg.registry ? '<small>' + esc(reg.registry) + ' 登记</small>' : '') : '<small>未取得登记资料</small>'),
+    row('经纬度', coords ? '<span class="mono">' + esc(coords) + '</span>' : '<small>未提供坐标</small>')
+  ];
+  const judgeRows = [
+    row('IP 类型', '<span>' + esc(a.network) + '</span>' +
+      (f.residential ? badge('住宅 IP', 'core') : f.segment === '广播段' ? badge('广播段', 'red') : '')),
+    row('原生判定', '<span>' + esc(identity.native.value) + '</span>' + segBadge +
+      (identity.native.detail ? '<small class="p0-detail">' + esc(identity.native.detail) + '</small>' : '')),
+    row('双 ISP', '<span>' + esc(identity.isp.value) + '</span>' +
+      (identity.isp.detail ? '<small class="p0-detail">' + esc(identity.isp.detail) + '</small>' : '')),
+    row('风控值', riskMeter(a.risk)),
+    row('住宅判定', '<span class="' + (verdict === '是' ? 'p0-good' : verdict === '否' ? 'p0-bad' : '') + '">' +
+      esc(verdict === '是' ? '符合住宅 IP 特征' : verdict === '否' ? '不符合住宅 IP 特征' : verdict) + '</span>' +
+      (f.excellent ? badge('纯度优秀', 'gold') : ''))
+  ];
+  const checkRows = [
+    row('PTR 反解', ptrText ? '<span class="mono">' + esc(ptrText) + '</span>' + (f.cpe ? badge('cpe 反解', 'lite') : '') : '<small>未取得</small>'),
+    row('邻居采样', n ? '<span>' + esc(n.text || '') + '</span>' + (f.neighbors ? badge('邻居成片', 'lite') : '') : '<small>未检测</small>'),
+    row('邮件黑名单', bl ? '<span>' + esc(bl.hits?.length ? '命中 ' + bl.hits.join('、') : bl.status === 'ok' ? '三家名单均未列入' : bl.text || '') + '</span>' +
+      (f.dnsbl ? badge(f.dnsbl, f.dnsbl === '黑名单全清' ? 'lite' : 'red') : '') : '<small>未检测</small>'),
+    row('定位一致性', '<span>' + esc(a.geo.conflict ? '多源有分歧' : a.geo.n > 1 ? a.geo.n + ' 源一致' : a.geo.n ? '单一来源' : '资料不足') + '</span>' + geoBadge)
+  ];
+  return '<section class="p0" aria-label="检测结果表">' + group('身份', identityRows) + group('判定', judgeRows) + group('核查', checkRows) + '</section>';
 }
 function networkStat(a) {
   return '<div class="stat"><small>网络归属</small><b>'+esc(a.asn)+'</b><span>'+
@@ -5085,6 +5257,7 @@ function networkStat(a) {
 }
 function renderReport(r) {
   const a=IPReport.analyze(r.rows,r.extra);
+  const identity=IPIdentity.describe(r);
   const pair=v=>v.conflict?'多源有分歧':v.n>1?v.n+' 源一致':v.n?'单一来源':'资料不足';
   const fraud=IPFraud.evaluate(r);
   const score=a.risk==null?'暂无分数':'风险分 '+a.risk+' / 100';
@@ -5094,8 +5267,7 @@ function renderReport(r) {
   return '<article class="panel report"><div class="summary-top"><div class="ip-title"><b class="mono">'+esc(r.ip)+'</b>'+
     tag('IPv'+r.version,'accent')+'<button class="icon" data-copy-ip title="复制 IP" aria-label="复制 IP">'+icon('copy')+'</button></div><small>'+
     (r.demo?'模拟数据 · 不发送查询':esc(r.time))+'　'+a.received+' / '+r.rows.length+' 个有效来源</small></div>'+
-    scoreDetail(a.rating)+reportBadges(a,r)+'<div class="summary">'+stat('地理位置',a.place,a.area)+networkStat(a)+
-    stat('网络类型',a.network,'ASN '+pair(a.asCompare))+stat('风险标记',riskTitle,score)+'</div>'+
+    scoreDetail(a.rating)+reportBadges(a,r)+p0Table(a,r,identity)+
     '<div class="interpretation '+a.tone+'"><b>'+(a.received<2?'证据不足':a.conflict?'来源有分歧':a.hits.length?'留意标记':'综合判断')+'</b>'+esc(a.summary)+'</div>'+
     '<div class="interpretation"><b>IPCheck 欺诈风险　'+esc(fraud.summary)+'</b>'+esc(fraud.detail)+' 分数不代表欺诈概率。</div>'+
     (r.extra?.dnsbl?.hits?.length?'<div class="interpretation bad"><b>邮件黑名单命中</b>'+esc(r.extra.dnsbl.hits.join('、'))+'。仅限制发信的策略名单不计入欺诈风险。</div>':'')+
@@ -5932,13 +6104,13 @@ function drawEnv(){
     text('envScore',jobs.has('env')?'正在检查浏览器公开信息…':'未检测。可在本地检查浏览器身份、语言、时区、屏幕、隐私设置与 API 支持。');
     return;
   }
-  const {score,count,checks,match,diff,unknown}=IPConsistency.review(data,jobs);
+  const {score,count,checks,match,diff,unknown,limited}=IPConsistency.review(data,jobs);
   const fields=info?.groups.reduce((s,g)=>s+g.rows.length,0)||0;
   $('envScore').innerHTML='<div class="env-total"><div><b>'+(score??'—')+'</b> / 100</div>'+
-    '<div><strong>'+(count?'可比较 '+count+' / '+checks.length+' 项':'暂无足够的比较数据')+'</strong><p>相符 '+match+' 项　·　有差异 '+diff+' 项　·　未判定 '+unknown+' 项</p></div>'+
+    '<div><strong>'+(count?'可比较 '+count+' / '+checks.length+' 项':'暂无足够的比较数据')+'</strong><p>相符 '+match+' 项　·　有差异 '+diff+' 项　·　未判定 '+unknown+' 项'+(limited?'　·　浏览器限制 '+limited+' 项':'')+'</p></div>'+
     (fields?'<small>'+fields+' 项本机信息</small>':'')+'</div>';
   const rows=checks.map(c=>'<div class="criteria"><div>'+html(c.label)+'<small>'+html(c.detail)+'</small></div>'+
-    (c.status==='diff'?tag('有差异','alert'):c.status==='pass'?tag('相符','ok'):tag('未判定'))+'</div>').join('');
+    (c.status==='diff'?tag('有差异','alert'):c.status==='pass'?tag('相符','ok'):c.status==='limited'?tag('浏览器限制','limited'):tag('未判定'))+'</div>').join('');
   $('envGroups').innerHTML='<div class="criteria-grid">'+rows+'</div>'+
     (info?.groups||[]).map((g,i)=>'<details data-index="'+i+'"'+(previouslyOpen.has(String(i))?' open':'')+'><summary>'+html(g.title)+' <small>'+g.rows.length+' 项</small></summary>'+
       '<div class="env-data">'+g.rows.map(r=>pair(r.label,r.value,r.detail||'')).join('')+'</div></details>').join('');
