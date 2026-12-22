@@ -1215,7 +1215,7 @@ header{background:none;border:0}
 <p class="policy">自动环境检测会向 <a href="https://upset.dev/edns" target="_blank" rel="noopener noreferrer">upset.dev</a> 发起一次 DNS 测试。服务可见网页出口、递归解析器与可能附带的客户端子网。另点「查询解析器归属」才会将解析器公网 IP 发至 IPQuery。单次观测不能判定 DNS 泄漏或是否加密。</p></article>
 
 <article id="speed" class="panel block wide"><div class="section-head"><h2>全球节点 · HTTP RTT</h2><button id="runSpeed" class="minor">单独测速</button></div><div id="speedRows"></div><p id="speedInfo" class="policy">每个 AWS 区域预热后请求三次，显示成功样本的中位数。HTTP 耗时包含服务处理时间，也可能受 DNS、TLS、代理和连接复用影响。</p></article>
-<article id="downlink" class="panel block wide"><div class="section-head"><h2>下行测速 · Cloudflare</h2><button id="runDown" class="minor">开始测速</button></div>
+<article id="downlink" class="panel block wide"><div class="section-head"><h2>下行测速</h2><button id="runDown" class="minor">开始测速</button></div>
 <div id="downRows" role="status"></div>
 <p class="policy">每次点击将下载 25 MB 测试数据。结果包含连接耗时，仅代表浏览器到 Cloudflare 的本次下载速度。全球延迟与下行测速分开运行。</p></article>
 <article id="gpu" class="panel block wide"><div class="section-head"><h2>WebGL / Canvas 渲染指纹</h2><button id="runGPU" class="minor">本机计算</button></div>
@@ -1238,7 +1238,7 @@ header{background:none;border:0}
 <p>检测工具使用系统网络，浏览器代理可能采用其他线路。macOS 或 Linux 可在解压目录运行 <code>node --use-system-ca verify.cjs</code> 后导入结果码。<a href="https://github.com/algz-glitch/ipcheck/tree/main/local" target="_blank" rel="noopener noreferrer">查看源码 ↗</a></p>
 </details></article></section>
 </main>
-<footer class="wrap"><span>IPCheck <span class="ver">v5.9</span></span><button id="privacy">数据来源与隐私<svg class="ico"><use href="#i-info"/></svg></button></footer>
+<footer class="wrap"><span>IPCheck <span class="ver">v5.10</span></span><button id="privacy">数据来源与隐私<svg class="ico"><use href="#i-info"/></svg></button></footer>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="modal-head"><h2 id="modalTitle"></h2><button class="icon" id="close" aria-label="关闭"><svg class="ico"><use href="#i-x"/></svg></button></div><div id="body"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <noscript>请允许 JavaScript 运行以使用检测功能。</noscript>
@@ -1380,7 +1380,7 @@ header{background:none;border:0}
     { id: 'ipinfo', name: 'IPinfo', kind: 'geo' },
     { id: 'ripe', name: 'RIPEstat', kind: 'asn' },
     { id: 'rdap', name: 'RDAP', kind: 'registry' },
-    { id: 'dns', name: 'Google DNS', kind: 'ptr' }
+    { id: 'dns', name: '阿里 DNS', kind: 'ptr' }
   ].map(item => Object.freeze(item)));
   const messages = {
     error: '来源暂不可用，请稍后重试',
@@ -1454,7 +1454,7 @@ header{background:none;border:0}
         credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store'
       });
       if (res.status === 429) throw rateLimit(host, res);
-      if (res.status === 404 || res.status === 204) throw new SourceError(['dns.google','cloudflare-dns.com'].includes(host)?'error':'empty');
+      if (res.status === 404 || res.status === 204) throw new SourceError(['dns.google','cloudflare-dns.com','dns.alidns.com'].includes(host)?'error':'empty');
       if (!res.ok) throw new SourceError('error', '服务返回 HTTP ' + res.status);
       const body = await res.json();
       if (!body || typeof body !== 'object' || Array.isArray(body)) throw new SourceError('error');
@@ -1553,6 +1553,14 @@ header{background:none;border:0}
         asn: asn(body.asn), org: field(body.organization_name) || field(body.organization).replace(/^AS\d+\s+/i, '')
       });
     }
+    if (id === 'ipsb') {
+      return defined({
+        ...geoDetails(id, body, body),
+        country: country(body.country_code), region: text(body.region), city: text(body.city),
+        timezone: timezone(body.timezone),
+        asn: asn(body.asn), org: text(body.organization) || text(body.isp), isp: text(body.isp)
+      });
+    }
     const place = id === 'ipquery' ? body.location : body;
     const network = id === 'ipquery' ? body.isp : body.connection;
     const info = id === 'ipinfo' ? text(body.org).match(/^(AS\d+)\s+(.+)$/i) : null;
@@ -1635,13 +1643,16 @@ header{background:none;border:0}
       ipinfo: 'https://ipinfo.io/' + ip + '/json',
       ripe: 'https://stat.ripe.net/data/network-info/data.json?resource=' + encodeURIComponent(ip),
       rdap: 'https://rdap.arin.net/registry/ip/' + ip,
-      dns: 'https://dns.google/resolve?name=' + reverseName(ip) + '&type=PTR'
+      dns: 'https://dns.alidns.com/resolve?name=' + reverseName(ip) + '&type=PTR'
     };
   }
   const backups = {
     ipwho: { id: 'geojs', name: 'GeoJS', url: ip => 'https://get.geojs.io/v1/ip/geo/' + ip + '.json' },
+    ipinfo: { id: 'ipsb', name: 'IP.SB', url: ip => 'https://api.ip.sb/geoip/' + ip },
     dns: { id: 'cloudflare', name: 'Cloudflare DNS', accept: 'application/dns-json',
-      url: ip => 'https://cloudflare-dns.com/dns-query?name=' + reverseName(ip) + '&type=PTR' }
+      url: ip => 'https://cloudflare-dns.com/dns-query?name=' + reverseName(ip) + '&type=PTR',
+      backup2: { id: 'googledns', name: 'Google DNS', kind: 'ptr',
+        url: ip => 'https://dns.google/resolve?name=' + reverseName(ip) + '&type=PTR' } }
   };
   const failure = { limited: '已限流', timeout: '已超时', error: '暂不可用' };
   async function attempt(source, ip, endpoint, signal, timeout, accept) {
@@ -1680,13 +1691,22 @@ header{background:none;border:0}
     // A valid negative PTR response is complete. The fallback shares the
     // original budget and its result replaces the primary, never a second vote.
     if (backup && failure[primary.status] && remaining > 0) {
-      const alt = await attempt({ id: backup.id, kind: source.kind }, ip,
-        backup.url(ip), signal, remaining, backup.accept);
       const reason = source.name + ' ' + failure[primary.status];
-      if (alt.status === 'ok' || alt.status === 'empty') {
-        Object.assign(row, alt, { name: backup.name, fallback: reason + '，改用 ' + backup.name });
-      } else {
-        row.message = reason + '，' + backup.name + ' ' + failure[alt.status];
+      const chain = [backup, backup.backup2].filter(Boolean);
+      const tried = [];
+      for (const option of chain) {
+        const left = Math.floor(8000 - (performance.now() - start));
+        if (left <= 0) break;
+        const alt = await attempt({ id: option.id, kind: option.kind || source.kind }, ip,
+          option.url(ip), signal, left, option.accept);
+        if (alt.status === 'ok' || alt.status === 'empty') {
+          Object.assign(row, alt, { name: option.name, fallback: reason + '，改用 ' + option.name });
+          break;
+        }
+        tried.push(option.name + ' ' + failure[alt.status]);
+      }
+      if (tried.length === chain.length && row.status === primary.status && !row.fallback) {
+        row.message = reason + '，' + tried.join('，');
       }
     }
     row.ms = Math.round(performance.now() - start);
@@ -1716,7 +1736,7 @@ header{background:none;border:0}
     }
   }
   async function myIP({ signal } = {}) {
-    for (const url of ['https://api64.ipify.org?format=json', 'https://api.ipquery.io/?format=json']) {
+    for (const url of ['https://api64.ipify.org?format=json', 'https://api.ipquery.io/?format=json', 'https://get.geojs.io/v1/ip.json']) {
       try {
         const { body } = await schedule(signal, () => request(url, signal, 4500));
         check(signal);
@@ -2483,13 +2503,15 @@ header{background:none;border:0}
     { id: 'ipify4', name: 'ipify IPv4', family: 4 },
     { id: 'ipify6', name: 'ipify IPv6', family: 6 },
     { id: 'ipify64', name: 'ipify 双栈', family: 0 },
-    { id: 'ipquery', name: 'IPQuery 双栈', family: 0 }
+    { id: 'ipquery', name: 'IPQuery 双栈', family: 0 },
+    { id: 'geojs', name: 'GeoJS 双栈', family: 0 }
   ].map(provider => Object.freeze(provider)));
   const endpoints = {
     ipify4: 'https://api.ipify.org?format=json',
     ipify6: 'https://api6.ipify.org?format=json',
     ipify64: 'https://api64.ipify.org?format=json',
-    ipquery: 'https://api.ipquery.io/?format=json'
+    ipquery: 'https://api.ipquery.io/?format=json',
+    geojs: 'https://get.geojs.io/v1/ip.json'
   };
   const cancelled = () => new DOMException('已停止检测', 'AbortError');
 
@@ -3125,15 +3147,21 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
   'use strict';
 
   const bytes = 25_000_000;
-  const endpoint = 'https://speed.cloudflare.com/__down?bytes=' + bytes;
+  // Two independent test files. Cloudflare's generator is unreachable on
+  // some networks; CacheFly's fixed file is the fallback. Progress is
+  // reported against the Cloudflare size so the UI scale stays constant.
+  const endpoints = [
+    { via: 'Cloudflare', url: 'https://speed.cloudflare.com/__down?bytes=' + bytes, size: bytes },
+    { via: 'CacheFly', url: 'https://cachefly.cachefly.net/10mb.test', size: 10_485_760 }
+  ];
   const timeoutMs = 60_000;
   const timeout = () => new DOMException('下行测速超时。', 'TimeoutError');
   let running = false;
 
   // One fixed-size GET per explicit test. Count chunks without retaining them.
-  async function measure(signal, onProgress) {
+  async function measure(source, signal, onProgress) {
     const start = performance.now();
-    const response = await fetch(endpoint, {
+    const response = await fetch(source.url, {
       method: 'GET', mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer',
       cache: 'no-store', redirect: 'error', signal
     });
@@ -3145,7 +3173,7 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
       throw new Error('未取得有效的测速响应。');
     }
     const length = response.headers.get('content-length');
-    if (length !== null && length !== String(bytes)) throw new Error('测速响应长度不符。');
+    if (length !== null && length !== String(source.size)) throw new Error('测速响应长度不符。');
 
     const reader = response.body.getReader();
     const cancel = () => reader.cancel().catch(() => {});
@@ -3158,18 +3186,18 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
         done = part.done;
         if (done) break;
         received += part.value.byteLength;
-        if (received > bytes) throw new Error('测速响应超出大小限制。');
-        if (received >= next || received === bytes) {
-          next = received + bytes / 100;
-          onProgress?.(received);
+        if (received > source.size) throw new Error('测速响应超出大小限制。');
+        if (received >= next || received === source.size) {
+          next = received + source.size / 100;
+          onProgress?.(received * bytes / source.size);
           signal.throwIfAborted();
         }
       }
       const ms = performance.now() - start;
-      if (received !== bytes) throw new Error('测速数据不完整。');
+      if (received !== source.size) throw new Error('测速数据不完整。');
       if (ms >= timeoutMs) throw timeout();
       if (!Number.isFinite(ms) || ms <= 0) throw new Error('测速耗时无效。');
-      return { bytes, ms, mbps: bytes * 8 / ms / 1000 };
+      return { bytes: received, ms, mbps: received * 8 / ms / 1000, via: source.via };
     } finally {
       signal.removeEventListener('abort', cancel);
       if (!done && !signal.aborted) cancel();
@@ -3177,9 +3205,7 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
     }
   }
 
-  async function run({ signal, onProgress } = {}) {
-    signal?.throwIfAborted();
-    if (running) throw new Error('正在进行下行测速。');
+  async function attemptSource(source, signal, onProgress) {
     const controller = new AbortController();
     const stop = () => controller.abort(new DOMException('已取消测速', 'AbortError'));
     const timer = setTimeout(() => controller.abort(timeout()), timeoutMs);
@@ -3188,25 +3214,45 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
     const stopped = new Promise((_, reject) => {
       controller.signal.addEventListener('abort', () => reject(controller.signal.reason), { once: true });
     });
-    running = true;
     let received = 0;
     const started = performance.now();
     const progress = n => { received = n; onProgress?.(n); };
     try {
-      return await Promise.race([stopped, measure(controller.signal, progress)]);
+      return await Promise.race([stopped, measure(source, controller.signal, progress)]);
     } catch (err) {
       // The 60s cap fired with a usable amount already down: report the
       // partial figure (flagged partial) instead of no result at all.
       if (controller.signal.reason?.name === 'TimeoutError' && received >= 1_000_000) {
+        const raw = received * source.size / bytes;
         const ms = performance.now() - started;
-        return { bytes: received, ms, mbps: received * 8 / ms / 1000, partial: true };
+        return { bytes: raw, ms, mbps: raw * 8 / ms / 1000, partial: true, via: source.via };
       }
       throw err;
     } finally {
-      running = false;
       clearTimeout(timer);
       signal?.removeEventListener('abort', stop);
       stop();
+    }
+  }
+
+  async function run({ signal, onProgress } = {}) {
+    signal?.throwIfAborted();
+    if (running) throw new Error('正在进行下行测速。');
+    running = true;
+    try {
+      let lastError;
+      for (const source of endpoints) {
+        signal?.throwIfAborted();
+        try {
+          return await attemptSource(source, signal, onProgress);
+        } catch (err) {
+          if (signal?.aborted) throw err;
+          lastError = err;
+        }
+      }
+      throw new Error('测速节点在当前网络不可达（' + (lastError?.message || '连接失败') + '），请检查网络后重试。');
+    } finally {
+      running = false;
     }
   }
 
@@ -3257,7 +3303,7 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
       signal?.addEventListener('abort', cancel, { once: true });
       timer = setTimeout(() => finish('timeout', '等待 STUN 响应超时，请稍后重试。'), 7000);
       try {
-        pc = new Peer({ iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }] });
+        pc = new Peer({ iceServers: [{ urls: 'stun:stun.miwifi.com:3478' }, { urls: 'stun:stun.cloudflare.com:3478' }, { urls: 'stun:stun.l.google.com:19302' }] });
         pc.onicecandidate = ({ candidate }) => {
           if (done) return;
           if (candidate === null) return complete();
@@ -3643,6 +3689,8 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
     gptbot: 'https://openai.com/gptbot.json',
     searchbot: 'https://openai.com/searchbot.json'
   };
+  // Mirror of the ipsum file only; deliberately not a sources key.
+  const ipsumMirror = 'https://cdn.jsdelivr.net/gh/stamparm/ipsum@master/levels/3.txt';
   const keys = Object.freeze(Object.keys(sources));
   const cache = new Map();
   const invalid = () => { throw Error('Invalid public list'); };
@@ -3722,7 +3770,13 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
   }
 
   async function download(key, signal) {
-    const url = sources[key], ipsum = key === 'ipsum';
+    if (key === 'ipsum') {
+      try { return await downloadFrom(sources.ipsum, true, signal); }
+      catch { return downloadFrom(ipsumMirror, true, signal); }
+    }
+    return downloadFrom(sources[key], false, signal);
+  }
+  async function downloadFrom(url, ipsum, signal) {
     const max = ipsum ? 1600000 : 128 * 1024;
     // Retry one transient failure within the same overall deadline. Never
     // retry throttling, rejected content or a server-specified backoff.
@@ -4240,13 +4294,13 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
   }
   const normal=name=>typeof name==='string'?name.toLowerCase().replace(/\.$/,''):'';
   const dnsRoutes=host=>[
-    'https://dns.google/resolve?name='+encodeURIComponent(host),
+    'https://dns.alidns.com/resolve?name='+encodeURIComponent(host),
     'https://cloudflare-dns.com/dns-query?name='+encodeURIComponent(host),
-    'https://dns.alidns.com/resolve?name='+encodeURIComponent(host)
+    'https://dns.google/resolve?name='+encodeURIComponent(host)
   ];
   async function dns(host,type,signal){
-    // Race two resolvers instead of trusting dns.google alone: it is a
-    // single point of failure on networks where it is unreachable.
+    // Race several resolvers instead of trusting one alone: dns.google is
+    // a single point of failure on networks where it is unreachable.
     // First decisive answer wins; an empty result only settles when
     // both resolvers have answered.
     const tries=dnsRoutes(host).map((base,i)=>
@@ -4644,10 +4698,10 @@ $('modal').onclick=e=>{
 };
 const guides={
   location:['地理位置','对比 IPQuery、IPWHO（备用 GeoJS）和 IPinfo 的国家或地区记录。只有一个来源时会注明。两地名称不同也可能源于语言、行政区划或更新时间差异。','IP 定位是网络服务的大致位置。全球分布式节点、移动网络、代理和共享出口都可能与实际所在地相距很远。'],
-  network:['网络属性','RIPEstat 提供网络公告前缀与自治系统号（ASN），RDAP 提供 IP 段登记信息，Google DNS（备用 Cloudflare DNS）提供该地址的反向域名（PTR）。登记地不参与实际定位表决。','网络类型是依据常见 ASN、运营商品牌、宽带域名和数据中心标记作出的推断。来源不足时说明缺少的依据，不对住址或账号可用性作保证。'],
+  network:['网络属性','RIPEstat 提供网络公告前缀与自治系统号（ASN），RDAP 提供 IP 段登记信息，阿里 DNS（备用 Cloudflare、Google DNS）提供该地址的反向域名（PTR）。登记地不参与实际定位表决。','网络类型是依据常见 ASN、运营商品牌、宽带域名和数据中心标记作出的推断。来源不足时说明缺少的依据，不对住址或账号可用性作保证。'],
   risk:['风险标记','代理、VPN、数据中心、Tor、移动网络与风险分取自 IPQuery。数值按其原始结果展示，分数越高代表该来源提示的风险越高。移动网络不计入风险项。','未提供的字段显示未知。未见标记不代表线路安全，也不能排除代理。工具不探测目标设备的端口或服务。']
 };
-const privacy='<h3>什么时候会发出请求？</h3><p>打开首页时自动查询本机 IP 并检测环境，向 ipify 和 IPQuery 获取 IPv4、IPv6 和双栈出口。优先查询 IPv4 的归属和特征，获取不到时使用 IPv6。当前出口不会自动写入查询历史。可用 <a href="?auto=0">关闭自动查询的入口</a>。</p><p>手动输入时只在本机核对格式。自动或手动检测会把被查的公网 IP 发往下列数据源，对方也可看到请求的出口地址。私网、保留地址与非法输入不会送出。</p><h3>哪些服务会收到地址？</h3><p>IPQuery、IPWHO、IPinfo、RIPEstat、区域互联网注册机构的 RDAP 和 Google DNS。当 IPWHO 或 Google DNS 不可用时，分别尝试 GeoJS 和 Cloudflare DNS。分流和双栈网络可能有多个出口。</p><h3>补充检测</h3><p>打开首页或提交公网地址后，补充检测与基础查询同时开始。IPv4 会通过 Google DNS 查询同段少量反向域名和邮件信誉名单（Spamhaus、Barracuda、SpamCop），只保留汇总结果。本机报告还会经 ipify 复核当前出口，再将同一公网地址发送给 Shodan InternetDB，仅读取历史端口数量。</p><h3>环境检测</h3><p>首页自动检测和「重新检测」会在本机核对浏览器信息、语言、时区和渲染稳定性，联网比较多源出口、查询参考出口归属并访问五个区域节点。Cloudflare STUN 可能看到另一条网络出口。DNS 检测服务 upset.dev 可见网页出口、递归解析器和可能附带的客户端子网。只有点击查询解析器归属，才将解析器地址发给 IPQuery。单独点击下行测速会从 Cloudflare 下载 25 MB 数据。时区、语言和渲染摘要仅在当前页面处理，不加入查询报告。</p><h3>平台实测</h3><p>打开首页会从当前浏览器匿名访问六个平台的公开页面，并按需读取 ChatGPT、Claude 的站点边缘地区。每个平台可以看到请求来源。请求不带登录凭据，不发送对话或启动播放。页面无法读取数据时会显示无法核实。单独检测网页连通性只表示能否收到响应。本机工具只访问六个平台的公开页面和可用的站点边缘定位服务。电脑端的结果只含检测时间、状态和地区码，通过网址片段或手动导入在本页处理。浏览器可能将链接保存在历史中。功能核验扩展只在用户启动时检查当前标签页，网站不读取会话、密码、聊天内容或播放记录。</p><h3>保留哪些记录？</h3><p>最多 30 份报告临时保存在页面内存，刷新或关闭后清除。主题偏好保存在浏览器。本站没有查询后台，网站托管和数据服务方可能各自保留访问日志。导出的报告由你保管。</p><p>归属档案仅使用公开记录。如另行查询 BGP 历史，仅把公告前缀发给 RIPEstat。资料不足时不估算共享人数。IPCheck 在本机按公开滥用名单、邮件信誉与代理特征计算欺诈风险。浏览器会从 GitHub 和 OpenAI 下载 IPsum、GPTBot 和 OAI-SearchBot 名单，服务方能看到请求来源，名单请求不包含待查地址。点击地图会将表中的经纬度发往 OpenStreetMap。保存图片仅在本机生成表格图片。</p>';
+const privacy='<h3>什么时候会发出请求？</h3><p>打开首页时自动查询本机 IP 并检测环境，向 ipify 和 IPQuery 获取 IPv4、IPv6 和双栈出口。优先查询 IPv4 的归属和特征，获取不到时使用 IPv6。当前出口不会自动写入查询历史。可用 <a href="?auto=0">关闭自动查询的入口</a>。</p><p>手动输入时只在本机核对格式。自动或手动检测会把被查的公网 IP 发往下列数据源，对方也可看到请求的出口地址。私网、保留地址与非法输入不会送出。</p><h3>哪些服务会收到地址？</h3><p>IPQuery、IPWHO、IPinfo、RIPEstat、区域互联网注册机构的 RDAP 和阿里 DNS。当 IPWHO 或 IPinfo 不可用时，分别尝试 GeoJS 和 IP.SB；阿里 DNS 不可用时改用 Cloudflare 或 Google DNS。分流和双栈网络可能有多个出口。</p><h3>补充检测</h3><p>打开首页或提交公网地址后，补充检测与基础查询同时开始。IPv4 会通过阿里、Cloudflare、Google 三家 DNS 查询同段少量反向域名和邮件信誉名单（Spamhaus、Barracuda、SpamCop），只保留汇总结果。本机报告还会经 ipify 复核当前出口，再将同一公网地址发送给 Shodan InternetDB，仅读取历史端口数量。</p><h3>环境检测</h3><p>首页自动检测和「重新检测」会在本机核对浏览器信息、语言、时区和渲染稳定性，联网比较多源出口、查询参考出口归属并访问五个区域节点。Cloudflare STUN 可能看到另一条网络出口。DNS 检测服务 upset.dev 可见网页出口、递归解析器和可能附带的客户端子网。只有点击查询解析器归属，才将解析器地址发给 IPQuery。单独点击下行测速会从 Cloudflare 下载 25 MB 数据，不可达时改从 CacheFly 下载 10 MB。时区、语言和渲染摘要仅在当前页面处理，不加入查询报告。</p><h3>平台实测</h3><p>打开首页会从当前浏览器匿名访问六个平台的公开页面，并按需读取 ChatGPT、Claude 的站点边缘地区。每个平台可以看到请求来源。请求不带登录凭据，不发送对话或启动播放。页面无法读取数据时会显示无法核实。单独检测网页连通性只表示能否收到响应。本机工具只访问六个平台的公开页面和可用的站点边缘定位服务。电脑端的结果只含检测时间、状态和地区码，通过网址片段或手动导入在本页处理。浏览器可能将链接保存在历史中。功能核验扩展只在用户启动时检查当前标签页，网站不读取会话、密码、聊天内容或播放记录。</p><h3>保留哪些记录？</h3><p>最多 30 份报告临时保存在页面内存，刷新或关闭后清除。主题偏好保存在浏览器。本站没有查询后台，网站托管和数据服务方可能各自保留访问日志。导出的报告由你保管。</p><p>归属档案仅使用公开记录。如另行查询 BGP 历史，仅把公告前缀发给 RIPEstat。资料不足时不估算共享人数。IPCheck 在本机按公开滥用名单、邮件信誉与代理特征计算欺诈风险。浏览器会从 GitHub 和 OpenAI 下载 IPsum、GPTBot 和 OAI-SearchBot 名单，服务方能看到请求来源，名单请求不包含待查地址。点击地图会将表中的经纬度发往 OpenStreetMap。保存图片仅在本机生成表格图片。</p>';
 const explain=([title,...ps])=>'<h3>'+title+'</h3>'+ps.map(p=>'<p>'+p+'</p>').join('');
 $('guide').onclick=()=>showModal('检测说明',rules+'<h3>单个与批量</h3><p>输入一个 IPv4 或 IPv6，按回车开始。批量模式可用空格、逗号或换行分隔，最多 10 个不同公网地址，按 Ctrl / ⌘ + Enter 提交。点击批量结果中的任意一行查看详情。</p>'+Object.values(guides).map(explain).join('')+'<h3>结果不完整？</h3><p>每个来源单独计时，8 秒后停止等待。限流、网络阻断或跨域限制只影响对应来源。可稍后重新检测。</p>');
 $('privacy').onclick=()=>showModal('数据来源与隐私',privacy);
@@ -4855,7 +4909,7 @@ function supplemental(report,rating){
       '<div>'+tag(v.hits?.length?'有记录':labels[v.status],tone)+'<small>'+meta+'</small></div></div>';
   }
   const info=report.demo?'离线示例不发送请求。':report.checking?'正在自动补充检测，结果将逐项更新。':result?'数据完整度统计已明确返回的适用项目，无记录也计入。':[
-    report.version===4?'通过 Google DNS 抽样同网段住宅特征，核对邮件黑名单。':'IPv6 不适用 IPv4 网段抽样和本页的邮件黑名单。',
+    report.version===4?'通过多家 DNS 抽样同网段住宅特征，核对邮件黑名单。':'IPv6 不适用 IPv4 网段抽样和本页的邮件黑名单。',
     report.localEgress?'ipify 复核当前出口后，向 Shodan 查询历史端口暴露。':'端口暴露仅在本机出口报告中提供。'
   ].join('');
   return '<section class="rep-box" aria-label="补充检测"><div class="rep-head"><div><h3>'+icon('shield')+
@@ -5808,10 +5862,10 @@ $('runPlatforms').onclick=$('homeRunPlatforms').onclick=startPlatforms;
 $('clearVerify').onclick=$('homeClearPlatforms').onclick=()=>{reach.clear();clearVerification();matrix();bindings()};
 function downlink(){
   const r=data.down;
-  text('downRows',r?.mbps!=null?r.mbps.toFixed(2)+' Mbps　·　'+(r.bytes/1e6).toFixed(1)+' MB　·　'+(r.ms/1000).toFixed(2)+' 秒'+(r.partial?'　·　60 秒内未下完，按已下载部分计算':''):r?.message||'等待手动测速');
+  text('downRows',r?.mbps!=null?r.mbps.toFixed(2)+' Mbps　·　'+(r.bytes/1e6).toFixed(1)+' MB　·　'+(r.ms/1000).toFixed(2)+' 秒'+(r.partial?'　·　60 秒内未下完，按已下载部分计算':'')+(r.via?'　·　节点 '+r.via:''):r?.message||'等待手动测速');
 }
 $('runDown').onclick=()=>execute('down',async signal=>{
-  data.down={message:'正在连接 Cloudflare…'};downlink();
+  data.down={message:'正在连接测速节点…'};downlink();
   let last=-1;
   const result=await IPDownlink.run({signal,onProgress:n=>{
     const current=Math.floor(n*100/IPDownlink.bytes);
