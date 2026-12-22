@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="查询公网 IPv4、IPv6 和本机出口，交叉核对归属地、运营商、ASN、网络登记和风险标记。支持批量比较与报告导出。">
 <title>IPCheck · IP 纯度评分与环境检测</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%23007aff'/%3E%3Cpath d='M9 21l7 7 15-16' stroke='white' stroke-width='5' fill='none'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2048%22%20role%3D%22img%22%20aria-label%3D%22IPCheck%22%20color%3D%22%23131e2f%22%3E%0A%3Cdefs%3E%0A%3ClinearGradient%20id%3D%22ip-base%22%20x1%3D%22.1%22%20y1%3D%220%22%20x2%3D%22.72%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%2338baff%22%2F%3E%3Cstop%20offset%3D%22.48%22%20stop-color%3D%22%23007aff%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23004bc0%22%2F%3E%3C%2FlinearGradient%3E%0A%3ClinearGradient%20id%3D%22ip-ray%22%20x1%3D%22.92%22%20y1%3D%22.03%22%20x2%3D%22.21%22%20y2%3D%22.82%22%3E%3Cstop%20stop-color%3D%22%2347dcff%22%2F%3E%3Cstop%20offset%3D%22.52%22%20stop-color%3D%22%23139cff%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%230060df%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%0A%3Cpath%20fill%3D%22url(%23ip-base)%22%20d%3D%22M31.85%203.14%2025.8%209.18A11.8%2011.8%200%201%200%2030.34%2029.34L41.95%2017.73C43.72%2028.48%2032.23%2039.02%2024.14%2046.02Q22%2047.96%2019.86%2046.02C12.07%2039.21%202%2029.69%202%2021A20%2020%200%200%201%2031.85%203.14Z%22%2F%3E%0A%3Cpath%20fill%3D%22url(%23ip-ray)%22%20d%3D%22m13.76%2022.4a1.35%201.35%200%200%201%200-1.91l3.44-3.44a1.35%201.35%200%200%201%201.91%200L22%2019.94%2039.03%202.91a1.6%201.6%200%200%201%202.26%200l3.5%203.5a1.6%201.6%200%200%201%200%202.26L23.24%2029.4a1.75%201.75%200%200%201-2.48%200Z%22%2F%3E%0A%3C%2Fsvg%3E" type="image/svg+xml">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('ipcheck.theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch{}</script>
 <style>*{box-sizing:border-box}
 .changing *{transition:none!important}
@@ -289,7 +289,9 @@ body{background:radial-gradient(ellipse 47% 570px at 75% 320px,#cde7ff,transpare
 .wrap{width:min(87%,1360px)}
 header{background:none;border:0}
 .bar{height:92px;border-bottom:1px solid var(--line);gap:0}
-.bar .brand{color:var(--text);font-size:26px;gap:10px;letter-spacing:-1.15px}
+.bar .brand{color:var(--text);flex:none}
+.bar .brand svg{display:block;width:147px;height:auto}
+.bar .brand:hover{color:var(--blue)}
 .bar nav{gap:17px}.bar #hist{font-size:15px;font-weight:550}.bar #hist .ico{display:none}
 .bar .pages{margin:0 34px 0 clamp(30px,5vw,76px);gap:34px}.pages button[aria-pressed=true]:after{width:9px;height:4px;border-radius:4px;bottom:20px}
 .bar #guide,.bar #theme{width:30px}
@@ -379,7 +381,7 @@ header{background:none;border:0}
 #homeEdit[data-size="v6"] .hero-value{font-size:min(5.9cqi,32px)}
 #homeEdit[data-size="long"] .hero-value{font-size:clamp(18px,6cqi,26px)}
 #blankIP{font-size:16px}
-.wrap{width:calc(100% - 34px)}.bar .brand{font-size:22px;gap:7px}.bar .brand svg{width:31px}
+.wrap{width:calc(100% - 34px)}.bar .brand svg{width:123px}
 .bar{height:auto;grid-template-columns:auto 1fr;padding-top:11px;gap:7px 9px}.bar nav{justify-self:end;gap:9px}
 .bar #hist{font-size:13px}.bar .pages{grid-row:3;gap:9px}.bar .pages button{height:41px;flex:1;font-size:14px}
 #quick{grid-row:2;grid-column:1/-1;width:100%;padding:4px 5px 4px 15px}
@@ -401,7 +403,9 @@ header{background:none;border:0}
 #topHero.compact h1{font-size:25px}.empty-home p{max-width:100%}
 .overview-footer{font-size:12px}.bar #theme .ico{width:18px}
 }
-@media(max-width:365px){.bar nav{gap:5px}.home-head{gap:7px}.home-head button .ico{display:none}.wrap{width:calc(100% - 24px)}.home-head #homeHeading{font-size:14px}}
+@media(max-width:365px){.bar .brand svg{width:106px}.bar nav{gap:5px}.home-head{gap:7px}.home-head button .ico{display:none}.wrap{width:calc(100% - 24px)}.home-head #homeHeading{font-size:14px}}
+@media(min-width:931px) and (max-width:1100px){.bar .brand svg{width:132px}}
+@media(min-width:931px) and (max-width:970px){.bar .brand svg{width:120px}.bar .pages{gap:13px;margin-inline:12px}}
 /* Keep the three instruments in one uninterrupted surface. */
 #dashboard{
   container:overview / inline-size;
@@ -840,7 +844,20 @@ header{background:none;border:0}
   </symbol>
 </svg>
 <header><div class="wrap bar">
-<button class="brand" id="brand" aria-label="返回 IP 检测"><svg viewBox="0 0 38 38" width="37"><defs><linearGradient id="brandg" x2="1" y2="1"><stop stop-color="#5cc5ff"/><stop offset=".85" stop-color="#0061d7"/></linearGradient></defs><path d="M1 23l18 10 18-10v5L19 38 1 28Z" fill="#36a8ff"/><path d="M1 12q0-2 2-3l14-8q2-1 4 0l14 8q4 3 0 6l-14 8q-2 1-4 0L3 15q-2-1-2-3Z" fill="url(#brandg)"/><path d="M1 16l18 10 18-10v4L19 30 1 20Z" fill="#007aff"/><path d="m12 12 5 3 9-7" stroke="white" stroke-width="2.4" fill="none"/></svg> IPCheck</button>
+<button class="brand" id="brand" aria-label="返回 IP 检测" title="IPCheck"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 172 48" focusable="false" aria-label="IPCheck" aria-hidden="true">
+<defs>
+<linearGradient id="ip-base" x1=".1" y1="0" x2=".72" y2="1"><stop stop-color="#38baff"/><stop offset=".48" stop-color="#007aff"/><stop offset="1" stop-color="#004bc0"/></linearGradient>
+<linearGradient id="ip-ray" x1=".92" y1=".03" x2=".21" y2=".82"><stop stop-color="#47dcff"/><stop offset=".52" stop-color="#139cff"/><stop offset="1" stop-color="#0060df"/></linearGradient></defs>
+<path fill="url(#ip-base)" d="M31.85 3.14 25.8 9.18A11.8 11.8 0 1 0 30.34 29.34L41.95 17.73C43.72 28.48 32.23 39.02 24.14 46.02Q22 47.96 19.86 46.02C12.07 39.21 2 29.69 2 21A20 20 0 0 1 31.85 3.14Z"/>
+<path fill="url(#ip-ray)" d="m13.76 22.4a1.35 1.35 0 0 1 0-1.91l3.44-3.44a1.35 1.35 0 0 1 1.91 0L22 19.94 39.03 2.91a1.6 1.6 0 0 1 2.26 0l3.5 3.5a1.6 1.6 0 0 1 0 2.26L23.24 29.4a1.75 1.75 0 0 1-2.48 0Z"/>
+<g fill="currentColor" fill-rule="evenodd" transform="translate(55 12.2) scale(.78)">
+<path d="M0 1H5.8V29H0ZM10 1H21.1C28.2 1 32.4 4.6 32.4 11S28.3 21.1 21.1 21.1H15.8V29H10ZM15.8 6V16.15H20.85C24.5 16.15 26.45 14.3 26.45 11S24.5 6 20.85 6Z"/>
+<path d="M60.05 10H53.96C53.22 7.21 51.05 5.65 47.74 5.65C42.96 5.65 40.05 9.15 40.05 15S42.96 24.34 47.74 24.34C51.1 24.34 53.38 22.65 54.08 19.65H60.17C59.25 25.7 54.52 29.5 47.6 29.5C39.36 29.5 34 23.87 34 15S39.36.5 47.6.5C54.46.5 59.07 4.1 60.05 10Z"/>
+<path d="M63 0H68.46V11.23H68.6C69.88 8.9 72 7.68 75.17 7.68C79.97 7.68 82.46 10.72 82.46 15.84V29H76.91V16.98C76.91 13.9 75.58 12.32 72.93 12.32C70.19 12.32 68.55 14.24 68.55 17.11V29H63Z"/>
+<path d="M105.16 20H90.48C90.55 23.28 92.38 25.27 95.4 25.27C97.47 25.27 99.04 24.34 99.59 22.89H104.88C104.12 26.81 100.54 29.44 95.31 29.44C88.85 29.44 84.94 25.35 84.94 18.62C84.94 12.12 88.95 7.62 95.14 7.62C101.26 7.62 105.16 11.85 105.16 18.17ZM90.54 16.44H99.74C99.6 13.58 97.86 11.75 95.2 11.75C92.58 11.75 90.84 13.66 90.54 16.44Z"/>
+<path d="M126.7 15.68H121.39C120.98 13.45 119.45 12.13 117.12 12.13C114.05 12.13 112.37 14.68 112.37 18.56C112.37 22.48 114.09 24.94 117.12 24.94C119.45 24.94 121 23.66 121.47 21.44H126.77C126.25 26.37 122.54 29.44 117.08 29.44C110.72 29.44 106.72 25.19 106.72 18.56C106.72 11.96 110.77 7.62 117.06 7.62C122.64 7.62 126.28 10.93 126.7 15.68ZM129.5 0H135V16.52H135.1L142.73 8H149.27L141.03 16.92L149.61 29H142.94L137.02 20.62L135 22.77V29H129.5Z"/>
+</g>
+</svg></button>
 <div class="pages" role="group" aria-label="功能切换">
 <button id="lookupPage" aria-pressed="true">IP 检测</button><button id="selfPage" aria-pressed="false">环境检测</button><button id="queryPage" aria-pressed="false">IP 查询</button><button id="matrixPage" aria-pressed="false">平台解锁</button>
 </div>

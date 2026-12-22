@@ -5,7 +5,9 @@ body{background:radial-gradient(ellipse 47% 570px at 75% 320px,#cde7ff,transpare
 .wrap{width:min(87%,1360px)}
 header{background:none;border:0}
 .bar{height:92px;border-bottom:1px solid var(--line);gap:0}
-.bar .brand{color:var(--text);font-size:26px;gap:10px;letter-spacing:-1.15px}
+.bar .brand{color:var(--text);flex:none}
+.bar .brand svg{display:block;width:147px;height:auto}
+.bar .brand:hover{color:var(--blue)}
 .bar nav{gap:17px}.bar #hist{font-size:15px;font-weight:550}.bar #hist .ico{display:none}
 .bar .pages{margin:0 34px 0 clamp(30px,5vw,76px);gap:34px}.pages button[aria-pressed=true]:after{width:9px;height:4px;border-radius:4px;bottom:20px}
 .bar #guide,.bar #theme{width:30px}
@@ -95,7 +97,7 @@ header{background:none;border:0}
 #homeEdit[data-size="v6"] .hero-value{font-size:min(5.9cqi,32px)}
 #homeEdit[data-size="long"] .hero-value{font-size:clamp(18px,6cqi,26px)}
 #blankIP{font-size:16px}
-.wrap{width:calc(100% - 34px)}.bar .brand{font-size:22px;gap:7px}.bar .brand svg{width:31px}
+.wrap{width:calc(100% - 34px)}.bar .brand svg{width:123px}
 .bar{height:auto;grid-template-columns:auto 1fr;padding-top:11px;gap:7px 9px}.bar nav{justify-self:end;gap:9px}
 .bar #hist{font-size:13px}.bar .pages{grid-row:3;gap:9px}.bar .pages button{height:41px;flex:1;font-size:14px}
 #quick{grid-row:2;grid-column:1/-1;width:100%;padding:4px 5px 4px 15px}
@@ -117,4 +119,6 @@ header{background:none;border:0}
 #topHero.compact h1{font-size:25px}.empty-home p{max-width:100%}
 .overview-footer{font-size:12px}.bar #theme .ico{width:18px}
 }
-@media(max-width:365px){.bar nav{gap:5px}.home-head{gap:7px}.home-head button .ico{display:none}.wrap{width:calc(100% - 24px)}.home-head #homeHeading{font-size:14px}}
+@media(max-width:365px){.bar .brand svg{width:106px}.bar nav{gap:5px}.home-head{gap:7px}.home-head button .ico{display:none}.wrap{width:calc(100% - 24px)}.home-head #homeHeading{font-size:14px}}
+@media(min-width:931px) and (max-width:1100px){.bar .brand svg{width:132px}}
+@media(min-width:931px) and (max-width:970px){.bar .brand svg{width:120px}.bar .pages{gap:13px;margin-inline:12px}}

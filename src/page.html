@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="查询公网 IPv4、IPv6 和本机出口，交叉核对归属地、运营商、ASN、网络登记和风险标记。支持批量比较与报告导出。">
 <title>IPCheck · IP 纯度评分与环境检测</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%23007aff'/%3E%3Cpath d='M9 21l7 7 15-16' stroke='white' stroke-width='5' fill='none'/%3E%3C/svg%3E">
+<link rel="icon" href="@@FAVICON@@" type="image/svg+xml">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('ipcheck.theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch{}</script>
 <style>@@CSS@@
 @@LABCSS@@
@@ -19,7 +19,7 @@
 @@ICONS@@
 @@ART@@
 <header><div class="wrap bar">
-<button class="brand" id="brand" aria-label="返回 IP 检测"><svg viewBox="0 0 38 38" width="37"><defs><linearGradient id="brandg" x2="1" y2="1"><stop stop-color="#5cc5ff"/><stop offset=".85" stop-color="#0061d7"/></linearGradient></defs><path d="M1 23l18 10 18-10v5L19 38 1 28Z" fill="#36a8ff"/><path d="M1 12q0-2 2-3l14-8q2-1 4 0l14 8q4 3 0 6l-14 8q-2 1-4 0L3 15q-2-1-2-3Z" fill="url(#brandg)"/><path d="M1 16l18 10 18-10v4L19 30 1 20Z" fill="#007aff"/><path d="m12 12 5 3 9-7" stroke="white" stroke-width="2.4" fill="none"/></svg> IPCheck</button>
+<button class="brand" id="brand" aria-label="返回 IP 检测" title="IPCheck">@@BRAND@@</button>
 <div class="pages" role="group" aria-label="功能切换">
 <button id="lookupPage" aria-pressed="true">IP 检测</button><button id="selfPage" aria-pressed="false">环境检测</button><button id="queryPage" aria-pressed="false">IP 查询</button><button id="matrixPage" aria-pressed="false">平台解锁</button>
 </div>

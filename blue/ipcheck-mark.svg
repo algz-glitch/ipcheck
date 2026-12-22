@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="IPCheck" color="#131e2f">
+<defs>
+<linearGradient id="ip-base" x1=".1" y1="0" x2=".72" y2="1"><stop stop-color="#38baff"/><stop offset=".48" stop-color="#007aff"/><stop offset="1" stop-color="#004bc0"/></linearGradient>
+<linearGradient id="ip-ray" x1=".92" y1=".03" x2=".21" y2=".82"><stop stop-color="#47dcff"/><stop offset=".52" stop-color="#139cff"/><stop offset="1" stop-color="#0060df"/></linearGradient></defs>
+<path fill="url(#ip-base)" d="M31.85 3.14 25.8 9.18A11.8 11.8 0 1 0 30.34 29.34L41.95 17.73C43.72 28.48 32.23 39.02 24.14 46.02Q22 47.96 19.86 46.02C12.07 39.21 2 29.69 2 21A20 20 0 0 1 31.85 3.14Z"/>
+<path fill="url(#ip-ray)" d="m13.76 22.4a1.35 1.35 0 0 1 0-1.91l3.44-3.44a1.35 1.35 0 0 1 1.91 0L22 19.94 39.03 2.91a1.6 1.6 0 0 1 2.26 0l3.5 3.5a1.6 1.6 0 0 1 0 2.26L23.24 29.4a1.75 1.75 0 0 1-2.48 0Z"/>
+</svg>
