@@ -209,6 +209,13 @@ footer.wrap{min-height:65px}.modal-head{padding:14px 17px}#body{padding:17px}.he
 .self-link h3{margin-bottom:2px;font-size:15px;color:var(--text)}
 #intro{margin-bottom:25px}
 .score-box{display:grid;grid-template-columns:1fr 1.18fr;gap:24px;padding:22px 24px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(115deg,var(--tint),var(--input) 65%);margin:16px 0 24px}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin:-4px 0 20px}
+.badge{display:inline-flex;align-items:center;border-radius:999px;padding:5px 13px;font:600 12.5px/1.55 "Segoe UI","Microsoft YaHei",sans-serif;color:#fff;white-space:nowrap;letter-spacing:.02em}
+.badge.core{background:#0b7a3e}
+.badge.lite{background:#1fa84f}
+.badge.red{background:#cf222e}
+.badge.gold{background:linear-gradient(135deg,#9a7200,#c79a1b);box-shadow:inset 0 0 0 1px #ffffff38}
+.isp-tag{display:inline-block;background:#22b14c;color:#fff;font:700 10px/1 "Segoe UI",sans-serif;padding:3px 5px;border-radius:3px;margin-right:6px;vertical-align:2px;letter-spacing:.04em}
 .score-main{display:flex;align-items:center;gap:24px}.score-main>div:first-child{flex-shrink:0;text-align:center;font-size:14px}.score-main p,.score-list>p{font-size:14px;color:var(--sub);line-height:1.7;margin-top:6px}
 .ring{width:122px;height:122px;position:relative;display:grid;place-items:center;margin-bottom:4px}
 .ring svg{position:absolute;inset:0;width:100%;height:100%}.ring b{font:700 37px/1.2 "Segoe UI",sans-serif;letter-spacing:-1.5px}.ring small{display:block;font-size:12px}
@@ -1238,7 +1245,7 @@ header{background:none;border:0}
 <p>检测工具使用系统网络，浏览器代理可能采用其他线路。macOS 或 Linux 可在解压目录运行 <code>node --use-system-ca verify.cjs</code> 后导入结果码。<a href="https://github.com/algz-glitch/ipcheck/tree/main/local" target="_blank" rel="noopener noreferrer">查看源码 ↗</a></p>
 </details></article></section>
 </main>
-<footer class="wrap"><span>IPCheck <span class="ver">v6.0</span></span><button id="privacy">数据来源与隐私<svg class="ico"><use href="#i-info"/></svg></button></footer>
+<footer class="wrap"><span>IPCheck <span class="ver">v6.1</span></span><button id="privacy">数据来源与隐私<svg class="ico"><use href="#i-info"/></svg></button></footer>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="modal-head"><h2 id="modalTitle"></h2><button class="icon" id="close" aria-label="关闭"><svg class="ico"><use href="#i-x"/></svg></button></div><div id="body"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <noscript>请允许 JavaScript 运行以使用检测功能。</noscript>
@@ -5040,6 +5047,42 @@ function detailedText(r){
     ...(extra?['RIPEstat BGP 公告观测 · UTC　'+extra.prefix+'　最近 '+extra.entries.length+' 段',
       ...extra.entries.map(e=>e.asn+'　'+e.start+' — '+e.end)]:[])].join('\n');
 }
+// Capsule badges in the spirit of ping0.cc, in three colours only: green for
+// a passed check, red for a failed one, gold for the top honour. Every badge
+// is driven by data this report already computed; a check with no usable
+// data earns no badge in either direction.
+function reportBadges(a,r) {
+  const rating=a.rating,out=[];
+  const badge=(text,tone)=>'<span class="badge '+tone+'" role="listitem">'+esc(text)+'</span>';
+  if(rating.verdict==='是'&&rating.score!=null&&rating.score>=90)out.push(badge('优选住宅','gold'));
+  if(rating.verdict==='是')out.push(badge('住宅 IP','core'));
+  // Native vs announced segment: compare the RDAP registrant name with the
+  // operator names the geo sources attach to the consensus ASN. Names are
+  // normalised (case, punctuation, legal suffixes) because one side may be a
+  // short registry form such as "ATT" for "AT&T Enterprises, LLC".
+  const normName=s=>String(s||'').toUpperCase().split(/[^A-Z0-9]+/)
+    .filter(w=>w&&!['LLC','INC','INCS','CORP','CORPORATION','LTD','LIMITED','COMPANY','CO','THE'].includes(w)).join('');
+  const okRows=r.rows.filter(x=>x.status==='ok'&&x.data);
+  const regName=normName(okRows.find(x=>x.id==='rdap')?.data?.org);
+  const asnNames=okRows.filter(x=>x.kind==='geo'&&x.data.asn===a.asCompare.best)
+    .map(x=>normName(x.data.isp||x.data.org)).filter(Boolean);
+  const sameOperator=regName.length>=3&&asnNames.some(n=>n.length>=3&&(n.includes(regName)||regName.includes(n)));
+  if(regName&&asnNames.length&&sameOperator)out.push(badge('原生段','core'));
+  if(a.signals[2]?.match===true)out.push(badge('cpe 反解','lite'));
+  const n=r.extra?.neighbors;
+  if(n?.status==='ok'&&n.total>=4&&n.completed===n.total&&n.resi>0)out.push(badge('邻居成片','lite'));
+  if(a.geo.n>=2&&!a.geo.conflict)out.push(badge('定位一致','lite'));
+  const bl=r.extra?.dnsbl;
+  if(bl?.status==='ok'&&!(bl.hits?.length))out.push(badge('黑名单全清','lite'));
+  if(regName&&asnNames.length&&!sameOperator)out.push(badge('广播段','red'));
+  if(a.geo.conflict)out.push(badge('定位不一致','red'));
+  if(bl?.hits?.length)out.push(badge('黑名单命中','red'));
+  return out.length?'<div class="badges" role="list" aria-label="检测标志">'+out.join('')+'</div>':'';
+}
+function networkStat(a) {
+  return '<div class="stat"><small>网络归属</small><b>'+esc(a.asn)+'</b><span>'+
+    (a.org?'<span class="isp-tag">ISP</span>'+esc(a.org):'机构未知')+'</span></div>';
+}
 function renderReport(r) {
   const a=IPReport.analyze(r.rows,r.extra);
   const pair=v=>v.conflict?'多源有分歧':v.n>1?v.n+' 源一致':v.n?'单一来源':'资料不足';
@@ -5051,7 +5094,7 @@ function renderReport(r) {
   return '<article class="panel report"><div class="summary-top"><div class="ip-title"><b class="mono">'+esc(r.ip)+'</b>'+
     tag('IPv'+r.version,'accent')+'<button class="icon" data-copy-ip title="复制 IP" aria-label="复制 IP">'+icon('copy')+'</button></div><small>'+
     (r.demo?'模拟数据 · 不发送查询':esc(r.time))+'　'+a.received+' / '+r.rows.length+' 个有效来源</small></div>'+
-    scoreDetail(a.rating)+'<div class="summary">'+stat('地理位置',a.place,a.area)+stat('网络归属',a.asn,a.org||'机构未知')+
+    scoreDetail(a.rating)+reportBadges(a,r)+'<div class="summary">'+stat('地理位置',a.place,a.area)+networkStat(a)+
     stat('网络类型',a.network,'ASN '+pair(a.asCompare))+stat('风险标记',riskTitle,score)+'</div>'+
     '<div class="interpretation '+a.tone+'"><b>'+(a.received<2?'证据不足':a.conflict?'来源有分歧':a.hits.length?'留意标记':'综合判断')+'</b>'+esc(a.summary)+'</div>'+
     '<div class="interpretation"><b>IPCheck 欺诈风险　'+esc(fraud.summary)+'</b>'+esc(fraud.detail)+' 分数不代表欺诈概率。</div>'+
