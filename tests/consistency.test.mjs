@@ -188,3 +188,12 @@ test('第三次采样返回时已取消，仍须丢弃结果', async () => {
   await assert.rejects(repeat(controller.signal), { name: 'AbortError' });
   assert.equal(calls, 3);
 });
+
+test('出口来源未全部返回前不判定 STUN 出口不同，不计入一致性分',()=>{
+  const first={env:env('pass','pass','pass'),r:[route('ipify4',a)],rtc:{ips:[b]}};
+  const early=review(first,new Set(['route']));
+  assert.equal(status(early,'WebRTC 与 HTTP 出口'),'pending');
+  assert.equal(early.diff,0);
+  assert.equal(early.score,100);
+  assert.equal(status(review({...first,r:[...first.r,route('ipquery',b)]}),'WebRTC 与 HTTP 出口'),'pass');
+});

@@ -5,13 +5,106 @@ import '../src/sources.js';
 import '../src/egress.js';
 
 // All addresses and HTTP responses in this file are fixtures.
-const { providers, check } = globalThis.IPEgress;
+const { providers, check, home } = globalThis.IPEgress;
 const v4 = '1.1.1.1';
 const v6 = '2606:4700:4700::1111';
 const reply = (body, status = 200) => ({ ok: status === 200, status, json: async () => body });
 const flush = () => new Promise(resolve => setImmediate(resolve));
 const never = () => new Promise(() => {});
 const host = url => new URL(url).hostname;
+
+function pendingRequests(t) {
+  const requests = [];
+  // Intentionally ignore abort signals, including during body parsing.
+  t.mock.method(globalThis, 'fetch', (url, { signal }) => new Promise(resolve => {
+    const name = host(url);
+    requests.push({ name, signal, finish(ip = name === 'api6.ipify.org' ? v6 : v4) {
+      resolve(reply({ ip }));
+    } });
+  }));
+  return requests;
+}
+
+test('首页和环境检测同时启动时共享四个在途请求，重测不能复用结果', async t => {
+  const requests = pendingRequests(t);
+  const first = home();
+  const network = check();
+  assert.equal(requests.length, 4);
+  assert.equal(new Set(requests.map(r => r.name)).size, 4);
+  for (const r of requests) r.finish();
+  assert.deepEqual(await first, { 4: v4, 6: v6 });
+  assert.deepEqual((await network).map(r => r.ip), [v4, v6, v4, v4]);
+  const again = check();
+  const second = home();
+  assert.equal(requests.length, 8);
+  for (const r of requests.slice(4)) r.finish(r.name === 'api6.ipify.org' ? v6 : '8.8.8.8');
+  assert.equal((await second)[4], '8.8.8.8');
+  assert.equal((await again)[0].ip, '8.8.8.8');
+});
+
+test('停止环境检测只取消独占请求，首页仍能完成', async t => {
+  const requests = pendingRequests(t);
+  const stop = new AbortController();
+  const network = check({ signal: stop.signal });
+  const primary = home();
+  stop.abort();
+  await assert.rejects(network, { name: 'AbortError' });
+  assert.deepEqual(requests.map(r => r.signal.aborted), [false, false, true, true]);
+  for (const r of requests) r.finish();
+  assert.deepEqual(await primary, { 4: v4, 6: v6 });
+});
+
+test('取消后立即刷新首页不复用上一轮尚未返回的环境请求', async t => {
+  const requests = pendingRequests(t);
+  const stop = new AbortController();
+  const old = home({ signal: stop.signal });
+  const network = check();
+  stop.abort();
+  await assert.rejects(old, { name: 'AbortError' });
+  assert.ok(requests.every(r => !r.signal.aborted));
+  const fresh = home();
+  assert.equal(requests.length, 6);
+  requests[4].finish('8.8.8.8');
+  requests[5].finish();
+  assert.equal((await fresh)[4], '8.8.8.8');
+  for (const r of requests.slice(0, 4)) r.finish();
+  assert.equal((await network)[0].ip, v4);
+});
+
+test('首页较短的超时可借用在途双栈回退，环境检测仍能等到原始地址', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const requests = pendingRequests(t);
+  const network = check();
+  const primary = home();
+  requests[1].finish();
+  await flush();
+  t.mock.timers.tick(3200);
+  await flush();
+  assert.equal(requests.length, 4);
+  assert.equal(requests[0].signal.aborted, false);
+  requests[2].finish('8.8.8.8');
+  assert.deepEqual(await primary, { 4: '8.8.8.8', 6: v6 });
+  requests[0].finish();
+  requests[3].finish();
+  assert.deepEqual((await network).map(r => r.ip), [v4, v6, '8.8.8.8', v4]);
+});
+
+test('预取消首页不发请求，两个视图都已停止时关闭全部底层请求', async t => {
+  const requests = pendingRequests(t);
+  await assert.rejects(home({ signal: AbortSignal.abort() }), { name: 'AbortError' });
+  assert.equal(requests.length, 0);
+  const a = new AbortController(), b = new AbortController(), progress = [];
+  const primary = home({ signal: a.signal, onFamily: v => progress.push(v) });
+  const network = check({ signal: b.signal, onRow: r => progress.push(r) });
+  a.abort();
+  b.abort();
+  await Promise.all([primary, network].map(p => assert.rejects(p, { name: 'AbortError' })));
+  assert.equal(requests.length, 4);
+  assert.ok(requests.every(r => r.signal.aborted));
+  for (const r of requests) r.finish();
+  await flush();
+  assert.deepEqual(progress, []);
+});
 
 test('自检按完成顺序通知界面，按配置顺序返回。每家只得到本次请求，不互传结果', async t => {
   let release;

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="查询公网 IPv4、IPv6 和本机出口，交叉核对归属地、运营商、ASN、网络登记和风险标记。支持批量比较与报告导出。">
+<meta name="description" content="自动检测公网 IP 与本机环境，核对住宅特征、风险标记、WebRTC 与 DNS 出口、时区、语言、浏览器和渲染稳定性。">
 <title>IPCheck · IP 纯度评分与环境检测</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2048%22%20role%3D%22img%22%20aria-label%3D%22IPCheck%22%20color%3D%22%23131e2f%22%3E%0A%3Cdefs%3E%0A%3ClinearGradient%20id%3D%22ip-base%22%20x1%3D%22.1%22%20y1%3D%220%22%20x2%3D%22.72%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%2338baff%22%2F%3E%3Cstop%20offset%3D%22.48%22%20stop-color%3D%22%23007aff%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23004bc0%22%2F%3E%3C%2FlinearGradient%3E%0A%3ClinearGradient%20id%3D%22ip-ray%22%20x1%3D%22.92%22%20y1%3D%22.03%22%20x2%3D%22.21%22%20y2%3D%22.82%22%3E%3Cstop%20stop-color%3D%22%2347dcff%22%2F%3E%3Cstop%20offset%3D%22.52%22%20stop-color%3D%22%23139cff%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%230060df%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%0A%3Cpath%20fill%3D%22url(%23ip-base)%22%20d%3D%22M31.85%203.14%2025.8%209.18A11.8%2011.8%200%201%200%2030.34%2029.34L41.95%2017.73C43.72%2028.48%2032.23%2039.02%2024.14%2046.02Q22%2047.96%2019.86%2046.02C12.07%2039.21%202%2029.69%202%2021A20%2020%200%200%201%2031.85%203.14Z%22%2F%3E%0A%3Cpath%20fill%3D%22url(%23ip-ray)%22%20d%3D%22m13.76%2022.4a1.35%201.35%200%200%201%200-1.91l3.44-3.44a1.35%201.35%200%200%201%201.91%200L22%2019.94%2039.03%202.91a1.6%201.6%200%200%201%202.26%200l3.5%203.5a1.6%201.6%200%200%201%200%202.26L23.24%2029.4a1.75%201.75%200%200%201-2.48%200Z%22%2F%3E%0A%3C%2Fsvg%3E" type="image/svg+xml">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('ipcheck.theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch{}</script>
@@ -499,7 +499,7 @@ header{background:none;border:0}
 #dashboard .ov-action svg{transition:transform .17s ease}
 #dashboard button:is(:hover,:focus-visible) .ov-action svg{transform:translateX(3px)}
 #dashboard button:is(:hover,:focus-visible) .ov-action span{text-decoration:underline;text-underline-offset:4px}
-#dashboard ul{list-style:none;margin:0;padding:0;cursor:pointer}
+#dashboard :is(.ov-apps,.ov-speed) ul{list-style:none;margin:0;padding:0;cursor:pointer}
 #dashboard li:hover .ov-app b,#dashboard .ov-speed li:hover span:first-child{color:var(--blue)}
 #dashboard .ov-apps ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:26px}
 #dashboard .ov-apps li{
@@ -643,6 +643,52 @@ header{background:none;border:0}
   #homeSupplement .supp-item+.supp-item{padding:12px 0 0;border:0;border-top:1px solid var(--ov-line)}
   #homeSupplement .supp-result strong{flex-basis:auto;text-align:right}
   #homeSupplement .supp-note{margin-top:4px}
+}
+
+#homeEvidence{margin-top:22px}
+#homeEvidence .diagnostics{margin:0 0 16px;gap:20px}
+#homeEvidence .diagnostics section{padding:22px 24px;border-radius:20px}
+#homeEvidence .insight{margin:0;background:color-mix(in srgb,var(--tint) 58%,var(--surface))}
+#homeEvidence :is(h3,p){margin-bottom:0}
+#homeEvidence .traits li,#homeEvidence .insight{overflow-wrap:anywhere}
+#dashboard .ov-panel.ov-local{display:block;margin-top:22px}
+#dashboard .ov-local-head,#dashboard .ov-local-head>div{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+#dashboard .ov-local-head{justify-content:space-between}
+#dashboard .ov-local-head h2{margin:0}
+#homeLocalStatus,#homeLocal p,#homeLocal dt,.ov-criteria span{color:var(--muted);font-size:13px;line-height:1.6}
+#dashboard .ov-local-head button{width:auto;color:var(--blue);font-size:13px;font-weight:550;min-height:34px}
+#dashboard #homeRunEnv{background:var(--tint);border-radius:10px;padding:0 14px}
+#dashboard #homeRunEnv:hover{background:var(--ov-track)}
+#dashboard .ov-local-head button:disabled{opacity:.5;cursor:default}
+#homeLocal p{margin:16px 0 0;font-size:12px}
+#homeLocal a{color:var(--blue);white-space:nowrap}
+.ov-local-facts,.ov-criteria{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:30px}
+.ov-local-facts{margin:20px 0 14px;padding:16px 20px;row-gap:14px;background:var(--soft);border-radius:15px}
+.ov-local-facts dd{margin:3px 0 0;font-size:14px;line-height:1.5;font-weight:550;overflow-wrap:anywhere}
+.ov-criteria>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;gap:5px 9px;padding:14px 0;border-bottom:1px solid var(--ov-line)}
+.ov-criteria b{font-size:14px;font-weight:600}
+.ov-criteria strong{font-size:13px;font-weight:550;color:var(--muted)}
+.ov-criteria span{grid-column:1/-1;overflow-wrap:anywhere}
+.ov-criteria [data-state=pass] strong{color:var(--green)}
+.ov-criteria [data-state=diff] strong{color:var(--warn)}
+.ov-criteria [data-state=pending] strong{color:var(--blue)}
+@container overview (max-width:970px){
+  #homeEvidence .diagnostics{gap:12px}
+  #homeEvidence .diagnostics section{padding:16px}
+  .ov-local-facts,.ov-criteria{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:22px}
+}
+@container overview (max-width:780px){
+  #homeEvidence .diagnostics{grid-template-columns:minmax(0,1fr)}
+  #dashboard .ov-local-head,#dashboard .ov-local-head>div{gap:10px}
+}
+@container overview (max-width:535px){
+  #homeEvidence .diagnostics section{padding:15px 13px}
+  #dashboard .ov-local-head>div:first-child{display:grid;gap:4px}
+  .ov-local-facts,.ov-criteria{grid-template-columns:minmax(0,1fr)}
+  .ov-local-facts{row-gap:9px;padding:14px}
+  .ov-local-facts dd{margin-top:0}
+  .ov-criteria>div{padding:10px 0;row-gap:2px}
+  #homeLocal p{margin-top:12px}
 }
 .bar .pages{margin-left:clamp(21px,3.7vw,62px);gap:clamp(17px,2vw,35px);margin-right:clamp(18px,2vw,35px)}
 .bar{white-space:nowrap}#matrixSpace{max-width:1120px;margin:0 auto 35px}
@@ -1023,9 +1069,9 @@ header{background:none;border:0}
 </div>
 <section id="selfSpace" hidden aria-label="环境检测">
 <div class="panel self-launch">
-<div><h2>当前浏览器的网络</h2><p>交叉检查浏览器、系统、时区、语言、双栈出口和网络延迟。也可以只做不联网的本地检查。手动查询的 IP 不参与本机测试。</p></div>
+<div><h2>当前浏览器的网络</h2><p>首页自动比对浏览器、系统、时区、语言、双栈出口、WebRTC、DNS 和网络延迟。也可以只做不联网的本地检查。手动查询的 IP 不参与本机测试。</p></div>
 <button id="runNetwork" class="primary">开始环境检测<svg class="ico"><use href="#i-arrow"/></svg></button>
-<div class="self-meta"><span id="networkStatus" role="status">点击后连接公开检测服务。DNS、WebRTC、下行测速和渲染指纹需另行点击。</span><button class="link" id="clearNetwork" hidden>清空本机结果</button></div>
+<div class="self-meta"><span id="networkStatus" role="status">环境检测包含本地检查、WebRTC、DNS 出口和五地延迟。下行测速单独启动。</span><button class="link" id="clearNetwork" hidden>清空本机结果</button></div>
 </div>
 <nav class="jumpnav" aria-label="自检项目"><a href="#env">环境报告</a><a href="#egress">出口对比</a><a href="#browser">时区语言</a><a href="#rtc">WebRTC</a><a href="#resolver">DNS 解析</a><a href="#speed">全球延迟</a><a href="#downlink">下行测速</a><a href="#gpu">渲染指纹</a></nav>
 <div class="lab">
@@ -1043,19 +1089,19 @@ header{background:none;border:0}
 <article id="browser" class="panel block"><h2>时区与语言一致性</h2><div id="localRows"></div>
 <p class="policy">语言是个人偏好，时区也可能随旅行变化。差异不能证明伪装，不计入纯度分。</p></article>
 <article id="rtc" class="panel block"><div class="section-head"><h2>WebRTC 泄漏检测</h2><button id="runRTC" class="minor">检测 STUN</button></div>
-<div id="rtcRows" aria-live="polite"></div><p class="policy">点击后联系 Cloudflare STUN，它可能看到与浏览器不同的公网出口。只读取公网映射候选，不请求摄像头或麦克风权限。</p></article>
+<div id="rtcRows" aria-live="polite"></div><p class="policy">环境检测会联系 Cloudflare STUN，它可能看到与浏览器不同的公网出口。只读取公网映射候选，不请求摄像头或麦克风权限。</p></article>
 <article id="resolver" class="panel block wide">
 <div class="section-head"><h2>DNS 解析出口</h2><button id="runDns" class="minor">检测 DNS</button></div>
 <div id="dnsRows" aria-live="polite"></div>
 <button class="link" id="locateDNS" hidden>查询解析器归属并对比地区</button>
-<p class="policy">单独点击才会向 <a href="https://upset.dev/edns" target="_blank" rel="noopener noreferrer">upset.dev</a> 发起一次 DNS 测试。服务可见网页出口、递归解析器与可能附带的客户端子网。另点「查询解析器归属」才会将解析器公网 IP 发至 IPQuery。单次观测不能判定 DNS 泄漏或是否加密。</p></article>
+<p class="policy">自动环境检测会向 <a href="https://upset.dev/edns" target="_blank" rel="noopener noreferrer">upset.dev</a> 发起一次 DNS 测试。服务可见网页出口、递归解析器与可能附带的客户端子网。另点「查询解析器归属」才会将解析器公网 IP 发至 IPQuery。单次观测不能判定 DNS 泄漏或是否加密。</p></article>
 
 <article id="speed" class="panel block wide"><div class="section-head"><h2>全球节点 · HTTP RTT</h2><button id="runSpeed" class="minor">单独测速</button></div><div id="speedRows"></div><p id="speedInfo" class="policy">每个 AWS 区域预热后请求三次，显示成功样本的中位数。HTTP 耗时包含服务处理时间，也可能受 DNS、TLS、代理和连接复用影响。</p></article>
 <article id="downlink" class="panel block wide"><div class="section-head"><h2>下行测速 · Cloudflare</h2><button id="runDown" class="minor">开始测速</button></div>
 <div id="downRows" role="status"></div>
 <p class="policy">每次点击将下载 25 MB 测试数据。结果包含连接耗时，仅代表浏览器到 Cloudflare 的本次下载速度。全球延迟与下行测速分开运行。</p></article>
 <article id="gpu" class="panel block wide"><div class="section-head"><h2>WebGL / Canvas 渲染指纹</h2><button id="runGPU" class="minor">本机计算</button></div>
-<p class="policy">点击后在本页重复渲染三次，比对固定图形的 SHA-256 摘要。不会发送、存储或加入 IP 报告。浏览器、驱动和隐私设置都可能影响结果，不能作为唯一硬件 ID。</p>
+<p class="policy">环境检测会在本页重复渲染三次，比对固定图形的 SHA-256 摘要。不会发送、存储或加入 IP 报告。浏览器、驱动和隐私设置都可能影响结果，不能作为唯一硬件 ID。</p>
 <div id="gpuRows" aria-live="polite"></div></article>
 </div></section>
 <section id="matrixSpace" hidden><article id="availability" class="panel block wide">
@@ -1074,7 +1120,7 @@ header{background:none;border:0}
 <p>检测工具使用系统网络，浏览器代理可能采用其他线路。macOS 或 Linux 可在解压目录运行 <code>node --use-system-ca verify.cjs</code> 后导入结果码。<a href="https://github.com/algz-glitch/ipcheck/tree/main/local" target="_blank" rel="noopener noreferrer">查看源码 ↗</a></p>
 </details></article></section>
 </main>
-<footer class="wrap"><span>IPCheck <span class="ver">v5.4</span></span><button id="privacy">数据来源与隐私<svg class="ico"><use href="#i-info"/></svg></button></footer>
+<footer class="wrap"><span>IPCheck <span class="ver">v5.5</span></span><button id="privacy">数据来源与隐私<svg class="ico"><use href="#i-info"/></svg></button></footer>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="modal-head"><h2 id="modalTitle"></h2><button class="icon" id="close" aria-label="关闭"><svg class="ico"><use href="#i-x"/></svg></button></div><div id="body"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <noscript>请允许 JavaScript 运行以使用检测功能。</noscript>
@@ -1989,7 +2035,7 @@ header{background:none;border:0}
 (() => {
   'use strict';
 
-  // One explicit check, four independent HTTPS observations. No provider gets
+  // Four independent HTTPS observations. No provider gets
   // an IP returned by another one. Family 0 lets the browser choose its route.
   const providers = Object.freeze([
     { id: 'ipify4', name: 'ipify IPv4', family: 4 },
@@ -2021,8 +2067,45 @@ header{background:none;border:0}
     return { status: 'ok', ip: addr.ip, version: addr.version };
   }
 
+  // Pair at most one homepage run with one overlapping environment check.
+  // A refresh always gets a new round, even if the other view is still busy.
+  let waiting = null;
+  function begin(view) {
+    if (waiting && waiting.view !== view) {
+      const round = waiting;
+      waiting = null;
+      return round;
+    }
+    const round = { view, pending: new Map() };
+    waiting = round;
+    return round;
+  }
+  function shared(round, provider, signal) {
+    const { pending } = round;
+    let job = pending.get(provider.id);
+    const forget = () => {
+      if (pending.get(provider.id) === job) pending.delete(provider.id);
+    };
+    if (!job) {
+      job = { controller: new AbortController(), users: 0 };
+      pending.set(provider.id, job);
+      job.promise = observe(provider, job.controller.signal).finally(forget);
+    }
+    // Each view still races its own deadline. Release the underlying request
+    // only when both views have stopped waiting for it.
+    job.users++;
+    signal.addEventListener('abort', () => {
+      if (--job.users === 0) {
+        forget();
+        job.controller.abort();
+      }
+    }, { once: true });
+    return job.promise;
+  }
+
   async function check({ signal, onRow } = {}) {
     if (signal?.aborted) throw cancelled();
+    const round = begin('check');
     const group = new AbortController();
     const start = performance.now();
     const stop = () => group.abort();
@@ -2036,7 +2119,7 @@ header{background:none;border:0}
       const rows = await Promise.all(providers.map(async provider => {
         const row = { ...provider, ip: '', version: 0, ms: 0, status: 'error', message: '' };
         try {
-          Object.assign(row, await Promise.race([ended, observe(provider, group.signal)]));
+          Object.assign(row, await Promise.race([ended, shared(round, provider, group.signal)]));
         } catch {
           row.message = '未能取得结果，请检查网络或稍后重试';
         }
@@ -2048,15 +2131,17 @@ header{background:none;border:0}
       if (signal?.aborted) throw cancelled();
       return rows;
     } finally {
+      if (waiting === round) waiting = null;
       clearTimeout(timer);
       signal?.removeEventListener('abort', stop);
       stop();
     }
   }
 
-  // Lightweight homepage check. Resolve each family once. Unlike the optional
-  // route comparison, no dual-stack request is needed when IPv4 is available.
+  // The homepage alone only needs a dual-stack fallback if IPv4 fails.
   async function home({ signal, onFamily } = {}) {
+    if (signal?.aborted) throw cancelled();
+    const round = begin('home');
     async function probe(id, budget) {
       if (signal?.aborted) throw cancelled();
       const controller = new AbortController();
@@ -2065,7 +2150,7 @@ header{background:none;border:0}
       const timer = setTimeout(stop, budget);
       signal?.addEventListener('abort', stop, { once: true });
       try {
-        const request = observe(providers.find(p => p.id === id), controller.signal);
+        const request = shared(round, providers.find(p => p.id === id), controller.signal);
         const result = await Promise.race([limit, request.catch(() => null)]);
         if (signal?.aborted) throw cancelled();
         return result?.status === 'ok' ? result : null;
@@ -2090,9 +2175,13 @@ header{background:none;border:0}
       const row = await probe('ipify6', 5500);
       publish(6, row || await primary);
     })();
-    await Promise.all([primary, secondary]);
-    if (signal?.aborted) throw cancelled();
-    return addresses;
+    try {
+      await Promise.all([primary, secondary]);
+      if (signal?.aborted) throw cancelled();
+      return addresses;
+    } finally {
+      if (waiting === round) waiting = null;
+    }
   }
   globalThis.IPEgress = Object.freeze({ providers, check, home });
 })();
@@ -2427,7 +2516,7 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
   globalThis.IPDownlink = Object.freeze({ bytes, run });
 })();
 ;
-// Both checks are opt-in. Loading this file does not touch the network or graphics APIs.
+// Loading this module does not touch the network or graphics APIs.
 (() => {
   'use strict';
 
@@ -2674,10 +2763,19 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
     '<span class="ov-summary"><b></b><span class="ov-action"><span></span>' + arrow + '</span></span></button>' +
     '<div class="ov-facts">' + heading('IP 检测结果','report') +
     '<dl>'+facts.map(label=>'<div><dt>'+label+'</dt><dd></dd></div>').join('')+'</dl></div>' +
-    '<div class="ov-env">' + heading('环境检测','environment') +
+    '<div class="ov-env">' + heading('本机环境检测','environment') +
     checks.map(([icon,label,id])=>'<button class="env-path" data-go="'+id+'"><svg class="ico" aria-hidden="true"><use href="#i-'+icon+'"/></svg><span>'+label+'</span><strong></strong>'+arrow+'</button>').join('') +
     '</div><section id="homeSupplement" aria-label="补充检测" aria-live="polite" hidden></section>' +
-    '</div><div class="ov-panel ov-secondary"><div class="ov-apps">' + heading('平台解锁', 'availability') +
+    '</div><section id="homeEvidence" aria-label="住宅特征与风险明细" hidden></section>'+
+    '<section class="ov-panel ov-local" id="homeLocal" aria-label="本机环境检测">'+
+      '<div class="ov-local-head"><div><h2>本机环境检测</h2><span id="homeLocalStatus" role="status"></span></div>'+
+        '<div class="ov-local-actions"><button id="homeClearEnv" type="button" hidden>清空环境结果</button>'+
+        '<button id="homeRunEnv" type="button">开始检测</button></div></div>'+
+      '<div id="homeLocalResults" hidden><dl class="ov-local-facts">'+
+        ['浏览器与系统','本机时区与语言','HTTP 参考出口','WebRTC 公网候选','DNS 解析出口','图形渲染器'].map(name=>'<div><dt>'+name+'</dt><dd>—</dd></div>').join('')+
+      '</dl><div class="ov-criteria"></div></div>'+
+      '<p>仅反映当前设备，手动查询的 IP 不参与对比。检测会联系 Cloudflare STUN 和 upset.dev，可能显示其他网络出口。渲染指纹仅在本机计算。<a href="?auto=0">关闭自动检测</a></p>'+
+    '</section><div class="ov-panel ov-secondary"><div class="ov-apps">' + heading('平台解锁', 'availability') +
     '<ul>' + marks.map(mark => '<li><span class="ov-mark"><svg aria-hidden="true" viewBox="0 0 24 24">' + mark +
       '</svg></span><span class="ov-app"><b></b><small></small></span><span class="ov-state"></span></li>').join('') +
     '</ul></div><div class="ov-speed">' + heading('全球延迟', 'speed') +
@@ -2699,22 +2797,64 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
   }
   const fields = [...root.querySelectorAll('.ov-facts dd')];
   const metrics = [...root.querySelectorAll('.env-path strong')];
-  function environment(data) {
-    const info=data.env||data.geo||data.rtc||data.gpu||data.r.length?IPConsistency.review(data):null;
+  const localValues=[...root.querySelectorAll('.ov-local-facts dd')];
+  function environment(data,jobs) {
+    const busy=jobs.has('network'),route=jobs.has('route');
+    const observed=data.r.length>0||data.rtc||data.env||data.gpu||data.geo;
+    const info=observed?IPConsistency.review(data,jobs):null;
     const rtc=data.rtc&&IPChecks.compareSTUN(data.rtc,data.r);
     const stable=data.gpu?.stable;
+    const loading=['检测中','accent'];
+    const scoring=['env','rtc','gpu','route'].some(key=>jobs.has(key));
+    const idle=[data.status?'未测得':'未检测',''];
     const states=[
-      [info?.score!=null?info.score+' / 100':info?'样本不足':'未检测',info?.diff?'alert':info?.score!=null?'accent':''],
-      [rtc?rtc[1]==='ok'?'相符':rtc[1]==='alert'?'有差异':'未判定':'未检测',rtc?.[1]],
-      [data.dns?(data.dns.ip?'已获取':'未测得'):'未检测',data.dns?.ip?'ok':''],
-      [stable?.canvas===false||stable?.webgl===false?'有差异':stable?.canvas&&stable.webgl?'三次一致':data.gpu?'样本不足':'未检测',
-        stable?.canvas===false||stable?.webgl===false?'alert':stable?.canvas&&stable.webgl?'ok':'']
+      info?.score!=null?[(scoring?'暂计 ':'')+info.score+' / 100',info.diff?'alert':'accent']:
+        busy||jobs.has('env')?loading:info?['样本不足','']:idle,
+      jobs.has('rtc')||route&&data.r.length<4&&data.rtc?.ips?.length?loading:
+        rtc?[rtc[1]==='ok'?'与 HTTP 相符':rtc[1]==='alert'?'出口不同':data.rtc.ips.length?'无法对比':'未测得',rtc[1]]:idle,
+      jobs.has('dns')?loading:data.dns?[data.dns.ip||'未测得',data.dns.ip?'accent':'']:idle,
+      jobs.has('gpu')?loading:stable?.canvas===false||stable?.webgl===false?['有差异','alert']:
+        stable?.canvas&&stable.webgl?['三次一致','ok']:data.gpu?['样本不足','']:idle
     ];
     for(const [i,[value,tone]] of states.entries()){
       metrics[i].textContent=value;
       metrics[i].dataset.tone=tone||'';
     }
-    get('.ov-env .ov-action span').textContent=info||data.dns?'查看详情':'进入检测';
+    get('.ov-env .ov-action span').textContent=busy?'检测中':info||data.dns?'查看明细':'开始检测';
+    const box=get('#homeLocalResults');
+    box.hidden=!(info||busy||data.dns||data.status||jobs.size);
+    get('#homeLocalStatus').textContent=busy?(data.testing?'正在测量五地延迟…':'正在检测本机环境…'):
+      info?'相符 '+info.match+' 项 · 有差异 '+info.diff+' 项 · 未判定 '+info.unknown+' 项':
+      data.status||'仅检查当前设备，手动查询的 IP 不参与环境检测。';
+    const fields=data.env?.groups.flatMap(group=>group.rows)||[];
+    const field=label=>fields.find(r=>r.label===label)?.value;
+    const join=values=>values.filter(Boolean).join(' · ');
+    const dns=data.dns,geo=data.geo;
+    const values=[
+      join([field('浏览器'),field('系统平台')]),
+      join([geo?.tz||field('时区'),geo?.language||field('首选语言')]),
+      join([data.ref?.ip,geo?.country]),
+      data.rtc?.ips?.join(' / ')||data.rtc?.message,
+      join([dns?.ip,dns?.located?.org,dns?.located?.country])||dns?.message,
+      data.gpu?.renderer
+    ];
+    const waiting=['env','env','route','rtc','dns','gpu'];
+    for(const [i,node] of localValues.entries()){
+      node.textContent=values[i]||(jobs.has(waiting[i])?'检测中…':data.status?'未测得':'—');
+    }
+    const checks=info?.checks||[];
+    const items=checks.map(row=>{
+      const item=document.createElement('div');
+      const label=document.createElement('b'),detail=document.createElement('span'),verdict=document.createElement('strong');
+      const state=row.status;
+      item.dataset.state=state;
+      label.textContent=row.label;
+      verdict.textContent=({pass:'相符',diff:'有差异',unknown:'未判定',pending:'检测中'})[state]||'未判定';
+      detail.textContent=row.detail;
+      item.append(label,verdict,detail);
+      return item;
+    });
+    get('.ov-criteria').replaceChildren(...items);
   }
   function home(a,identity,total) {
     get('.ov-facts .ov-action span').textContent=a?'查看报告':'检测我的 IP';
@@ -2767,10 +2907,10 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
       const value = values[i];
       item.firstElementChild.textContent = text(rows?.[i]?.name) || IPLatency.nodes[i].name;
       item.querySelector('i').style.width = (value === null ? 0 : value / peak * 100) + '%';
-      item.querySelector('strong').textContent = value === null ? '—' : Math.round(value) + ' ms';
+      item.querySelector('strong').textContent = value === null ? (rows?.[i]?.state==='pending'?'测速中':rows?.[i]?.state==='done'?'未测得':'—') : Math.round(value) + ' ms';
     });
     const hasSamples = values.some(ms => ms !== null);
-    get('.ov-speed .ov-action span').textContent = hasSamples ? 'HTTP RTT' : '开始测速';
+    get('.ov-speed .ov-action span').textContent = rows?.some(r=>r.state==='pending') ? '测速中' : hasSamples ? 'HTTP RTT' : rows?.some(r=>r.state==='done')?'未测得':'开始测速';
     get('.ov-speed button').title = hasSamples ? '查看各区域 HTTP RTT 的实测样本' : '测量本机到五个区域的 HTTP RTT';
   }
 
@@ -2966,7 +3106,7 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
   globalThis.IPEnvironment = Object.freeze({ collect });
 })();
 ;
-// Single user-initiated observation, as documented at https://upset.dev/edns
+// Single DNS observation, as documented at https://upset.dev/edns
 (() => {
   'use strict';
   const endpoint = 'https://edns.upset.dev/';
@@ -3064,23 +3204,28 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
 ;
 (() => {
   'use strict';
-  function review(data) {
+  function review(data,jobs) {
     const checks=[...(data.env?.checks||[])];
-    const add=(label,ok,detail)=>checks.push({label,status:ok==null?'unknown':ok?'pass':'diff',detail});
+    const add=(label,ok,detail,pending)=>checks.push({
+      label,status:pending?'pending':ok==null?'unknown':ok?'pass':'diff',
+      detail:pending?'正在收集样本…':detail
+    });
     const geo=data.geo;
+    const routing=jobs?.has('route')&&data.r.length<4;
+    const locating=jobs?.has('route')&&!geo;
     const compare=(message,valid,fail)=>valid.includes(message)?true:fail.includes(message)?false:null;
     const summary=IPChecks.routeSummary(data.r)[0];
     add('同协议多源出口',compare(summary,['可比的同协议出口一致'],['同一协议出现不同出口']),
-      data.r.length?summary:'需要进行网络检测');
+      data.r.length?summary:'需要进行网络检测',routing);
     add('出口与本机时区',compare(geo?.clock,['时区相符','季度时差一致'],['时区偏移不同']),
-      geo?.clock||'未检测出口时区');
+      geo?.clock||'未检测出口时区',locating);
     add('出口与首选语言',compare(geo?.locale,['地区标签相符'],['地区标签不同']),
-      geo?.locale||'未检测出口地区');
+      geo?.locale||'未检测出口地区',locating);
     const stun=data.rtc&&IPChecks.compareSTUN(data.rtc,data.r);
-    add('WebRTC 与 HTTP 出口',stun?.[1]==='ok'?true:stun?.[1]==='alert'?false:null,stun?.[0]||'需单独执行 STUN 检测');
+    add('WebRTC 与 HTTP 出口',stun?.[1]==='ok'?true:stun?.[1]==='alert'?false:null,stun?.[0]||'暂无 STUN 检测结果',jobs?.has('rtc')||routing&&data.rtc?.ips?.length);
     for(const id of ['webgl','canvas']){
       const ok=data.gpu?.stable?.[id];
-      add((id==='webgl'?'WebGL':'Canvas')+' 稳定性',ok,ok===true?'三次渲染相符':ok===false?'三次渲染有差异':data.gpu?'无法取得完整样本':'需单独计算渲染指纹');
+      add((id==='webgl'?'WebGL':'Canvas')+' 稳定性',ok,ok===true?'三次渲染相符':ok===false?'三次渲染有差异':data.gpu?'无法取得完整样本':'暂无渲染样本',jobs?.has('gpu'));
     }
     const match=checks.filter(c=>c.status==='pass').length;
     const diff=checks.filter(c=>c.status==='diff').length;
@@ -3504,7 +3649,7 @@ const guides={
   network:['网络属性','RIPEstat 提供网络公告前缀与自治系统号（ASN），RDAP 提供 IP 段登记信息，Google DNS（备用 Cloudflare DNS）提供该地址的反向域名（PTR）。登记地不参与实际定位表决。','网络类型是依据常见 ASN、运营商品牌、宽带域名和数据中心标记作出的推断。来源不足时显示待确认，不对住址或账号可用性作保证。'],
   risk:['风险标记','代理、VPN、数据中心、Tor、移动网络与风险分取自 IPQuery。数值按其原始结果展示，分数越高代表该来源提示的风险越高。移动网络不计入风险项。','未提供的字段显示未知。未见标记不代表线路安全，也不能排除代理。工具不探测目标设备的端口或服务。']
 };
-const privacy='<h3>什么时候会发出请求？</h3><p>打开首页时自动向 ipify 获取当前 IPv4 和 IPv6，必要时由双栈接口或 IPQuery 补充。优先查询 IPv4 的归属和特征，获取不到时使用 IPv6。当前出口不会自动写入查询历史。可用 <a href="?auto=0">关闭自动查询的入口</a>。</p><p>手动输入时只在本机核对格式。自动或手动检测会把被查的公网 IP 发往下列数据源，对方也可看到请求的出口地址。私网、保留地址与非法输入不会送出。</p><h3>哪些服务会收到地址？</h3><p>IPQuery、IPWHO、IPinfo、RIPEstat、区域互联网注册机构的 RDAP 和 Google DNS。当 IPWHO 或 Google DNS 不可用时，分别尝试 GeoJS 和 Cloudflare DNS。分流和双栈网络可能有多个出口。</p><h3>补充检测</h3><p>打开首页或提交公网地址后，补充检测与基础查询同时开始。IPv4 会通过 Google DNS 查询同段少量反向域名和邮件信誉名单（Spamhaus、Barracuda、SpamCop），只保留汇总结果。本机报告还会经 ipify 复核当前出口，再将同一公网地址发送给 Shodan InternetDB，仅读取历史端口数量。</p><h3>环境检测</h3><p>「仅检查本地环境」在当前页面读取浏览器公开信息，无需联网。「开始环境检测」还会联系 ipify 和 IPQuery，对参考出口作 IP 查询，并请求五个区域节点。仅发送不带登录凭据的请求，第三方可见来源地址。只有点击「检测 STUN」才联系 stun.cloudflare.com。点击「检测 DNS」才向 upset.dev 发起解析器检测，服务方可见网页出口、递归解析器和可能附带的客户端子网。只有再点查询解析器归属，才将解析器地址发给 IPQuery。单独点击下行测速会从 Cloudflare 下载 25 MB 数据。时区、语言和渲染摘要仅在当前页面处理，不加入查询报告。</p><h3>平台实测</h3><p>单独点网页连通性会匿名访问六个平台的公开网址。响应不代表解锁。本机工具只访问六个平台的公开页面和可用的站点边缘定位服务。电脑端的结果只含检测时间、状态和地区码，通过网址片段或手动导入在本页处理。浏览器可能将链接保存在历史中。功能核验扩展只在用户启动时检查当前标签页，网站不读取会话、密码、聊天内容或播放记录。</p><h3>保留哪些记录？</h3><p>最多 30 份报告临时保存在页面内存，刷新或关闭后清除。主题偏好保存在浏览器。本站没有查询后台，网站托管和数据服务方可能各自保留访问日志。导出的报告由你保管。</p><p>归属档案仅使用公开记录。如另行查询 BGP 历史，仅把公告前缀发给 RIPEstat。资料不足时不估算共享人数。</p>';
+const privacy='<h3>什么时候会发出请求？</h3><p>打开首页时自动查询本机 IP 并检测环境，向 ipify 和 IPQuery 获取 IPv4、IPv6 和双栈出口。优先查询 IPv4 的归属和特征，获取不到时使用 IPv6。当前出口不会自动写入查询历史。可用 <a href="?auto=0">关闭自动查询的入口</a>。</p><p>手动输入时只在本机核对格式。自动或手动检测会把被查的公网 IP 发往下列数据源，对方也可看到请求的出口地址。私网、保留地址与非法输入不会送出。</p><h3>哪些服务会收到地址？</h3><p>IPQuery、IPWHO、IPinfo、RIPEstat、区域互联网注册机构的 RDAP 和 Google DNS。当 IPWHO 或 Google DNS 不可用时，分别尝试 GeoJS 和 Cloudflare DNS。分流和双栈网络可能有多个出口。</p><h3>补充检测</h3><p>打开首页或提交公网地址后，补充检测与基础查询同时开始。IPv4 会通过 Google DNS 查询同段少量反向域名和邮件信誉名单（Spamhaus、Barracuda、SpamCop），只保留汇总结果。本机报告还会经 ipify 复核当前出口，再将同一公网地址发送给 Shodan InternetDB，仅读取历史端口数量。</p><h3>环境检测</h3><p>首页自动检测和「重新检测」会在本机核对浏览器信息、语言、时区和渲染稳定性，联网比较多源出口、查询参考出口归属并访问五个区域节点。Cloudflare STUN 可能看到另一条网络出口。DNS 检测服务 upset.dev 可见网页出口、递归解析器和可能附带的客户端子网。只有点击查询解析器归属，才将解析器地址发给 IPQuery。单独点击下行测速会从 Cloudflare 下载 25 MB 数据。时区、语言和渲染摘要仅在当前页面处理，不加入查询报告。</p><h3>平台实测</h3><p>单独点网页连通性会匿名访问六个平台的公开网址。响应不代表解锁。本机工具只访问六个平台的公开页面和可用的站点边缘定位服务。电脑端的结果只含检测时间、状态和地区码，通过网址片段或手动导入在本页处理。浏览器可能将链接保存在历史中。功能核验扩展只在用户启动时检查当前标签页，网站不读取会话、密码、聊天内容或播放记录。</p><h3>保留哪些记录？</h3><p>最多 30 份报告临时保存在页面内存，刷新或关闭后清除。主题偏好保存在浏览器。本站没有查询后台，网站托管和数据服务方可能各自保留访问日志。导出的报告由你保管。</p><p>归属档案仅使用公开记录。如另行查询 BGP 历史，仅把公告前缀发给 RIPEstat。资料不足时不估算共享人数。</p>';
 const explain=([title,...ps])=>'<h3>'+title+'</h3>'+ps.map(p=>'<p>'+p+'</p>').join('');
 $('guide').onclick=()=>showModal('检测说明',rules+'<h3>单个与批量</h3><p>输入一个 IPv4 或 IPv6，按回车开始。批量模式可用空格、逗号或换行分隔，最多 10 个不同公网地址，按 Ctrl / ⌘ + Enter 提交。点击批量结果中的任意一行查看详情。</p>'+Object.values(guides).map(explain).join('')+'<h3>结果不完整？</h3><p>每个来源单独计时，8 秒后停止等待。限流、网络阻断或跨域限制只影响对应来源。可稍后重新检测。</p>');
 $('privacy').onclick=()=>showModal('数据来源与隐私',privacy);
@@ -3585,12 +3730,16 @@ function recordsOf(result){
     result.entries.map(e=>'<div class="observation"><b>'+esc(e.asn)+'</b><span>'+esc(e.start)+' — '+esc(e.end)+'</span></div>').join('')+
     (result.truncated?'<p>显示最近 12 段。</p>':''):'')+'<p>'+esc(result.message)+'</p>';
 }
-function evidencePlus(r) {
-  const {native,isp,facts,prefix}=IPIdentity.describe(r);
+function identitySummary({native,isp}){
   const rows=[native,isp].map((x,i)=>'<div><small>'+(i?'双 ISP 判断':'原生 IP 判断')+'</small><h3>'+esc(x.value)+'</h3><p>'+esc(x.detail)+'</p></div>').join('');
+  return '<div class="insight">'+rows+'</div>';
+}
+function evidencePlus(r) {
+  const identity=IPIdentity.describe(r);
+  const {facts,prefix}=identity;
   const extra=r.demo?'离线样例不查询路由历史。':!prefix?'缺少已核实的公告前缀。':
     '<button type="button" class="minor" data-route'+(r.checking||active&&reports.includes(r)?' disabled':'')+'>查询近 90 天</button>';
-  return '<section class="identity"><div class="insight">'+rows+'</div>'+
+  return '<section class="identity">'+identitySummary(identity)+
     '<details><summary>归属与网络档案 <small>运营商、登记地、网段、反向域名</small></summary><dl>'+
     facts.map(f=>'<div><dt>'+esc(f.label)+'</dt><dd>'+esc(f.value)+'<small>'+esc(f.detail)+'</small></dd></div>').join('')+
     '</dl></details>'+
@@ -4011,7 +4160,7 @@ function mountHome() {
   panel.setAttribute('aria-labelledby','homeHeading');
   panel.innerHTML='<div class="home-head"><h1 id="homeHeading">'+icon('globe')+'我的公网 IP</h1>'+
     '<button id="refreshHome" title="重新获取本机出口" aria-label="刷新本机出口">'+icon('retry')+'刷新</button>'+
-    '<button id="clearHome" title="清空当前出口和本机报告" aria-label="清空本机出口和报告">'+icon('x')+'清空</button></div>'+
+    '<button id="clearHome" title="清空当前出口和本机报告" aria-label="清空本机出口、报告和环境结果">'+icon('x')+'清空</button></div>'+
     '<form id="homeEdit" novalidate>'+
       '<div class="hero-value"><span id="heroMeasure" aria-hidden="true"></span><input id="heroIP" type="text" maxlength="160" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="输入要检测的 IP" aria-describedby="editHelp" title="点击输入 IPv4 或 IPv6，回车检测" placeholder="输入 IPv4 或 IPv6"></div>'+
       '<button type="button" class="icon" id="editTarget" title="输入要检测的 IP" aria-label="编辑 IP">'+icon('edit')+'</button>'+
@@ -4123,8 +4272,8 @@ function mountHome() {
     $('homeHeading').textContent=(manual?'查询目标':'当前公网地址')+' · IPv'+version;
     $('homeTitle').textContent=manual?'IP 检测报告':'本机出口报告';
     $('closeHome').setAttribute('aria-label',manual?'关闭 IP 报告':'关闭本机报告');
-    $('clearHome').setAttribute('aria-label',manual?'清空查询目标和报告':'清空本机出口和报告');
-    $('clearHome').title=manual?'清空查询目标和报告':'清空本机出口和报告';
+    $('clearHome').setAttribute('aria-label',manual?'清空查询目标、报告和环境结果':'清空本机出口、报告和环境结果');
+    $('clearHome').title=manual?'清空查询目标、报告和环境结果':'清空本机出口、报告和环境结果';
     $('refreshHome').innerHTML=icon(manual?'home':'retry')+(manual?'返回我的 IP':'刷新');
     $('refreshHome').title=manual?'返回我的 IP':'重新获取本机出口';
     $('refreshHome').setAttribute('aria-label',manual?'返回我的 IP':'刷新本机出口');
@@ -4133,6 +4282,8 @@ function mountHome() {
   }
   function resetReport(){
     homeSupplement(null);
+    $('homeEvidence').hidden=true;
+    $('homeEvidence').replaceChildren();
     stopRep($('homeBody'));
     stopExtra($('homeBody'));
     if(dialog.open)dialog.close();
@@ -4154,8 +4305,15 @@ function mountHome() {
   }
   function showSummary(report){
     const info=IPReport.analyze(report.rows,report.extra);
+    const identity=IPIdentity.describe(report);
     homeSupplement(report,info.rating);
-    window.IPOverview?.home(info,IPIdentity.describe(report),report.rows.length);
+    window.IPOverview?.home(info,identity,report.rows.length);
+    // Only the base sources feed these rows. Keep them stable as supplements arrive.
+    const evidence=$('homeEvidence');
+    if(evidence.hidden){
+      evidence.innerHTML=diagnostics(info,report.rows)+identitySummary(identity);
+      evidence.hidden=false;
+    }
     const {area,place,org,asn,rating,geo,asCompare}=info;
     $('layerSignal').textContent=geo.conflict?'定位有分歧':geo.n>1?'定位 '+geo.n+' 源一致':'定位待确认';
     $('layerNetwork').textContent=asCompare.conflict?'网络归属有分歧':asn;
@@ -4253,13 +4411,13 @@ function mountHome() {
   $('exportHome').onclick=()=>{if(session?.report)download([session.report])};
   $('closeHome').onclick=()=>dialog.close();
   dialog.onclose=()=>{stopRep($('homeBody'));stopExtra($('homeBody'));$('homeBody').replaceChildren()};
-  $('clearHome').onclick=clear;
-  $('refreshHome').onclick=refresh;
+  $('clearHome').onclick=()=>{clear();window.IPLab?.clear()};
+  $('refreshHome').onclick=()=>{const task=refresh();window.IPLab?.refresh();return task};
   $('mine').onclick=()=>{if($('lookupPage').click)$('lookupPage').click();return refresh()};
   window.addEventListener('pagehide',clear);
   setVisible(true);
-  if(new URLSearchParams(location.search).get('auto')!=='0')refresh();
-  return Object.freeze({setVisible,redraw,lookupTarget});
+  if(new URLSearchParams(location.search).get('auto')!=='0'&&!location.hash?.startsWith('#verify='))refresh();
+  return Object.freeze({setVisible,redraw,lookupTarget,queryRows});
 }
 changed();showReports();
 window.IPHome=mountHome();
@@ -4273,7 +4431,7 @@ const tag=(s,style='')=>'<span class="tag '+style+'">'+html(s)+'</span>';
 const text=(id,s)=>{$(id).textContent=s};
 const badge=(id,pair)=>{$(id).innerHTML=tag(...pair)};
 const {services,environment,routeSummary,availability,compareSTUN}=IPChecks;
-const idle='点击后连接公开检测服务。DNS、WebRTC、下行测速和渲染指纹需另行点击。';
+const idle='环境检测包含本地检查、WebRTC、DNS 出口和五地延迟。下行测速单独启动。';
 const modeButtons=['lookupPage','queryPage','selfPage','matrixPage'];
 function mode(i) {
   $('homeSpace').hidden=i!==0;
@@ -4292,7 +4450,8 @@ function mode(i) {
 $('lookupPage').onclick=$('brand').onclick=()=>mode(0);
 $('matrixPage').onclick=()=>mode(3);
 $('queryPage').onclick=()=>mode(1);
-$('selfPage').onclick=$('jumpSelf').onclick=$('homeEnv').onclick=$('emptyEnv').onclick=()=>mode(2);
+$('selfPage').onclick=$('jumpSelf').onclick=()=>mode(2);
+$('homeEnv').onclick=$('emptyEnv').onclick=()=>window.IPGo('environment');
 $('openHome').onclick=()=>$('mine').click();
 $('openSample').onclick=()=>{mode(1);$('sample').click()};
 $('quick').onsubmit=e=>{
@@ -4313,7 +4472,11 @@ window.IPGo=target=>{
     if($('homeDetails').disabled)$('mine').click();else $('homeDetails').click();
     return;
   }
-  if(target==='environment'){mode(2);return}
+  if(target==='environment'){
+    if(!data.env&&!data.status&&!jobs.size&&!$('homeRunEnv').disabled)startNetwork();
+    $('homeLocal').scrollIntoView({block:'start'});
+    return;
+  }
   if(target==='availability'){mode(3);return}
   mode(2);
   if(target==='speed'&&!$('runSpeed').disabled&&!jobs.has('speed')&&!Object.keys(data.speed).length)$('runSpeed').click();
@@ -4326,9 +4489,13 @@ function bindings(){
   const downloading=jobs.has('down');
   $('runDown').disabled=jobs.has('speed')||jobs.has('network');
   text('runDown',downloading?'取消下行测速':data.down?'重新测速':'开始测速');
-  $('runNetwork').disabled=downloading||jobs.has('speed')||jobs.has('env');
+  const busy=jobs.has('network');
+  $('homeRunEnv').disabled=$('runNetwork').disabled=!busy&&(downloading||jobs.has('speed')||jobs.has('env'));
+  text('homeRunEnv',busy?'停止检测':data.status?'重新检测':'开始检测');
+  $('homeClearEnv').hidden=!busy&&!data.status&&!data.env&&!data.dns&&!data.rtc&&!data.gpu;
   $('runEnv').disabled=jobs.has('network')||jobs.has('env');
-  $('runDns').disabled=jobs.has('locate');
+  $('runDns').disabled=busy||jobs.has('locate');
+  $('runRTC').disabled=$('runGPU').disabled=$('locateDNS').disabled=busy;
   $('locateDNS').hidden=jobs.has('dns')||!data.dns?.ip;
   text('locateDNS',jobs.has('locate')?'取消归属查询':data.dns?.located?'重新查询解析器归属':'查询解析器归属并对比地区');
   text('runDns',jobs.has('dns')?'取消检测':data.dns?'重测 DNS':'检测 DNS');
@@ -4345,7 +4512,7 @@ function pair(name,value,sub=''){
   return '<div class="kv"><span>'+html(name)+'</span><div>'+html(value)+(sub?'<small>'+html(sub)+'</small>':'')+'</div></div>';
 }
 function renderAddresses(){
-  const pending=jobs.has('network');
+  const pending=jobs.has('route');
   const arrived=data.r.filter(r=>r?.ip);
   const primary=family=>arrived.find(r=>r.family===family)||arrived.find(r=>r.version===family);
   $('dual').innerHTML=[4,6].map(v=>{
@@ -4367,7 +4534,7 @@ $('dual').onclick=e=>{
 function local(){
   const ref=data.ref,info=data.geo;
   if(!info){
-    $('localRows').innerHTML='<p class="hint">'+(jobs.has('network')?'正在校验参考出口…':data.status?'未能取得有效参考出口。':'开始环境检测后，将浏览器设置与本机参考出口的定位结果对比。')+'</p>';
+    $('localRows').innerHTML='<p class="hint">'+(jobs.has('route')?'正在校验参考出口…':data.status?'未能取得有效参考出口。':'开始环境检测后，将浏览器设置与本机参考出口的定位结果对比。')+'</p>';
     return;
   }
   $('localRows').innerHTML=pair('参考出口',ref.ip,ref.name)+
@@ -4376,9 +4543,9 @@ function local(){
 }
 function renderRtc(){
   if(jobs.has('rtc')){text('rtcRows','正在收集公网映射候选…');return}
-  if(!data.rtc){text('rtcRows','先运行网络自检，再点击「检测 STUN」比较两种出口。');return}
+  if(!data.rtc){text('rtcRows','运行环境检测即可比较 WebRTC 和 HTTP 出口。');return}
   const r=data.rtc;
-  const [label,tone]=compareSTUN(r,data.r);
+  const [label,tone]=jobs.has('route')&&data.r.length<4&&r.ips.length?['正在等待同协议的 HTTP 出口…','accent']:compareSTUN(r,data.r);
   $('rtcRows').innerHTML='<p class="interpretation '+(tone||'accent')+'">'+html(label)+'</p>'+
     r.ips.map(ip=>pair('公网候选',ip)).join('')+
     (r.message?'<p class="hint">'+html(r.message)+'</p>':'')+
@@ -4431,7 +4598,8 @@ $('cancelImport').onclick=()=>{$('verifyForm').hidden=true;$('verifyCode').value
 $('verifyForm').onsubmit=e=>{e.preventDefault();importCode($('verifyCode').value)};
 function overview(){
   const seen=services.map((s,i)=>({name:s.name,...IPUnlock.verdict(i,packet,verified[i])}));
-  const speed=IPLatency.nodes.map(n=>({name:n.name,ms:data.speed[n.id]?.ms??null}));
+  const speed=IPLatency.nodes.map(n=>({name:n.name,ms:data.speed[n.id]?.ms??null,
+    state:data.speed[n.id]?'done':data.testing?'pending':'idle'}));
   IPOverview.lab({services:seen,speed});
 }
 function speed(){
@@ -4458,14 +4626,14 @@ function gpu(){
 }
 function drawEnv(){
   const info=data.env;
-  IPOverview.environment(data);
+  IPOverview.environment(data,jobs);
   const previouslyOpen=new Set(Array.from($('envGroups').querySelectorAll('details[open]'),el=>el.dataset.index));
   if(!info&&!data.geo&&!data.rtc&&!data.gpu&&!data.r.length){
     $('envGroups').innerHTML='';
     text('envScore',jobs.has('env')?'正在检查浏览器公开信息…':'未检测。可在本地检查浏览器身份、语言、时区、屏幕、隐私设置与 API 支持。');
     return;
   }
-  const {score,count,checks,match,diff,unknown}=IPConsistency.review(data);
+  const {score,count,checks,match,diff,unknown}=IPConsistency.review(data,jobs);
   const fields=info?.groups.reduce((s,g)=>s+g.rows.length,0)||0;
   $('envScore').innerHTML='<div class="env-total"><div><b>'+(score??'—')+'</b> / 100</div>'+
     '<div><strong>'+(count?'可比较 '+count+' / '+checks.length+' 项':'暂无足够的比较数据')+'</strong><p>相符 '+match+' 项　·　有差异 '+diff+' 项　·　未判定 '+unknown+' 项</p></div>'+
@@ -4485,7 +4653,7 @@ $('runEnv').onclick=()=>execute('env',collectEnv);
 function resolver(){
   const result=data.dns;
   if(jobs.has('dns'))text('dnsRows','正在查询递归解析器…');
-  else if(!result)text('dnsRows','等待手动检测');
+  else if(!result)text('dnsRows','尚未检测 DNS 出口');
   else {
     const loc=result.located;
     const cc=data.geo?.country||'';
@@ -4503,11 +4671,12 @@ $('locateDNS').onclick=()=>execute('locate',async signal=>{
   const located=await IPResolver.locate(r.ip,{signal});
   if(!signal.aborted&&data.dns===r)r.located=located;
 });
-$('runDns').onclick=()=>execute('dns',async signal=>{
+async function probeDNS(signal){
   data.dns=null;resolver();
   const result=await IPResolver.check({signal});
   if(!signal.aborted)data.dns=result;
-});
+}
+$('runDns').onclick=()=>execute('dns',probeDNS);
 $('clearVerify').onclick=()=>{reach.clear();clearVerification();matrix();bindings()};
 function downlink(){
   const r=data.down;
@@ -4532,10 +4701,20 @@ function clear(){
 }
 $('clearNetwork').onclick=clear;
 addEventListener('pagehide',()=>{reach.clear();clearVerification();clear()});
-async function execute(key,action){
-  if(jobs.has(key)){jobs.get(key).abort();return}
+async function execute(key,action,parent){
+  if(parent?.aborted)return;
+  if(jobs.has(key)){
+    jobs.get(key).abort();
+    if(key==='network'){
+      for(const [k,job] of jobs)if(job.signal.aborted)jobs.delete(k);
+      data.testing=false;status('已停止环境检测');draw();
+    }
+    return;
+  }
   const controller=new AbortController();jobs.set(key,controller);
   const {signal}=controller;
+  const cancel=()=>controller.abort();
+  parent?.addEventListener('abort',cancel,{once:true});
   bindings();
   try {await action(signal)}
   catch{
@@ -4547,9 +4726,10 @@ async function execute(key,action){
     if(key==='rtc')data.rtc={ips:[],message:msg};
     if(key==='gpu')data.gpu={webgl:'未知',canvas:'未知',vendor:'未知',renderer:'未知',notes:[msg]};
     if(key==='network')status(msg)
-    if(key==='speed'&&signal.aborted)status('已取消单独测速');
+    if(key==='speed'&&signal.aborted&&!parent)status('已取消单独测速');
   }
   finally{
+    parent?.removeEventListener('abort',cancel);
     if(jobs.get(key)===controller){
       jobs.delete(key);
       if(['network','speed'].includes(key))data.testing=false;
@@ -4558,55 +4738,81 @@ async function execute(key,action){
   }
 }
 async function probeSpeed(signal){
-  data.speed={};data.testing=true;speed();
+  data.speed={};data.testing=true;speed();drawEnv();
   await IPLatency.run({signal,onRow:r=>{if(!signal.aborted){data.speed[r.id]=r;speed()}}});
 }
 $('runSpeed').onclick=()=>execute('speed',probeSpeed);
-$('runGPU').onclick=()=>execute('gpu',async signal=>{
+async function probeGPU(signal){
   data.gpu=null;gpu();
   const result=await IPConsistency.repeat(signal);
   if(!signal.aborted)data.gpu=result;
-});
-$('runRTC').onclick=()=>execute('rtc',async signal=>{
+}
+async function probeRTC(signal){
   data.rtc=null;renderRtc();
   const result=await IPDevice.stun({signal});
   if(!signal.aborted)data.rtc=result;
-});
+}
+$('runGPU').onclick=()=>execute('gpu',probeGPU);
+$('runRTC').onclick=()=>execute('rtc',probeRTC);
+
 async function observe(signal) {
+  // Use the local dual-stack observation even if a manual IP search is open.
+  async function locate(pick){
+    data.ref=pick;drawEnv();
+    const geo=await (window.IPHome?.queryRows
+      ?IPHome.queryRows(pick.ip,signal)
+      :IPSources.detect(pick.ip,{signal}));
+    if(signal.aborted)return;
+    const tz=Intl.DateTimeFormat().resolvedOptions().timeZone,language=navigator.language;
+    data.geo={...environment(geo,tz,language),tz,language};
+    local();matrix();drawEnv();
+  }
+  let locating;
   const rows=await IPEgress.check({signal,onRow:r=>{
     if(signal.aborted)return;
-    data.r.push(r);renderAddresses();
+    data.r.push(r);renderAddresses();drawEnv();
+    if(r.id==='ipify64'&&r.ip)locating=locate(r).catch(()=>null);
   }});
   if(signal.aborted)return;
-  data.r=rows;renderAddresses();renderRtc();
+  data.r=rows;renderAddresses();renderRtc();drawEnv();
+  if(locating)return locating;
   const pick=['ipify64','ipquery','ipify4','ipify6'].map(id=>rows.find(r=>r.id===id&&r.ip)).find(Boolean);
-  if(!pick)return;
-  data.ref=pick;status('正在交叉核对参考出口的地区与时区…');
-  const geo=await IPSources.detect(pick.ip,{signal});
-  if(signal.aborted)return;
-  const tz=Intl.DateTimeFormat().resolvedOptions().timeZone,language=navigator.language;
-  data.geo={...environment(geo,tz,language),tz,language};
-  local();matrix();
+  if(pick)await locate(pick);
 }
-$('runNetwork').onclick=()=>execute('network',async signal=>{
-  if(jobs.has('rtc')){jobs.get('rtc').abort();jobs.delete('rtc')}
-  data={...initial(),gpu:data.gpu,dns:data.dns,down:data.down};
-  status('正在获取双栈出口并比较分流…');draw();
-  await Promise.all([collectEnv(signal),observe(signal)]);drawEnv();
-  if(signal.aborted)throw new DOMException('已取消','AbortError');
-  matrix();
+async function network(signal){
+  for(const k of ['rtc','gpu','dns','locate']){
+    jobs.get(k)?.abort();jobs.delete(k);
+  }
+  data={...initial(),down:data.down};
+  status('正在核对本机环境和网络出口…');
+  // Each result publishes independently. An unavailable service must not
+  // prevent the remaining checks from finishing or block a manual search.
+  const route=execute('route',observe,signal);
+  const tasks=[execute('env',collectEnv,signal),execute('dns',probeDNS,signal),
+    execute('rtc',probeRTC,signal),execute('gpu',probeGPU,signal)];
+  draw();
+  await route;
+  if(signal.aborted)return;
   status('正在测量五个区域的 HTTP 往返时间…');
-  await probeSpeed(signal);
-  if(signal.aborted)throw new DOMException('已取消','AbortError');
+  await Promise.all([...tasks,execute('speed',probeSpeed,signal)]);
+  if(signal.aborted)return;
   const count=Object.values(data.speed).filter(r=>r.ms!=null).length;
   status('自检结束 · '+new Date().toLocaleTimeString('zh-CN',{hour12:false})+' · '+data.r.filter(r=>r.ip).length+'/4 个出口来源返回地址 · '+count+'/5 个区域测得延迟');
-});
+}
+function startNetwork(){return execute('network',network)}
+$('runNetwork').onclick=$('homeRunEnv').onclick=startNetwork;
+$('homeClearEnv').onclick=clear;
 const reach=IPReach.mount(bindings);
 status('');draw();
+const auto=new URLSearchParams(location.search).get('auto')!=='0'&&!location.hash.startsWith('#verify=');
+window.IPLab=Object.freeze({clear,refresh(){
+  if(!auto||jobs.has('network')||$('runNetwork').disabled)return;
+  startNetwork();
+}});
 if(location.hash.startsWith('#verify=')){
   const raw=location.hash.slice(8);
   mode(3);importCode(raw,true);
   window.scrollTo(0,0);
-}
+}else if(auto)startNetwork();
 })();</script>
 </body></html>

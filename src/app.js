@@ -117,7 +117,7 @@ const guides={
   network:['网络属性','RIPEstat 提供网络公告前缀与自治系统号（ASN），RDAP 提供 IP 段登记信息，Google DNS（备用 Cloudflare DNS）提供该地址的反向域名（PTR）。登记地不参与实际定位表决。','网络类型是依据常见 ASN、运营商品牌、宽带域名和数据中心标记作出的推断。来源不足时显示待确认，不对住址或账号可用性作保证。'],
   risk:['风险标记','代理、VPN、数据中心、Tor、移动网络与风险分取自 IPQuery。数值按其原始结果展示，分数越高代表该来源提示的风险越高。移动网络不计入风险项。','未提供的字段显示未知。未见标记不代表线路安全，也不能排除代理。工具不探测目标设备的端口或服务。']
 };
-const privacy='<h3>什么时候会发出请求？</h3><p>打开首页时自动向 ipify 获取当前 IPv4 和 IPv6，必要时由双栈接口或 IPQuery 补充。优先查询 IPv4 的归属和特征，获取不到时使用 IPv6。当前出口不会自动写入查询历史。可用 <a href="?auto=0">关闭自动查询的入口</a>。</p><p>手动输入时只在本机核对格式。自动或手动检测会把被查的公网 IP 发往下列数据源，对方也可看到请求的出口地址。私网、保留地址与非法输入不会送出。</p><h3>哪些服务会收到地址？</h3><p>IPQuery、IPWHO、IPinfo、RIPEstat、区域互联网注册机构的 RDAP 和 Google DNS。当 IPWHO 或 Google DNS 不可用时，分别尝试 GeoJS 和 Cloudflare DNS。分流和双栈网络可能有多个出口。</p><h3>补充检测</h3><p>打开首页或提交公网地址后，补充检测与基础查询同时开始。IPv4 会通过 Google DNS 查询同段少量反向域名和邮件信誉名单（Spamhaus、Barracuda、SpamCop），只保留汇总结果。本机报告还会经 ipify 复核当前出口，再将同一公网地址发送给 Shodan InternetDB，仅读取历史端口数量。</p><h3>环境检测</h3><p>「仅检查本地环境」在当前页面读取浏览器公开信息，无需联网。「开始环境检测」还会联系 ipify 和 IPQuery，对参考出口作 IP 查询，并请求五个区域节点。仅发送不带登录凭据的请求，第三方可见来源地址。只有点击「检测 STUN」才联系 stun.cloudflare.com。点击「检测 DNS」才向 upset.dev 发起解析器检测，服务方可见网页出口、递归解析器和可能附带的客户端子网。只有再点查询解析器归属，才将解析器地址发给 IPQuery。单独点击下行测速会从 Cloudflare 下载 25 MB 数据。时区、语言和渲染摘要仅在当前页面处理，不加入查询报告。</p><h3>平台实测</h3><p>单独点网页连通性会匿名访问六个平台的公开网址。响应不代表解锁。本机工具只访问六个平台的公开页面和可用的站点边缘定位服务。电脑端的结果只含检测时间、状态和地区码，通过网址片段或手动导入在本页处理。浏览器可能将链接保存在历史中。功能核验扩展只在用户启动时检查当前标签页，网站不读取会话、密码、聊天内容或播放记录。</p><h3>保留哪些记录？</h3><p>最多 30 份报告临时保存在页面内存，刷新或关闭后清除。主题偏好保存在浏览器。本站没有查询后台，网站托管和数据服务方可能各自保留访问日志。导出的报告由你保管。</p><p>归属档案仅使用公开记录。如另行查询 BGP 历史，仅把公告前缀发给 RIPEstat。资料不足时不估算共享人数。</p>';
+const privacy='<h3>什么时候会发出请求？</h3><p>打开首页时自动查询本机 IP 并检测环境，向 ipify 和 IPQuery 获取 IPv4、IPv6 和双栈出口。优先查询 IPv4 的归属和特征，获取不到时使用 IPv6。当前出口不会自动写入查询历史。可用 <a href="?auto=0">关闭自动查询的入口</a>。</p><p>手动输入时只在本机核对格式。自动或手动检测会把被查的公网 IP 发往下列数据源，对方也可看到请求的出口地址。私网、保留地址与非法输入不会送出。</p><h3>哪些服务会收到地址？</h3><p>IPQuery、IPWHO、IPinfo、RIPEstat、区域互联网注册机构的 RDAP 和 Google DNS。当 IPWHO 或 Google DNS 不可用时，分别尝试 GeoJS 和 Cloudflare DNS。分流和双栈网络可能有多个出口。</p><h3>补充检测</h3><p>打开首页或提交公网地址后，补充检测与基础查询同时开始。IPv4 会通过 Google DNS 查询同段少量反向域名和邮件信誉名单（Spamhaus、Barracuda、SpamCop），只保留汇总结果。本机报告还会经 ipify 复核当前出口，再将同一公网地址发送给 Shodan InternetDB，仅读取历史端口数量。</p><h3>环境检测</h3><p>首页自动检测和「重新检测」会在本机核对浏览器信息、语言、时区和渲染稳定性，联网比较多源出口、查询参考出口归属并访问五个区域节点。Cloudflare STUN 可能看到另一条网络出口。DNS 检测服务 upset.dev 可见网页出口、递归解析器和可能附带的客户端子网。只有点击查询解析器归属，才将解析器地址发给 IPQuery。单独点击下行测速会从 Cloudflare 下载 25 MB 数据。时区、语言和渲染摘要仅在当前页面处理，不加入查询报告。</p><h3>平台实测</h3><p>单独点网页连通性会匿名访问六个平台的公开网址。响应不代表解锁。本机工具只访问六个平台的公开页面和可用的站点边缘定位服务。电脑端的结果只含检测时间、状态和地区码，通过网址片段或手动导入在本页处理。浏览器可能将链接保存在历史中。功能核验扩展只在用户启动时检查当前标签页，网站不读取会话、密码、聊天内容或播放记录。</p><h3>保留哪些记录？</h3><p>最多 30 份报告临时保存在页面内存，刷新或关闭后清除。主题偏好保存在浏览器。本站没有查询后台，网站托管和数据服务方可能各自保留访问日志。导出的报告由你保管。</p><p>归属档案仅使用公开记录。如另行查询 BGP 历史，仅把公告前缀发给 RIPEstat。资料不足时不估算共享人数。</p>';
 const explain=([title,...ps])=>'<h3>'+title+'</h3>'+ps.map(p=>'<p>'+p+'</p>').join('');
 $('guide').onclick=()=>showModal('检测说明',rules+'<h3>单个与批量</h3><p>输入一个 IPv4 或 IPv6，按回车开始。批量模式可用空格、逗号或换行分隔，最多 10 个不同公网地址，按 Ctrl / ⌘ + Enter 提交。点击批量结果中的任意一行查看详情。</p>'+Object.values(guides).map(explain).join('')+'<h3>结果不完整？</h3><p>每个来源单独计时，8 秒后停止等待。限流、网络阻断或跨域限制只影响对应来源。可稍后重新检测。</p>');
 $('privacy').onclick=()=>showModal('数据来源与隐私',privacy);
@@ -198,12 +198,16 @@ function recordsOf(result){
     result.entries.map(e=>'<div class="observation"><b>'+esc(e.asn)+'</b><span>'+esc(e.start)+' — '+esc(e.end)+'</span></div>').join('')+
     (result.truncated?'<p>显示最近 12 段。</p>':''):'')+'<p>'+esc(result.message)+'</p>';
 }
-function evidencePlus(r) {
-  const {native,isp,facts,prefix}=IPIdentity.describe(r);
+function identitySummary({native,isp}){
   const rows=[native,isp].map((x,i)=>'<div><small>'+(i?'双 ISP 判断':'原生 IP 判断')+'</small><h3>'+esc(x.value)+'</h3><p>'+esc(x.detail)+'</p></div>').join('');
+  return '<div class="insight">'+rows+'</div>';
+}
+function evidencePlus(r) {
+  const identity=IPIdentity.describe(r);
+  const {facts,prefix}=identity;
   const extra=r.demo?'离线样例不查询路由历史。':!prefix?'缺少已核实的公告前缀。':
     '<button type="button" class="minor" data-route'+(r.checking||active&&reports.includes(r)?' disabled':'')+'>查询近 90 天</button>';
-  return '<section class="identity"><div class="insight">'+rows+'</div>'+
+  return '<section class="identity">'+identitySummary(identity)+
     '<details><summary>归属与网络档案 <small>运营商、登记地、网段、反向域名</small></summary><dl>'+
     facts.map(f=>'<div><dt>'+esc(f.label)+'</dt><dd>'+esc(f.value)+'<small>'+esc(f.detail)+'</small></dd></div>').join('')+
     '</dl></details>'+
@@ -624,7 +628,7 @@ function mountHome() {
   panel.setAttribute('aria-labelledby','homeHeading');
   panel.innerHTML='<div class="home-head"><h1 id="homeHeading">'+icon('globe')+'我的公网 IP</h1>'+
     '<button id="refreshHome" title="重新获取本机出口" aria-label="刷新本机出口">'+icon('retry')+'刷新</button>'+
-    '<button id="clearHome" title="清空当前出口和本机报告" aria-label="清空本机出口和报告">'+icon('x')+'清空</button></div>'+
+    '<button id="clearHome" title="清空当前出口和本机报告" aria-label="清空本机出口、报告和环境结果">'+icon('x')+'清空</button></div>'+
     '<form id="homeEdit" novalidate>'+
       '<div class="hero-value"><span id="heroMeasure" aria-hidden="true"></span><input id="heroIP" type="text" maxlength="160" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="输入要检测的 IP" aria-describedby="editHelp" title="点击输入 IPv4 或 IPv6，回车检测" placeholder="输入 IPv4 或 IPv6"></div>'+
       '<button type="button" class="icon" id="editTarget" title="输入要检测的 IP" aria-label="编辑 IP">'+icon('edit')+'</button>'+
@@ -736,8 +740,8 @@ function mountHome() {
     $('homeHeading').textContent=(manual?'查询目标':'当前公网地址')+' · IPv'+version;
     $('homeTitle').textContent=manual?'IP 检测报告':'本机出口报告';
     $('closeHome').setAttribute('aria-label',manual?'关闭 IP 报告':'关闭本机报告');
-    $('clearHome').setAttribute('aria-label',manual?'清空查询目标和报告':'清空本机出口和报告');
-    $('clearHome').title=manual?'清空查询目标和报告':'清空本机出口和报告';
+    $('clearHome').setAttribute('aria-label',manual?'清空查询目标、报告和环境结果':'清空本机出口、报告和环境结果');
+    $('clearHome').title=manual?'清空查询目标、报告和环境结果':'清空本机出口、报告和环境结果';
     $('refreshHome').innerHTML=icon(manual?'home':'retry')+(manual?'返回我的 IP':'刷新');
     $('refreshHome').title=manual?'返回我的 IP':'重新获取本机出口';
     $('refreshHome').setAttribute('aria-label',manual?'返回我的 IP':'刷新本机出口');
@@ -746,6 +750,8 @@ function mountHome() {
   }
   function resetReport(){
     homeSupplement(null);
+    $('homeEvidence').hidden=true;
+    $('homeEvidence').replaceChildren();
     stopRep($('homeBody'));
     stopExtra($('homeBody'));
     if(dialog.open)dialog.close();
@@ -767,8 +773,15 @@ function mountHome() {
   }
   function showSummary(report){
     const info=IPReport.analyze(report.rows,report.extra);
+    const identity=IPIdentity.describe(report);
     homeSupplement(report,info.rating);
-    window.IPOverview?.home(info,IPIdentity.describe(report),report.rows.length);
+    window.IPOverview?.home(info,identity,report.rows.length);
+    // Only the base sources feed these rows. Keep them stable as supplements arrive.
+    const evidence=$('homeEvidence');
+    if(evidence.hidden){
+      evidence.innerHTML=diagnostics(info,report.rows)+identitySummary(identity);
+      evidence.hidden=false;
+    }
     const {area,place,org,asn,rating,geo,asCompare}=info;
     $('layerSignal').textContent=geo.conflict?'定位有分歧':geo.n>1?'定位 '+geo.n+' 源一致':'定位待确认';
     $('layerNetwork').textContent=asCompare.conflict?'网络归属有分歧':asn;
@@ -866,13 +879,13 @@ function mountHome() {
   $('exportHome').onclick=()=>{if(session?.report)download([session.report])};
   $('closeHome').onclick=()=>dialog.close();
   dialog.onclose=()=>{stopRep($('homeBody'));stopExtra($('homeBody'));$('homeBody').replaceChildren()};
-  $('clearHome').onclick=clear;
-  $('refreshHome').onclick=refresh;
+  $('clearHome').onclick=()=>{clear();window.IPLab?.clear()};
+  $('refreshHome').onclick=()=>{const task=refresh();window.IPLab?.refresh();return task};
   $('mine').onclick=()=>{if($('lookupPage').click)$('lookupPage').click();return refresh()};
   window.addEventListener('pagehide',clear);
   setVisible(true);
-  if(new URLSearchParams(location.search).get('auto')!=='0')refresh();
-  return Object.freeze({setVisible,redraw,lookupTarget});
+  if(new URLSearchParams(location.search).get('auto')!=='0'&&!location.hash?.startsWith('#verify='))refresh();
+  return Object.freeze({setVisible,redraw,lookupTarget,queryRows});
 }
 changed();showReports();
 window.IPHome=mountHome();

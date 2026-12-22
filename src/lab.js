@@ -6,7 +6,7 @@ const tag=(s,style='')=>'<span class="tag '+style+'">'+html(s)+'</span>';
 const text=(id,s)=>{$(id).textContent=s};
 const badge=(id,pair)=>{$(id).innerHTML=tag(...pair)};
 const {services,environment,routeSummary,availability,compareSTUN}=IPChecks;
-const idle='点击后连接公开检测服务。DNS、WebRTC、下行测速和渲染指纹需另行点击。';
+const idle='环境检测包含本地检查、WebRTC、DNS 出口和五地延迟。下行测速单独启动。';
 const modeButtons=['lookupPage','queryPage','selfPage','matrixPage'];
 function mode(i) {
   $('homeSpace').hidden=i!==0;
@@ -25,7 +25,8 @@ function mode(i) {
 $('lookupPage').onclick=$('brand').onclick=()=>mode(0);
 $('matrixPage').onclick=()=>mode(3);
 $('queryPage').onclick=()=>mode(1);
-$('selfPage').onclick=$('jumpSelf').onclick=$('homeEnv').onclick=$('emptyEnv').onclick=()=>mode(2);
+$('selfPage').onclick=$('jumpSelf').onclick=()=>mode(2);
+$('homeEnv').onclick=$('emptyEnv').onclick=()=>window.IPGo('environment');
 $('openHome').onclick=()=>$('mine').click();
 $('openSample').onclick=()=>{mode(1);$('sample').click()};
 $('quick').onsubmit=e=>{
@@ -46,7 +47,11 @@ window.IPGo=target=>{
     if($('homeDetails').disabled)$('mine').click();else $('homeDetails').click();
     return;
   }
-  if(target==='environment'){mode(2);return}
+  if(target==='environment'){
+    if(!data.env&&!data.status&&!jobs.size&&!$('homeRunEnv').disabled)startNetwork();
+    $('homeLocal').scrollIntoView({block:'start'});
+    return;
+  }
   if(target==='availability'){mode(3);return}
   mode(2);
   if(target==='speed'&&!$('runSpeed').disabled&&!jobs.has('speed')&&!Object.keys(data.speed).length)$('runSpeed').click();
@@ -59,9 +64,13 @@ function bindings(){
   const downloading=jobs.has('down');
   $('runDown').disabled=jobs.has('speed')||jobs.has('network');
   text('runDown',downloading?'取消下行测速':data.down?'重新测速':'开始测速');
-  $('runNetwork').disabled=downloading||jobs.has('speed')||jobs.has('env');
+  const busy=jobs.has('network');
+  $('homeRunEnv').disabled=$('runNetwork').disabled=!busy&&(downloading||jobs.has('speed')||jobs.has('env'));
+  text('homeRunEnv',busy?'停止检测':data.status?'重新检测':'开始检测');
+  $('homeClearEnv').hidden=!busy&&!data.status&&!data.env&&!data.dns&&!data.rtc&&!data.gpu;
   $('runEnv').disabled=jobs.has('network')||jobs.has('env');
-  $('runDns').disabled=jobs.has('locate');
+  $('runDns').disabled=busy||jobs.has('locate');
+  $('runRTC').disabled=$('runGPU').disabled=$('locateDNS').disabled=busy;
   $('locateDNS').hidden=jobs.has('dns')||!data.dns?.ip;
   text('locateDNS',jobs.has('locate')?'取消归属查询':data.dns?.located?'重新查询解析器归属':'查询解析器归属并对比地区');
   text('runDns',jobs.has('dns')?'取消检测':data.dns?'重测 DNS':'检测 DNS');
@@ -78,7 +87,7 @@ function pair(name,value,sub=''){
   return '<div class="kv"><span>'+html(name)+'</span><div>'+html(value)+(sub?'<small>'+html(sub)+'</small>':'')+'</div></div>';
 }
 function renderAddresses(){
-  const pending=jobs.has('network');
+  const pending=jobs.has('route');
   const arrived=data.r.filter(r=>r?.ip);
   const primary=family=>arrived.find(r=>r.family===family)||arrived.find(r=>r.version===family);
   $('dual').innerHTML=[4,6].map(v=>{
@@ -100,7 +109,7 @@ $('dual').onclick=e=>{
 function local(){
   const ref=data.ref,info=data.geo;
   if(!info){
-    $('localRows').innerHTML='<p class="hint">'+(jobs.has('network')?'正在校验参考出口…':data.status?'未能取得有效参考出口。':'开始环境检测后，将浏览器设置与本机参考出口的定位结果对比。')+'</p>';
+    $('localRows').innerHTML='<p class="hint">'+(jobs.has('route')?'正在校验参考出口…':data.status?'未能取得有效参考出口。':'开始环境检测后，将浏览器设置与本机参考出口的定位结果对比。')+'</p>';
     return;
   }
   $('localRows').innerHTML=pair('参考出口',ref.ip,ref.name)+
@@ -109,9 +118,9 @@ function local(){
 }
 function renderRtc(){
   if(jobs.has('rtc')){text('rtcRows','正在收集公网映射候选…');return}
-  if(!data.rtc){text('rtcRows','先运行网络自检，再点击「检测 STUN」比较两种出口。');return}
+  if(!data.rtc){text('rtcRows','运行环境检测即可比较 WebRTC 和 HTTP 出口。');return}
   const r=data.rtc;
-  const [label,tone]=compareSTUN(r,data.r);
+  const [label,tone]=jobs.has('route')&&data.r.length<4&&r.ips.length?['正在等待同协议的 HTTP 出口…','accent']:compareSTUN(r,data.r);
   $('rtcRows').innerHTML='<p class="interpretation '+(tone||'accent')+'">'+html(label)+'</p>'+
     r.ips.map(ip=>pair('公网候选',ip)).join('')+
     (r.message?'<p class="hint">'+html(r.message)+'</p>':'')+
@@ -164,7 +173,8 @@ $('cancelImport').onclick=()=>{$('verifyForm').hidden=true;$('verifyCode').value
 $('verifyForm').onsubmit=e=>{e.preventDefault();importCode($('verifyCode').value)};
 function overview(){
   const seen=services.map((s,i)=>({name:s.name,...IPUnlock.verdict(i,packet,verified[i])}));
-  const speed=IPLatency.nodes.map(n=>({name:n.name,ms:data.speed[n.id]?.ms??null}));
+  const speed=IPLatency.nodes.map(n=>({name:n.name,ms:data.speed[n.id]?.ms??null,
+    state:data.speed[n.id]?'done':data.testing?'pending':'idle'}));
   IPOverview.lab({services:seen,speed});
 }
 function speed(){
@@ -191,14 +201,14 @@ function gpu(){
 }
 function drawEnv(){
   const info=data.env;
-  IPOverview.environment(data);
+  IPOverview.environment(data,jobs);
   const previouslyOpen=new Set(Array.from($('envGroups').querySelectorAll('details[open]'),el=>el.dataset.index));
   if(!info&&!data.geo&&!data.rtc&&!data.gpu&&!data.r.length){
     $('envGroups').innerHTML='';
     text('envScore',jobs.has('env')?'正在检查浏览器公开信息…':'未检测。可在本地检查浏览器身份、语言、时区、屏幕、隐私设置与 API 支持。');
     return;
   }
-  const {score,count,checks,match,diff,unknown}=IPConsistency.review(data);
+  const {score,count,checks,match,diff,unknown}=IPConsistency.review(data,jobs);
   const fields=info?.groups.reduce((s,g)=>s+g.rows.length,0)||0;
   $('envScore').innerHTML='<div class="env-total"><div><b>'+(score??'—')+'</b> / 100</div>'+
     '<div><strong>'+(count?'可比较 '+count+' / '+checks.length+' 项':'暂无足够的比较数据')+'</strong><p>相符 '+match+' 项　·　有差异 '+diff+' 项　·　未判定 '+unknown+' 项</p></div>'+
@@ -218,7 +228,7 @@ $('runEnv').onclick=()=>execute('env',collectEnv);
 function resolver(){
   const result=data.dns;
   if(jobs.has('dns'))text('dnsRows','正在查询递归解析器…');
-  else if(!result)text('dnsRows','等待手动检测');
+  else if(!result)text('dnsRows','尚未检测 DNS 出口');
   else {
     const loc=result.located;
     const cc=data.geo?.country||'';
@@ -236,11 +246,12 @@ $('locateDNS').onclick=()=>execute('locate',async signal=>{
   const located=await IPResolver.locate(r.ip,{signal});
   if(!signal.aborted&&data.dns===r)r.located=located;
 });
-$('runDns').onclick=()=>execute('dns',async signal=>{
+async function probeDNS(signal){
   data.dns=null;resolver();
   const result=await IPResolver.check({signal});
   if(!signal.aborted)data.dns=result;
-});
+}
+$('runDns').onclick=()=>execute('dns',probeDNS);
 $('clearVerify').onclick=()=>{reach.clear();clearVerification();matrix();bindings()};
 function downlink(){
   const r=data.down;
@@ -265,10 +276,20 @@ function clear(){
 }
 $('clearNetwork').onclick=clear;
 addEventListener('pagehide',()=>{reach.clear();clearVerification();clear()});
-async function execute(key,action){
-  if(jobs.has(key)){jobs.get(key).abort();return}
+async function execute(key,action,parent){
+  if(parent?.aborted)return;
+  if(jobs.has(key)){
+    jobs.get(key).abort();
+    if(key==='network'){
+      for(const [k,job] of jobs)if(job.signal.aborted)jobs.delete(k);
+      data.testing=false;status('已停止环境检测');draw();
+    }
+    return;
+  }
   const controller=new AbortController();jobs.set(key,controller);
   const {signal}=controller;
+  const cancel=()=>controller.abort();
+  parent?.addEventListener('abort',cancel,{once:true});
   bindings();
   try {await action(signal)}
   catch{
@@ -280,9 +301,10 @@ async function execute(key,action){
     if(key==='rtc')data.rtc={ips:[],message:msg};
     if(key==='gpu')data.gpu={webgl:'未知',canvas:'未知',vendor:'未知',renderer:'未知',notes:[msg]};
     if(key==='network')status(msg)
-    if(key==='speed'&&signal.aborted)status('已取消单独测速');
+    if(key==='speed'&&signal.aborted&&!parent)status('已取消单独测速');
   }
   finally{
+    parent?.removeEventListener('abort',cancel);
     if(jobs.get(key)===controller){
       jobs.delete(key);
       if(['network','speed'].includes(key))data.testing=false;
@@ -291,54 +313,80 @@ async function execute(key,action){
   }
 }
 async function probeSpeed(signal){
-  data.speed={};data.testing=true;speed();
+  data.speed={};data.testing=true;speed();drawEnv();
   await IPLatency.run({signal,onRow:r=>{if(!signal.aborted){data.speed[r.id]=r;speed()}}});
 }
 $('runSpeed').onclick=()=>execute('speed',probeSpeed);
-$('runGPU').onclick=()=>execute('gpu',async signal=>{
+async function probeGPU(signal){
   data.gpu=null;gpu();
   const result=await IPConsistency.repeat(signal);
   if(!signal.aborted)data.gpu=result;
-});
-$('runRTC').onclick=()=>execute('rtc',async signal=>{
+}
+async function probeRTC(signal){
   data.rtc=null;renderRtc();
   const result=await IPDevice.stun({signal});
   if(!signal.aborted)data.rtc=result;
-});
+}
+$('runGPU').onclick=()=>execute('gpu',probeGPU);
+$('runRTC').onclick=()=>execute('rtc',probeRTC);
+
 async function observe(signal) {
+  // Use the local dual-stack observation even if a manual IP search is open.
+  async function locate(pick){
+    data.ref=pick;drawEnv();
+    const geo=await (window.IPHome?.queryRows
+      ?IPHome.queryRows(pick.ip,signal)
+      :IPSources.detect(pick.ip,{signal}));
+    if(signal.aborted)return;
+    const tz=Intl.DateTimeFormat().resolvedOptions().timeZone,language=navigator.language;
+    data.geo={...environment(geo,tz,language),tz,language};
+    local();matrix();drawEnv();
+  }
+  let locating;
   const rows=await IPEgress.check({signal,onRow:r=>{
     if(signal.aborted)return;
-    data.r.push(r);renderAddresses();
+    data.r.push(r);renderAddresses();drawEnv();
+    if(r.id==='ipify64'&&r.ip)locating=locate(r).catch(()=>null);
   }});
   if(signal.aborted)return;
-  data.r=rows;renderAddresses();renderRtc();
+  data.r=rows;renderAddresses();renderRtc();drawEnv();
+  if(locating)return locating;
   const pick=['ipify64','ipquery','ipify4','ipify6'].map(id=>rows.find(r=>r.id===id&&r.ip)).find(Boolean);
-  if(!pick)return;
-  data.ref=pick;status('正在交叉核对参考出口的地区与时区…');
-  const geo=await IPSources.detect(pick.ip,{signal});
-  if(signal.aborted)return;
-  const tz=Intl.DateTimeFormat().resolvedOptions().timeZone,language=navigator.language;
-  data.geo={...environment(geo,tz,language),tz,language};
-  local();matrix();
+  if(pick)await locate(pick);
 }
-$('runNetwork').onclick=()=>execute('network',async signal=>{
-  if(jobs.has('rtc')){jobs.get('rtc').abort();jobs.delete('rtc')}
-  data={...initial(),gpu:data.gpu,dns:data.dns,down:data.down};
-  status('正在获取双栈出口并比较分流…');draw();
-  await Promise.all([collectEnv(signal),observe(signal)]);drawEnv();
-  if(signal.aborted)throw new DOMException('已取消','AbortError');
-  matrix();
+async function network(signal){
+  for(const k of ['rtc','gpu','dns','locate']){
+    jobs.get(k)?.abort();jobs.delete(k);
+  }
+  data={...initial(),down:data.down};
+  status('正在核对本机环境和网络出口…');
+  // Each result publishes independently. An unavailable service must not
+  // prevent the remaining checks from finishing or block a manual search.
+  const route=execute('route',observe,signal);
+  const tasks=[execute('env',collectEnv,signal),execute('dns',probeDNS,signal),
+    execute('rtc',probeRTC,signal),execute('gpu',probeGPU,signal)];
+  draw();
+  await route;
+  if(signal.aborted)return;
   status('正在测量五个区域的 HTTP 往返时间…');
-  await probeSpeed(signal);
-  if(signal.aborted)throw new DOMException('已取消','AbortError');
+  await Promise.all([...tasks,execute('speed',probeSpeed,signal)]);
+  if(signal.aborted)return;
   const count=Object.values(data.speed).filter(r=>r.ms!=null).length;
   status('自检结束 · '+new Date().toLocaleTimeString('zh-CN',{hour12:false})+' · '+data.r.filter(r=>r.ip).length+'/4 个出口来源返回地址 · '+count+'/5 个区域测得延迟');
-});
+}
+function startNetwork(){return execute('network',network)}
+$('runNetwork').onclick=$('homeRunEnv').onclick=startNetwork;
+$('homeClearEnv').onclick=clear;
 const reach=IPReach.mount(bindings);
 status('');draw();
+const auto=new URLSearchParams(location.search).get('auto')!=='0'&&!location.hash.startsWith('#verify=');
+window.IPLab=Object.freeze({clear,refresh(){
+  if(!auto||jobs.has('network')||$('runNetwork').disabled)return;
+  startNetwork();
+}});
 if(location.hash.startsWith('#verify=')){
   const raw=location.hash.slice(8);
   mode(3);importCode(raw,true);
   window.scrollTo(0,0);
-}
+}else if(auto)startNetwork();
 })();

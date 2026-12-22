@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  // One explicit check, four independent HTTPS observations. No provider gets
+  // Four independent HTTPS observations. No provider gets
   // an IP returned by another one. Family 0 lets the browser choose its route.
   const providers = Object.freeze([
     { id: 'ipify4', name: 'ipify IPv4', family: 4 },
@@ -33,8 +33,45 @@
     return { status: 'ok', ip: addr.ip, version: addr.version };
   }
 
+  // Pair at most one homepage run with one overlapping environment check.
+  // A refresh always gets a new round, even if the other view is still busy.
+  let waiting = null;
+  function begin(view) {
+    if (waiting && waiting.view !== view) {
+      const round = waiting;
+      waiting = null;
+      return round;
+    }
+    const round = { view, pending: new Map() };
+    waiting = round;
+    return round;
+  }
+  function shared(round, provider, signal) {
+    const { pending } = round;
+    let job = pending.get(provider.id);
+    const forget = () => {
+      if (pending.get(provider.id) === job) pending.delete(provider.id);
+    };
+    if (!job) {
+      job = { controller: new AbortController(), users: 0 };
+      pending.set(provider.id, job);
+      job.promise = observe(provider, job.controller.signal).finally(forget);
+    }
+    // Each view still races its own deadline. Release the underlying request
+    // only when both views have stopped waiting for it.
+    job.users++;
+    signal.addEventListener('abort', () => {
+      if (--job.users === 0) {
+        forget();
+        job.controller.abort();
+      }
+    }, { once: true });
+    return job.promise;
+  }
+
   async function check({ signal, onRow } = {}) {
     if (signal?.aborted) throw cancelled();
+    const round = begin('check');
     const group = new AbortController();
     const start = performance.now();
     const stop = () => group.abort();
@@ -48,7 +85,7 @@
       const rows = await Promise.all(providers.map(async provider => {
         const row = { ...provider, ip: '', version: 0, ms: 0, status: 'error', message: '' };
         try {
-          Object.assign(row, await Promise.race([ended, observe(provider, group.signal)]));
+          Object.assign(row, await Promise.race([ended, shared(round, provider, group.signal)]));
         } catch {
           row.message = '未能取得结果，请检查网络或稍后重试';
         }
@@ -60,15 +97,17 @@
       if (signal?.aborted) throw cancelled();
       return rows;
     } finally {
+      if (waiting === round) waiting = null;
       clearTimeout(timer);
       signal?.removeEventListener('abort', stop);
       stop();
     }
   }
 
-  // Lightweight homepage check. Resolve each family once. Unlike the optional
-  // route comparison, no dual-stack request is needed when IPv4 is available.
+  // The homepage alone only needs a dual-stack fallback if IPv4 fails.
   async function home({ signal, onFamily } = {}) {
+    if (signal?.aborted) throw cancelled();
+    const round = begin('home');
     async function probe(id, budget) {
       if (signal?.aborted) throw cancelled();
       const controller = new AbortController();
@@ -77,7 +116,7 @@
       const timer = setTimeout(stop, budget);
       signal?.addEventListener('abort', stop, { once: true });
       try {
-        const request = observe(providers.find(p => p.id === id), controller.signal);
+        const request = shared(round, providers.find(p => p.id === id), controller.signal);
         const result = await Promise.race([limit, request.catch(() => null)]);
         if (signal?.aborted) throw cancelled();
         return result?.status === 'ok' ? result : null;
@@ -102,9 +141,13 @@
       const row = await probe('ipify6', 5500);
       publish(6, row || await primary);
     })();
-    await Promise.all([primary, secondary]);
-    if (signal?.aborted) throw cancelled();
-    return addresses;
+    try {
+      await Promise.all([primary, secondary]);
+      if (signal?.aborted) throw cancelled();
+      return addresses;
+    } finally {
+      if (waiting === round) waiting = null;
+    }
   }
   globalThis.IPEgress = Object.freeze({ providers, check, home });
 })();

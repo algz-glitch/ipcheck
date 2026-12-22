@@ -91,7 +91,7 @@
 #dashboard .ov-action svg{transition:transform .17s ease}
 #dashboard button:is(:hover,:focus-visible) .ov-action svg{transform:translateX(3px)}
 #dashboard button:is(:hover,:focus-visible) .ov-action span{text-decoration:underline;text-underline-offset:4px}
-#dashboard ul{list-style:none;margin:0;padding:0;cursor:pointer}
+#dashboard :is(.ov-apps,.ov-speed) ul{list-style:none;margin:0;padding:0;cursor:pointer}
 #dashboard li:hover .ov-app b,#dashboard .ov-speed li:hover span:first-child{color:var(--blue)}
 #dashboard .ov-apps ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:26px}
 #dashboard .ov-apps li{
@@ -235,4 +235,50 @@
   #homeSupplement .supp-item+.supp-item{padding:12px 0 0;border:0;border-top:1px solid var(--ov-line)}
   #homeSupplement .supp-result strong{flex-basis:auto;text-align:right}
   #homeSupplement .supp-note{margin-top:4px}
+}
+
+#homeEvidence{margin-top:22px}
+#homeEvidence .diagnostics{margin:0 0 16px;gap:20px}
+#homeEvidence .diagnostics section{padding:22px 24px;border-radius:20px}
+#homeEvidence .insight{margin:0;background:color-mix(in srgb,var(--tint) 58%,var(--surface))}
+#homeEvidence :is(h3,p){margin-bottom:0}
+#homeEvidence .traits li,#homeEvidence .insight{overflow-wrap:anywhere}
+#dashboard .ov-panel.ov-local{display:block;margin-top:22px}
+#dashboard .ov-local-head,#dashboard .ov-local-head>div{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+#dashboard .ov-local-head{justify-content:space-between}
+#dashboard .ov-local-head h2{margin:0}
+#homeLocalStatus,#homeLocal p,#homeLocal dt,.ov-criteria span{color:var(--muted);font-size:13px;line-height:1.6}
+#dashboard .ov-local-head button{width:auto;color:var(--blue);font-size:13px;font-weight:550;min-height:34px}
+#dashboard #homeRunEnv{background:var(--tint);border-radius:10px;padding:0 14px}
+#dashboard #homeRunEnv:hover{background:var(--ov-track)}
+#dashboard .ov-local-head button:disabled{opacity:.5;cursor:default}
+#homeLocal p{margin:16px 0 0;font-size:12px}
+#homeLocal a{color:var(--blue);white-space:nowrap}
+.ov-local-facts,.ov-criteria{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:30px}
+.ov-local-facts{margin:20px 0 14px;padding:16px 20px;row-gap:14px;background:var(--soft);border-radius:15px}
+.ov-local-facts dd{margin:3px 0 0;font-size:14px;line-height:1.5;font-weight:550;overflow-wrap:anywhere}
+.ov-criteria>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;gap:5px 9px;padding:14px 0;border-bottom:1px solid var(--ov-line)}
+.ov-criteria b{font-size:14px;font-weight:600}
+.ov-criteria strong{font-size:13px;font-weight:550;color:var(--muted)}
+.ov-criteria span{grid-column:1/-1;overflow-wrap:anywhere}
+.ov-criteria [data-state=pass] strong{color:var(--green)}
+.ov-criteria [data-state=diff] strong{color:var(--warn)}
+.ov-criteria [data-state=pending] strong{color:var(--blue)}
+@container overview (max-width:970px){
+  #homeEvidence .diagnostics{gap:12px}
+  #homeEvidence .diagnostics section{padding:16px}
+  .ov-local-facts,.ov-criteria{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:22px}
+}
+@container overview (max-width:780px){
+  #homeEvidence .diagnostics{grid-template-columns:minmax(0,1fr)}
+  #dashboard .ov-local-head,#dashboard .ov-local-head>div{gap:10px}
+}
+@container overview (max-width:535px){
+  #homeEvidence .diagnostics section{padding:15px 13px}
+  #dashboard .ov-local-head>div:first-child{display:grid;gap:4px}
+  .ov-local-facts,.ov-criteria{grid-template-columns:minmax(0,1fr)}
+  .ov-local-facts{row-gap:9px;padding:14px}
+  .ov-local-facts dd{margin-top:0}
+  .ov-criteria>div{padding:10px 0;row-gap:2px}
+  #homeLocal p{margin-top:12px}
 }

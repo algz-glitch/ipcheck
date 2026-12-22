@@ -1,4 +1,4 @@
-// Single user-initiated observation, as documented at https://upset.dev/edns
+// Single DNS observation, as documented at https://upset.dev/edns
 (() => {
   'use strict';
   const endpoint = 'https://edns.upset.dev/';

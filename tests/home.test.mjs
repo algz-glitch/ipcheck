@@ -272,6 +272,39 @@ const enter = (get, ip) => {
   return get('homeEdit').onsubmit({preventDefault(){}});
 };
 
+test('首页直接展示住宅、风险和归属依据，手动换地址时先清空并复用报告判断',async()=>{
+  const next=deferred();
+  const {get,jobs}=mount({query:ip=>ip===v4?rows:next.promise});
+  await flush();
+  const evidence=get('homeEvidence');
+  assert.equal(evidence.hidden,false);
+  assert.equal(get('homeDialog').open,false);
+  for(const label of ['住宅特征','风险明细','原生 IP 判断','双 ISP 判断','Example &amp; Co','资料不足','未知','待确认'])
+    assert.ok(evidence.innerHTML.includes(label),label);
+  const request=enter(get,'1.1.1.1');
+  assert.equal(evidence.hidden,true);
+  assert.equal(evidence.innerHTML,'');
+  next.resolve([
+    {id:'ipquery',kind:'geo',status:'ok',data:{country:'US',asn:'7922',isp:'Comcast <Test>',flags:{proxy:false,vpn:true}}},
+    {id:'ipwho',kind:'geo',status:'ok',data:{country:'US',asn:'7922'}},
+    {id:'rdap',kind:'registry',status:'ok',data:{country:'US',org:'COMCAST-CABLE',prefix:'1.1.1.0/24'}},
+    {id:'dns',kind:'ptr',status:'ok',data:{ptr:'cpe-123.example.invalid'}}
+  ]);
+  await request;
+  assert.equal(evidence.hidden,false);
+  assert.equal(get('homeDialog').open,false);
+  assert.doesNotMatch(evidence.innerHTML,/Example &amp; Co|<Test>|data-route/);
+  const values=['Comcast &lt;Test&gt;','COMCAST-CABLE','cpe-123.example.invalid','原生特征','双 ISP 特征','已标记','未标记'];
+  for(const value of values)assert.ok(evidence.innerHTML.includes(value),value);
+  get('homeDetails').onclick();
+  const detail=get('homeBody').innerHTML;
+  for(const value of values)assert.ok(detail.includes(value),value);
+  assert.equal(jobs.length,2);
+  get('clearHome').onclick();
+  assert.equal(evidence.hidden,true);
+  assert.equal(evidence.innerHTML,'');
+});
+
 test('大号 IP 可直接查询 IPv4/IPv6，报告和返回我的 IP 互不混淆', async () => {
   const { get, jobs, visits, checks } = mount();
   await flush();

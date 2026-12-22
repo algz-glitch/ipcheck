@@ -23,10 +23,19 @@
     '<span class="ov-summary"><b></b><span class="ov-action"><span></span>' + arrow + '</span></span></button>' +
     '<div class="ov-facts">' + heading('IP 检测结果','report') +
     '<dl>'+facts.map(label=>'<div><dt>'+label+'</dt><dd></dd></div>').join('')+'</dl></div>' +
-    '<div class="ov-env">' + heading('环境检测','environment') +
+    '<div class="ov-env">' + heading('本机环境检测','environment') +
     checks.map(([icon,label,id])=>'<button class="env-path" data-go="'+id+'"><svg class="ico" aria-hidden="true"><use href="#i-'+icon+'"/></svg><span>'+label+'</span><strong></strong>'+arrow+'</button>').join('') +
     '</div><section id="homeSupplement" aria-label="补充检测" aria-live="polite" hidden></section>' +
-    '</div><div class="ov-panel ov-secondary"><div class="ov-apps">' + heading('平台解锁', 'availability') +
+    '</div><section id="homeEvidence" aria-label="住宅特征与风险明细" hidden></section>'+
+    '<section class="ov-panel ov-local" id="homeLocal" aria-label="本机环境检测">'+
+      '<div class="ov-local-head"><div><h2>本机环境检测</h2><span id="homeLocalStatus" role="status"></span></div>'+
+        '<div class="ov-local-actions"><button id="homeClearEnv" type="button" hidden>清空环境结果</button>'+
+        '<button id="homeRunEnv" type="button">开始检测</button></div></div>'+
+      '<div id="homeLocalResults" hidden><dl class="ov-local-facts">'+
+        ['浏览器与系统','本机时区与语言','HTTP 参考出口','WebRTC 公网候选','DNS 解析出口','图形渲染器'].map(name=>'<div><dt>'+name+'</dt><dd>—</dd></div>').join('')+
+      '</dl><div class="ov-criteria"></div></div>'+
+      '<p>仅反映当前设备，手动查询的 IP 不参与对比。检测会联系 Cloudflare STUN 和 upset.dev，可能显示其他网络出口。渲染指纹仅在本机计算。<a href="?auto=0">关闭自动检测</a></p>'+
+    '</section><div class="ov-panel ov-secondary"><div class="ov-apps">' + heading('平台解锁', 'availability') +
     '<ul>' + marks.map(mark => '<li><span class="ov-mark"><svg aria-hidden="true" viewBox="0 0 24 24">' + mark +
       '</svg></span><span class="ov-app"><b></b><small></small></span><span class="ov-state"></span></li>').join('') +
     '</ul></div><div class="ov-speed">' + heading('全球延迟', 'speed') +
@@ -48,22 +57,64 @@
   }
   const fields = [...root.querySelectorAll('.ov-facts dd')];
   const metrics = [...root.querySelectorAll('.env-path strong')];
-  function environment(data) {
-    const info=data.env||data.geo||data.rtc||data.gpu||data.r.length?IPConsistency.review(data):null;
+  const localValues=[...root.querySelectorAll('.ov-local-facts dd')];
+  function environment(data,jobs) {
+    const busy=jobs.has('network'),route=jobs.has('route');
+    const observed=data.r.length>0||data.rtc||data.env||data.gpu||data.geo;
+    const info=observed?IPConsistency.review(data,jobs):null;
     const rtc=data.rtc&&IPChecks.compareSTUN(data.rtc,data.r);
     const stable=data.gpu?.stable;
+    const loading=['检测中','accent'];
+    const scoring=['env','rtc','gpu','route'].some(key=>jobs.has(key));
+    const idle=[data.status?'未测得':'未检测',''];
     const states=[
-      [info?.score!=null?info.score+' / 100':info?'样本不足':'未检测',info?.diff?'alert':info?.score!=null?'accent':''],
-      [rtc?rtc[1]==='ok'?'相符':rtc[1]==='alert'?'有差异':'未判定':'未检测',rtc?.[1]],
-      [data.dns?(data.dns.ip?'已获取':'未测得'):'未检测',data.dns?.ip?'ok':''],
-      [stable?.canvas===false||stable?.webgl===false?'有差异':stable?.canvas&&stable.webgl?'三次一致':data.gpu?'样本不足':'未检测',
-        stable?.canvas===false||stable?.webgl===false?'alert':stable?.canvas&&stable.webgl?'ok':'']
+      info?.score!=null?[(scoring?'暂计 ':'')+info.score+' / 100',info.diff?'alert':'accent']:
+        busy||jobs.has('env')?loading:info?['样本不足','']:idle,
+      jobs.has('rtc')||route&&data.r.length<4&&data.rtc?.ips?.length?loading:
+        rtc?[rtc[1]==='ok'?'与 HTTP 相符':rtc[1]==='alert'?'出口不同':data.rtc.ips.length?'无法对比':'未测得',rtc[1]]:idle,
+      jobs.has('dns')?loading:data.dns?[data.dns.ip||'未测得',data.dns.ip?'accent':'']:idle,
+      jobs.has('gpu')?loading:stable?.canvas===false||stable?.webgl===false?['有差异','alert']:
+        stable?.canvas&&stable.webgl?['三次一致','ok']:data.gpu?['样本不足','']:idle
     ];
     for(const [i,[value,tone]] of states.entries()){
       metrics[i].textContent=value;
       metrics[i].dataset.tone=tone||'';
     }
-    get('.ov-env .ov-action span').textContent=info||data.dns?'查看详情':'进入检测';
+    get('.ov-env .ov-action span').textContent=busy?'检测中':info||data.dns?'查看明细':'开始检测';
+    const box=get('#homeLocalResults');
+    box.hidden=!(info||busy||data.dns||data.status||jobs.size);
+    get('#homeLocalStatus').textContent=busy?(data.testing?'正在测量五地延迟…':'正在检测本机环境…'):
+      info?'相符 '+info.match+' 项 · 有差异 '+info.diff+' 项 · 未判定 '+info.unknown+' 项':
+      data.status||'仅检查当前设备，手动查询的 IP 不参与环境检测。';
+    const fields=data.env?.groups.flatMap(group=>group.rows)||[];
+    const field=label=>fields.find(r=>r.label===label)?.value;
+    const join=values=>values.filter(Boolean).join(' · ');
+    const dns=data.dns,geo=data.geo;
+    const values=[
+      join([field('浏览器'),field('系统平台')]),
+      join([geo?.tz||field('时区'),geo?.language||field('首选语言')]),
+      join([data.ref?.ip,geo?.country]),
+      data.rtc?.ips?.join(' / ')||data.rtc?.message,
+      join([dns?.ip,dns?.located?.org,dns?.located?.country])||dns?.message,
+      data.gpu?.renderer
+    ];
+    const waiting=['env','env','route','rtc','dns','gpu'];
+    for(const [i,node] of localValues.entries()){
+      node.textContent=values[i]||(jobs.has(waiting[i])?'检测中…':data.status?'未测得':'—');
+    }
+    const checks=info?.checks||[];
+    const items=checks.map(row=>{
+      const item=document.createElement('div');
+      const label=document.createElement('b'),detail=document.createElement('span'),verdict=document.createElement('strong');
+      const state=row.status;
+      item.dataset.state=state;
+      label.textContent=row.label;
+      verdict.textContent=({pass:'相符',diff:'有差异',unknown:'未判定',pending:'检测中'})[state]||'未判定';
+      detail.textContent=row.detail;
+      item.append(label,verdict,detail);
+      return item;
+    });
+    get('.ov-criteria').replaceChildren(...items);
   }
   function home(a,identity,total) {
     get('.ov-facts .ov-action span').textContent=a?'查看报告':'检测我的 IP';
@@ -116,10 +167,10 @@
       const value = values[i];
       item.firstElementChild.textContent = text(rows?.[i]?.name) || IPLatency.nodes[i].name;
       item.querySelector('i').style.width = (value === null ? 0 : value / peak * 100) + '%';
-      item.querySelector('strong').textContent = value === null ? '—' : Math.round(value) + ' ms';
+      item.querySelector('strong').textContent = value === null ? (rows?.[i]?.state==='pending'?'测速中':rows?.[i]?.state==='done'?'未测得':'—') : Math.round(value) + ' ms';
     });
     const hasSamples = values.some(ms => ms !== null);
-    get('.ov-speed .ov-action span').textContent = hasSamples ? 'HTTP RTT' : '开始测速';
+    get('.ov-speed .ov-action span').textContent = rows?.some(r=>r.state==='pending') ? '测速中' : hasSamples ? 'HTTP RTT' : rows?.some(r=>r.state==='done')?'未测得':'开始测速';
     get('.ov-speed button').title = hasSamples ? '查看各区域 HTTP RTT 的实测样本' : '测量本机到五个区域的 HTTP RTT';
   }
 

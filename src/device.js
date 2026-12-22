@@ -1,4 +1,4 @@
-// Both checks are opt-in. Loading this file does not touch the network or graphics APIs.
+// Loading this module does not touch the network or graphics APIs.
 (() => {
   'use strict';
 
