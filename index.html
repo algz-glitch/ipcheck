@@ -1238,7 +1238,7 @@ header{background:none;border:0}
 <p>检测工具使用系统网络，浏览器代理可能采用其他线路。macOS 或 Linux 可在解压目录运行 <code>node --use-system-ca verify.cjs</code> 后导入结果码。<a href="https://github.com/algz-glitch/ipcheck/tree/main/local" target="_blank" rel="noopener noreferrer">查看源码 ↗</a></p>
 </details></article></section>
 </main>
-<footer class="wrap"><span>IPCheck <span class="ver">v5.8</span></span><button id="privacy">数据来源与隐私<svg class="ico"><use href="#i-info"/></svg></button></footer>
+<footer class="wrap"><span>IPCheck <span class="ver">v5.9</span></span><button id="privacy">数据来源与隐私<svg class="ico"><use href="#i-info"/></svg></button></footer>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="modal-head"><h2 id="modalTitle"></h2><button class="icon" id="close" aria-label="关闭"><svg class="ico"><use href="#i-x"/></svg></button></div><div id="body"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <noscript>请允许 JavaScript 运行以使用检测功能。</noscript>
@@ -1662,7 +1662,19 @@ header{background:none;border:0}
   async function read(source, ip, endpoint, signal) {
     const start = performance.now();
     const backup = backups[source.id];
-    const primary = await attempt(source, ip, endpoint, signal, backup ? 4000 : 8000);
+    let primary = await attempt(source, ip, endpoint, signal, backup ? 4000 : 8000);
+    // Sources without a backup get one retry on a transient failure, inside
+    // the same overall budget. Rate limiting is not retried (the shared
+    // cooldown already governs it) and an empty answer is a real answer.
+    if (!backup && (primary.status === 'error' || primary.status === 'timeout')) {
+      const left = Math.floor(8000 - (performance.now() - start));
+      if (left > 1500) {
+        await new Promise(r => setTimeout(r, 600));
+        check(signal);
+        const retry = await attempt(source, ip, endpoint, signal, left - 600);
+        if (retry.status === 'ok' || retry.status === 'empty') primary = retry;
+      }
+    }
     const row = { ...source, ...primary };
     const remaining = Math.floor(8000 - (performance.now() - start));
     // A valid negative PTR response is complete. The fallback shares the
@@ -3177,8 +3189,19 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
       controller.signal.addEventListener('abort', () => reject(controller.signal.reason), { once: true });
     });
     running = true;
+    let received = 0;
+    const started = performance.now();
+    const progress = n => { received = n; onProgress?.(n); };
     try {
-      return await Promise.race([stopped, measure(controller.signal, onProgress)]);
+      return await Promise.race([stopped, measure(controller.signal, progress)]);
+    } catch (err) {
+      // The 60s cap fired with a usable amount already down: report the
+      // partial figure (flagged partial) instead of no result at all.
+      if (controller.signal.reason?.name === 'TimeoutError' && received >= 1_000_000) {
+        const ms = performance.now() - started;
+        return { bytes: received, ms, mbps: received * 8 / ms / 1000, partial: true };
+      }
+      throw err;
     } finally {
       running = false;
       clearTimeout(timer);
@@ -4198,7 +4221,7 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
     check(signal);
     return {...out,ms:Math.round(performance.now()-start)};
   };
-  async function json(url,signal){
+  async function json(url,signal,accept='application/json'){
     check(signal);
     const local=new AbortController();
     const cancel=()=>local.abort();
@@ -4206,7 +4229,7 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
     const timer=setTimeout(cancel,4500);
     try {
       const res=await fetch(url,{credentials:'omit',signal:local.signal,cache:'no-store',
-        redirect:'error',referrerPolicy:'no-referrer',headers:{Accept:'application/json'}});
+        redirect:'error',referrerPolicy:'no-referrer',headers:{Accept:accept}});
       if(res.status!==200)return {code:res.status};
       if(+res.headers.get('content-length')>65536)return {};
       const body=await res.json();
@@ -4216,9 +4239,47 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
     finally {clearTimeout(timer);signal?.removeEventListener('abort',cancel)}
   }
   const normal=name=>typeof name==='string'?name.toLowerCase().replace(/\.$/,''):'';
+  const dnsRoutes=host=>[
+    'https://dns.google/resolve?name='+encodeURIComponent(host),
+    'https://cloudflare-dns.com/dns-query?name='+encodeURIComponent(host),
+    'https://dns.alidns.com/resolve?name='+encodeURIComponent(host)
+  ];
   async function dns(host,type,signal){
-    const {body,code}=await json('https://dns.google/resolve?name='+encodeURIComponent(host)+'&type='+type,signal);
-    const question=body?.Question?.[0],kind=type==='PTR'?12:1;
+    // Race two resolvers instead of trusting dns.google alone: it is a
+    // single point of failure on networks where it is unreachable.
+    // First decisive answer wins; an empty result only settles when
+    // both resolvers have answered.
+    const tries=dnsRoutes(host).map((base,i)=>
+      json(base+'&type='+type,signal,i?'application/dns-json':undefined));
+    let first={};
+    await new Promise(resolve=>{
+      let pending=tries.length,done=false;
+      const finish=()=>{if(!done){done=true;resolve()}};
+      for(const p of tries)p.then(r=>{
+        if(!done&&(r.body||r.code)){first=r;finish()}
+        else if(--pending===0)finish();
+      },()=>{if(--pending===0)finish()});
+    });
+    const {body,code}=first;
+    return dnsVerdict(body,code,host,type);
+  }
+  // Merged verdict over every resolver, for the DNSBL layer: a resolver
+  // that masks a zone's blocked signal as NXDOMAIN must not outrun the
+  // resolver that passes the signal through, so no single answer decides.
+  async function dnsAll(host,type,signal){
+    const raws=await Promise.all(dnsRoutes(host).map((base,i)=>
+      json(base+'&type='+type,signal,i?'application/dns-json':undefined).catch(()=>({}))));
+    const verdicts=raws.map(r=>dnsVerdict(r.body,r.code,host,type));
+    // A real answer from any resolver outranks another resolver's blocked
+    // signal, and a corroborated negative outranks it too: a blocked
+    // resolver returns 127.255.255.x for every query in the zone, so its
+    // signal only counts when no resolver produced a verdict at all.
+    return verdicts.find(v=>v.data?.length)||verdicts.find(v=>v.negative)||
+      (verdicts.some(v=>v.blocked)?{blocked:true}:{});
+  }
+  function dnsVerdict(body,code,host,type){
+    // AliDNS returns Question as a single object, Google/Cloudflare as an array.
+    const question=Array.isArray(body?.Question)?body.Question[0]:body?.Question,kind=type==='PTR'?12:1;
     if(code===429||code===403||body?.Status===5)return {blocked:true};
     if(!body||body.TC||![0,3].includes(body.Status)||normal(question?.name)!==host||question.type!==kind)return {};
     const answers=body.Answer??[];
@@ -4257,7 +4318,7 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
   async function reputation(ip,signal){
     const listResults=[],deadline=performance.now()+9000;
     for(const list of lists){
-      const ask=prefix=>performance.now()>=deadline?{}:dns(prefix+'.'+list.zone,'A',signal);
+      const ask=prefix=>performance.now()>=deadline?{}:dnsAll(prefix+'.'+list.zone,'A',signal);
       const valid=v=>list.accepted.some(n=>v==='127.0.0.'+n);
       // Validate both directions first. A blocked, parked or wildcard zone is unknown.
       const test=await ask('2.0.0.127');
@@ -4288,7 +4349,13 @@ globalThis.IPUnlock=Object.freeze({decode,verdict,fresh});
     const provider=ip.includes(':')?'api6':'api';
     const observed=await json('https://'+provider+'.ipify.org?format=json',signal);
     if(IPAddress.parse(observed.body?.ip)?.ip!==ip)return {status:'error',text:'无法确认本机仍使用这一出口，未查询历史库。'};
-    const {body,code}=await json('https://internetdb.shodan.io/'+ip,signal);
+    let shodanResult=await json('https://internetdb.shodan.io/'+ip,signal);
+    // One retry on a failed first attempt: a single transient drop used to
+    // silence this layer for the whole report. A 404 or a rate limit is a
+    // real answer and is not retried.
+    if(!shodanResult.body&&shodanResult.code!==404&&shodanResult.code!==429)
+      shodanResult=await json('https://internetdb.shodan.io/'+ip,signal);
+    const {body,code}=shodanResult;
     if(code===404)return {status:'empty',text:'历史库无记录，无法据此确认端口关闭。'};
     if(!body||IPAddress.parse(body.ip)?.ip!==ip||!Array.isArray(body.ports)||
       !body.ports.every(p=>Number.isInteger(p)&&p>=1&&p<=65535))
@@ -5741,7 +5808,7 @@ $('runPlatforms').onclick=$('homeRunPlatforms').onclick=startPlatforms;
 $('clearVerify').onclick=$('homeClearPlatforms').onclick=()=>{reach.clear();clearVerification();matrix();bindings()};
 function downlink(){
   const r=data.down;
-  text('downRows',r?.mbps!=null?r.mbps.toFixed(2)+' Mbps　·　'+(r.bytes/1e6).toFixed(1)+' MB　·　'+(r.ms/1000).toFixed(2)+' 秒':r?.message||'等待手动测速');
+  text('downRows',r?.mbps!=null?r.mbps.toFixed(2)+' Mbps　·　'+(r.bytes/1e6).toFixed(1)+' MB　·　'+(r.ms/1000).toFixed(2)+' 秒'+(r.partial?'　·　60 秒内未下完，按已下载部分计算':''):r?.message||'等待手动测速');
 }
 $('runDown').onclick=()=>execute('down',async signal=>{
   data.down={message:'正在连接 Cloudflare…'};downlink();
