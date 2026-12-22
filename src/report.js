@@ -87,6 +87,10 @@
     if(risk>25)cut(15,'风险分 '+risk+' / 100，高于 25','IPQuery');
     if(count<4||typeof flags.mobile!=='boolean')missing.push('完整标记');
     if(risk==null)missing.push('风险分');
+    const sample=x.sample;
+    if(sample?.status==='ok'&&sample.total>=4&&sample.completed===sample.total&&sample.resi===0)
+      cut(10,'同 /24 网段的完整抽样中未见住宅宽带反解','邻居采样');
+    else if(sample&&!['ok','na'].includes(sample.status))missing.push('完整邻居采样');
     const usable=rows.filter(r=>r.status==='ok').length>=2 && !!asn
       && (geo.n>0 || !!reg.org) && (count>0 || !!reg.org || infrastructure);
     const total=deductions.reduce((s,d)=>s+d.points,0);
@@ -104,7 +108,16 @@
     else if(usable&&(networks.conflict||geo.conflict)) reason='数据来源存在分歧，暂不判定。';
     return {score,total,deductions,missing,partial:usable&&missing.length>0,verdict,reason};
   }
-  function analyze(rows) {
+  const supplemental={neighbors:'邻居采样',shodan:'端口暴露',dnsbl:'邮件黑名单'};
+  function completeness(rows,extra) {
+    const sources=rows.map(r=>[r.name,r.status]);
+    if(extra)for(const [id,name] of Object.entries(supplemental))sources.push([name,extra[id]?.status]);
+    const na=sources.filter(([,s])=>s==='na').map(([name])=>name);
+    const missing=sources.filter(([,s])=>!['ok','empty','na'].includes(s)).map(([name])=>name);
+    const y=sources.length-na.length;
+    return {x:y-missing.length,y,missing,na};
+  }
+  function analyze(rows,extra) {
     const good=rows.filter(r=>r.status==='ok');
     const geos=good.filter(r=>r.kind==='geo').map(r=>r.data);
     const get=key=>good.find(r=>r.id===key)?.data||{};
@@ -159,7 +172,8 @@
     if (count<4) notices.push(count?'部分风险字段缺失。':'风险标记未知。');
     if (errors) notices.push(errors+' 个来源未能完成查询。');
     const tone=!good.length?'bad':conflict||hits.length||good.length<2||errors||count<4?'alert':'accent';
-    const rating=purity(rows,{asn,isp,org,geo:places,areaNames,networks,flags:f,risk,hits,count,residential,reg:get('rdap'),ptr:rows.find(r=>r.kind==='ptr')});
+    const rating=purity(rows,{sample:extra?.neighbors,asn,isp,org,geo:places,areaNames,networks,flags:f,risk,hits,count,residential,reg:get('rdap'),ptr:rows.find(r=>r.kind==='ptr')});
+    rating.completeness=completeness(rows,extra);
     if (network==='住宅宽带特征'&&rating.verdict!=='是') {
       network='运营商网络';explain=rating.reason;
     }
@@ -168,7 +182,8 @@
       tone,received:good.length,errors,geo:places,asCompare:networks};
   }
   function plain(report) {
-    const a=analyze(report.rows);
+    const a=analyze(report.rows,report.extra);
+    const {x,y,missing,na}=a.rating.completeness;
     return [
       (report.demo?'离线示例 · ':'')+report.ip+'  IPv'+report.version+'  '+report.time,
       'IP 纯度 '+(a.rating.score==null?'不评分':(a.rating.partial?'暂计 ':'')+a.rating.score+'/100')+'　住宅 IP（推断） '+a.rating.verdict+'　'+a.rating.reason,
@@ -181,8 +196,13 @@
       'IPQuery 风险分 '+(a.risk==null?'未知':a.risk+'/100'),
       a.flags.map(x=>x.name+' '+(x.value===true?'是':x.value===false?'否':'未知')).join('　'),
       ...report.rows.map(row=>join(row.name,status[row.status],...evidence(row),row.fallback)),
+      '数据完整度　'+x+' / '+y+' 项完整响应'+(missing.length?'　未核实 '+missing.join('、'):'')+(na.length?'　不适用 '+na.join('、'):''),
+      ...(report.extra?Object.entries(supplemental).map(([k,n])=>{
+        const row=report.extra[k];
+        return join(n,row?.text||'未核实',row?.items?.map(v=>v.name+' '+v.reason).join('、'),row?.ms!=null?row.ms+' ms':'');
+      }):['补充检测未执行']),
       '仅供网络诊断参考，公开记录不能证明真实住址或安全性。'
     ].join('\n');
   }
-  globalThis.IPReport=Object.freeze({analyze,evidence,plain,status});
+  globalThis.IPReport=Object.freeze({analyze,evidence,plain,status,residentialName:v=>consumerPTR.test(v)});
 })();

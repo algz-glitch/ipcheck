@@ -56,7 +56,7 @@
 <div class="examples"><span id="hint">试试这些</span><button type="button">1.1.1.1</button><button type="button">8.8.8.8</button><button type="button">2606:4700:4700::1111</button></div>
 </form>
 </section>
-<p class="privacy"><svg class="ico"><use href="#i-shield"/></svg><span>自动查询会向公开数据源发送当前出口 IP。查询结果仅保留在当前页面。</span></p>
+<p class="privacy"><svg class="ico"><use href="#i-shield"/></svg><span>基础查询会向公开数据源发送所查 IP。补充检测可在报告中按需开启。</span></p>
 <section id="results" hidden aria-label="检测报告" tabindex="-1">
 <div class="result-head"><h2 id="resultTitle">检测报告</h2><div class="actions">
 <button id="retry"><svg class="ico"><use href="#i-retry"/></svg>重新检测</button>
@@ -103,7 +103,8 @@
 <article id="resolver" class="panel block wide">
 <div class="section-head"><h2>DNS 解析出口</h2><button id="runDns" class="minor">检测 DNS</button></div>
 <div id="dnsRows" aria-live="polite"></div>
-<p class="policy">单独点击才会向 <a href="https://upset.dev/edns" target="_blank" rel="noopener noreferrer">upset.dev</a> 发起一次 DNS 测试。服务可见网页出口、递归解析器与可能附带的客户端子网。单次观测不能判定 DNS 泄漏或是否加密。</p></article>
+<button class="link" id="locateDNS" hidden>查询解析器归属并对比地区</button>
+<p class="policy">单独点击才会向 <a href="https://upset.dev/edns" target="_blank" rel="noopener noreferrer">upset.dev</a> 发起一次 DNS 测试。服务可见网页出口、递归解析器与可能附带的客户端子网。另点「查询解析器归属」才会将解析器公网 IP 发至 IPQuery。单次观测不能判定 DNS 泄漏或是否加密。</p></article>
 
 <article id="speed" class="panel block wide"><div class="section-head"><h2>全球节点 · HTTP RTT</h2><button id="runSpeed" class="minor">单独测速</button></div><div id="speedRows"></div><p id="speedInfo" class="policy">每个 AWS 区域预热后请求三次，显示成功样本的中位数。HTTP 耗时包含服务处理时间，也可能受 DNS、TLS、代理和连接复用影响。</p></article>
 <article id="downlink" class="panel block wide"><div class="section-head"><h2>下行测速 · Cloudflare</h2><button id="runDown" class="minor">开始测速</button></div>
@@ -129,7 +130,7 @@
 <p>检测工具使用系统网络，浏览器代理可能采用其他线路。macOS 或 Linux 可在解压目录运行 <code>node --use-system-ca verify.cjs</code> 后导入结果码。<a href="https://github.com/algz-glitch/ipcheck/tree/main/local" target="_blank" rel="noopener noreferrer">查看源码 ↗</a></p>
 </details></article></section>
 </main>
-<footer class="wrap"><span>IPCheck <span class="ver">v5.2</span></span><button id="privacy">数据来源与隐私<svg class="ico"><use href="#i-info"/></svg></button></footer>
+<footer class="wrap"><span>IPCheck <span class="ver">v5.3</span></span><button id="privacy">数据来源与隐私<svg class="ico"><use href="#i-info"/></svg></button></footer>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="modal-head"><h2 id="modalTitle"></h2><button class="icon" id="close" aria-label="关闭"><svg class="ico"><use href="#i-x"/></svg></button></div><div id="body"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <noscript>请允许 JavaScript 运行以使用检测功能。</noscript>

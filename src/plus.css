@@ -47,3 +47,34 @@
 }
 @media(max-width:380px){.bar .pages button{font-size:12px}}
 @media(max-width:340px){.jumpnav{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Supplementary observations keep the same hierarchy as the main IP report. */
+.rep-box{margin:17px 0 20px;padding:18px 21px;background:var(--input);border:1px solid var(--line);border-radius:15px;font-size:14px}
+.rep-head,.rep-head h3,.rep-meter,.mail-sources{display:flex;align-items:center;gap:8px}
+.rep-head{justify-content:space-between;flex-wrap:wrap;gap:14px}
+.rep-head h3{font-size:15px}
+.rep-head .ico,.rep-head h3 b,.rep-box [data-rep-state]{color:var(--blue)}
+.rep-head h3 b{font-variant-numeric:tabular-nums}
+.rep-meter{margin-top:9px;gap:4px;max-width:230px}
+.rep-meter i{height:5px;flex:1;border-radius:4px;background:var(--line)}
+.rep-meter .answered{background:#1788ed}
+.rep-head .minor{color:var(--blue);background:var(--tint);padding-inline:16px}
+.rep-box p,.rep-box [data-rep-state]:not(:empty){font-size:13px;line-height:1.65;margin:10px 0 0}
+.rep-box .rep-missing{color:var(--warn)}
+.rep-info,.rep-row small{color:var(--muted)}
+.rep-row{display:grid;align-items:start;grid-template-columns:86px minmax(0,1fr) auto;gap:13px;margin-top:13px;padding-top:13px;border-top:1px solid var(--line);line-height:1.6}
+.rep-row>div:last-of-type{text-align:right}
+.rep-row small{margin:5px 0 0;display:block;font-variant-numeric:tabular-nums}
+.mail-sources{flex-wrap:wrap;gap:7px;margin-top:8px}
+.mail-sources .tag{white-space:normal;overflow-wrap:anywhere}
+#pageReach .section-head{flex-wrap:wrap;gap:10px}
+#locateDNS{white-space:normal;text-align:left;line-height:1.55}
+@media(max-width:660px){
+  .rep-box{padding:15px}
+  .rep-head{gap:10px}
+  .rep-head .minor{font-size:13px;padding-inline:10px}
+  .rep-head h3{font-size:14px}
+  .rep-head .ico{display:none}
+  .rep-row{grid-template-columns:1fr auto;gap:6px}
+  .rep-row>div:first-of-type{grid-row:2;grid-column:1/-1;font-size:13px}
+  .rep-row small{margin:0 0 0 6px;display:inline-block}
+}

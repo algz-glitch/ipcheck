@@ -11,7 +11,7 @@ try {
 } finally {
   globalThis.fetch = original;
 }
-const { check } = globalThis.IPResolver;
+const { check, locate, compare } = globalThis.IPResolver;
 const base = 'https://edns.upset.dev/';
 const sample = 'https://test-only.edns.upset.dev/';
 const result = { dns: { ip: '1.1.1.1' } };
@@ -20,9 +20,9 @@ const response = (body = result, extra = {}) => ({
   headers: new Headers({ 'content-type': 'application/json; charset=utf-8' }),
   json: async () => body, ...extra
 });
-const fail = row => {
+const fail = (row, expectedIP = '') => {
   assert.equal(row.status, 'error');
-  assert.equal(row.ip, '');
+  assert.equal(row.ip, expectedIP);
   assert.equal(row.country, '');
   assert.equal(row.org, '');
   assert.ok(row.message);
@@ -124,4 +124,100 @@ test('9 秒超时覆盖响应体读取，即使传输忽略取消也能结束', 
   const row = await task;
   fail(row);
   assert.match(row.message, /超时/);
+});
+
+const resolver = '1.1.1.1';
+const lookupURL = ip => 'https://api.ipquery.io/' + ip;
+const record = {
+  ip: resolver, location: { country_code: 'au', country: 'Australia' },
+  isp: { isp: 'Example ISP', org: 'Example Org' }, other: 'unrelated'
+};
+const lookup = (data = record, extra = {}) => response(data, {
+  redirected: false, url: lookupURL(resolver), ...extra
+});
+
+test('单独定位只发送解析器地址，按响应中的两位地区码和运营商显示，不保留无关字段', async t => {
+  const calls = t.mock.method(globalThis, 'fetch', async () => lookup()).mock;
+  const row = await locate(resolver, { url: 'https://example.org/', edns: '192.0.2.2' });
+  assert.deepEqual(row, { status: 'ok', ip: resolver, country: 'AU', org: 'Example ISP', message: row.message });
+  assert.match(row.message, /无法单独证明/);
+  assert.equal(calls.callCount(), 1);
+  const [url, opts] = calls.calls[0].arguments;
+  assert.equal(url, lookupURL(resolver));
+  assert.deepEqual(opts, {
+    signal: opts.signal, mode: 'cors', redirect: 'error', credentials: 'omit',
+    cache: 'no-store', referrerPolicy: 'no-referrer', headers: { Accept: 'application/json' }
+  });
+});
+
+test('规范化 IPv6 后核对同一地址，组织名称可补充缺失的 ISP，国家缺失留空', async t => {
+  const ip = '2606:4700:4700::1111';
+  const calls = t.mock.method(globalThis, 'fetch', async () => lookup({
+    ip: '2606:4700:4700:0:0:0:0:1111', location: { country_code: 'XX' },
+    isp: { isp: 'unknown', org: 'Example\u202eNetwork' }
+  }, { url: lookupURL(ip) })).mock;
+  const row = await locate('2606:4700:4700:0::1111');
+  assert.equal(calls.calls[0].arguments[0], lookupURL(ip));
+  assert.deepEqual(row, { status: 'ok', ip, country: '', org: 'Example Network', message: row.message });
+  assert.equal(compare(row, 'FR').tone, '');
+});
+
+test('定位前拒绝保留地址、私网、子网、网址和非字符串，取消时不请求', async t => {
+  const calls = t.mock.method(globalThis, 'fetch', async () => lookup()).mock;
+  for (const ip of ['0.0.0.0','10.0.0.1','::1','::ffff:127.0.0.1','2001:db8::1',
+    '1.1.1.1/24',' 1.1.1.1','https://invalid/','1.1.1.1?debug',null,[resolver]]) {
+    fail(await locate(ip));
+  }
+  await assert.rejects(locate(resolver, { signal: AbortSignal.abort() }), { name: 'AbortError' });
+  assert.equal(calls.callCount(), 0);
+});
+
+test('拒绝解析器地址不匹配、错误响应、重定向和非 JSON，失败时不沿用归属', async t => {
+  let next;
+  const calls = t.mock.method(globalThis, 'fetch', async () => next).mock;
+  for (next of [
+    lookup(null), lookup({ ...record, ip: '' }), lookup({ ...record, ip: '8.8.8.8' }),
+    lookup({ ...record, ip: ' 1.1.1.1' }), lookup({ ...record, error: 'private' }),
+    lookup({ ...record, success: false }), lookup({ ip: resolver }),
+    lookup(record, { redirected: true }), lookup(record, { url: lookupURL('8.8.8.8') }),
+    lookup(record, { headers: new Headers({ 'content-type': 'text/html' }) })
+  ]) {
+    const row = await locate(resolver);
+    fail(row, resolver);
+    assert.doesNotMatch(row.message, /private|8\.8\.8\.8/);
+  }
+  const count = calls.callCount();
+  next = lookup(record, { status: 429 });
+  assert.match((await locate(resolver)).message, /受限/);
+  assert.equal(calls.callCount(), count + 1);
+});
+
+test('定位中可取消，响应体读取也受超时保护', async t => {
+  let timeout;
+  t.mock.method(globalThis, 'setTimeout', cb => { timeout = cb; });
+  const calls = t.mock.method(globalThis, 'fetch', async () =>
+    lookup(record, { json: () => new Promise(() => {}) })).mock;
+  const controller = new AbortController();
+  const pending = locate(resolver, { signal: controller.signal });
+  controller.abort();
+  await assert.rejects(pending, { name: 'AbortError' });
+  const another = locate(resolver);
+  await new Promise(resolve => setImmediate(resolve));
+  timeout();
+  const row = await another;
+  assert.equal(row.status, 'error');
+  assert.match(row.message, /超时/);
+  assert.ok(calls.calls.every(c => c.arguments[1].signal.aborted));
+});
+
+test('仅在两端均有地区依据时比较，不能把未知、失败或不支持的代码当作相符', () => {
+  const ok = { status: 'ok', country: 'US', ip: resolver };
+  assert.deepEqual(compare(ok, 'us'), { label: '国家或地区一致', tone: 'ok' });
+  assert.deepEqual(compare(ok, 'JP'), { label: '国家或地区有差异', tone: 'alert' });
+  for (const code of ['XX', 'zz', 'EU', 'UN', 'AP', 'USA', '', 5, [], null, undefined]) {
+    assert.equal(compare({ ...ok, country: code }, 'US').tone, '');
+    assert.equal(compare(ok, code).tone, '');
+  }
+  assert.deepEqual(compare({ ...ok, status: 'error' }, 'US'), { label: '国家或地区未判定', tone: '' });
+  assert.equal(compare(null, 'US').tone, '');
 });

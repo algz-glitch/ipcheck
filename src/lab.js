@@ -54,8 +54,11 @@ function bindings(){
   text('runDown',downloading?'取消下行测速':data.down?'重新测速':'开始测速');
   $('runNetwork').disabled=downloading||jobs.has('speed')||jobs.has('env');
   $('runEnv').disabled=jobs.has('network')||jobs.has('env');
+  $('runDns').disabled=jobs.has('locate');
+  $('locateDNS').hidden=jobs.has('dns')||!data.dns?.ip;
+  text('locateDNS',jobs.has('locate')?'取消归属查询':data.dns?.located?'重新查询解析器归属':'查询解析器归属并对比地区');
   text('runDns',jobs.has('dns')?'取消检测':data.dns?'重测 DNS':'检测 DNS');
-  $('clearVerify').hidden=!hasVerification();
+  $('clearVerify').hidden=!hasVerification()&&!reach.hasData();
   $('runSpeed').disabled=downloading||jobs.has('network');
   text('runNetwork',jobs.has('network')?'停止自检':data.status?'重新检测':'开始环境检测');
   text('runRTC',jobs.has('rtc')?'停止检测':data.rtc?'重测 STUN':'检测 STUN');
@@ -209,14 +212,29 @@ function resolver(){
   const result=data.dns;
   if(jobs.has('dns'))text('dnsRows','正在查询递归解析器…');
   else if(!result)text('dnsRows','等待手动检测');
-  else $('dnsRows').innerHTML=(result.status==='ok'?pair('解析器出口',result.ip):'')+'<p>'+html(result.message)+'</p>';
+  else {
+    const loc=result.located;
+    const cc=data.geo?.country||'';
+    const verdict=loc?IPResolver.compare(loc,cc):null;
+    $('dnsRows').innerHTML=(result.ip?pair('解析器出口',result.ip,loc?.org||''):'')+
+      (data.ref?pair('浏览器出口',data.ref.ip,cc||'地区未确认'):'')+
+      (loc?pair('解析器地区',loc.country||'未取得',loc.message||'IPQuery')+
+        (cc?tag(verdict.label,verdict.tone):'<p class="hint">运行环境检测取得一致的出口地区后再比较。</p>'):'')+
+      '<p>'+html(result.message)+'</p>';
+  }
 }
+$('locateDNS').onclick=()=>execute('locate',async signal=>{
+  const r=data.dns;
+  if(!r?.ip)return;
+  const located=await IPResolver.locate(r.ip,{signal});
+  if(!signal.aborted&&data.dns===r)r.located=located;
+});
 $('runDns').onclick=()=>execute('dns',async signal=>{
   data.dns=null;resolver();
   const result=await IPResolver.check({signal});
   if(!signal.aborted)data.dns=result;
 });
-$('clearVerify').onclick=()=>{clearVerification();matrix();bindings()};
+$('clearVerify').onclick=()=>{reach.clear();clearVerification();matrix();bindings()};
 function downlink(){
   const r=data.down;
   text('downRows',r?.mbps!=null?r.mbps.toFixed(2)+' Mbps　·　'+(r.bytes/1e6).toFixed(1)+' MB　·　'+(r.ms/1000).toFixed(2)+' 秒':r?.message||'等待手动测速');
@@ -239,7 +257,7 @@ function clear(){
   jobs.clear();data=initial();status('');draw();
 }
 $('clearNetwork').onclick=clear;
-addEventListener('pagehide',()=>{clearVerification();clear()});
+addEventListener('pagehide',()=>{reach.clear();clearVerification();clear()});
 async function execute(key,action){
   if(jobs.has(key)){jobs.get(key).abort();return}
   const controller=new AbortController();jobs.set(key,controller);
@@ -309,6 +327,7 @@ $('runNetwork').onclick=()=>execute('network',async signal=>{
   const count=Object.values(data.speed).filter(r=>r.ms!=null).length;
   status('自检结束 · '+new Date().toLocaleTimeString('zh-CN',{hour12:false})+' · '+data.r.filter(r=>r.ip).length+'/4 个出口来源返回地址 · '+count+'/5 个区域测得延迟');
 });
+const reach=IPReach.mount(bindings);
 status('');draw();
 if(location.hash.startsWith('#verify=')){
   const raw=location.hash.slice(8);

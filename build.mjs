@@ -9,13 +9,14 @@ const parts={
   CSS:text('style.css'), LABCSS:text('lab.css'), ICONS:text('icons.svg'),
   ART:text('art.svg').replace('<svg ', '<svg aria-hidden="true" class="sprite" width="0" height="0" '),
   LAYERS:text('layers.svg'), GLASS:text('glass.css'), OVERVIEW:text('overview.css'), PLUS:text('plus.css'),
-  SCRIPT:['address','sources','report','identity','timeline','egress','checks','unlock','latency','downlink','device','overview','environment','resolver','consistency','app','lab'].map(k=>text(k+'.js')).join('\n;\n')
+  SCRIPT:['address','sources','report','identity','timeline','egress','checks','unlock','latency','downlink','device','overview','environment','resolver','consistency','reputation','reach','app','lab'].map(k=>text(k+'.js')).join('\n;\n')
 };
 if (/<\/script/i.test(parts.SCRIPT)) throw new Error('Unexpected script end');
 // Check the combined script, including the UI code outside the unit tests.
 new Script(parts.SCRIPT, { filename: 'index.html' });
 const result=text('page.html').replace(/@@([A-Z]+)@@/g,(_,token)=>parts[token] ?? (()=>{throw Error(token)})())+'\n';
 const outputs={
+  'index.html':result.replaceAll('href="../IPCheck-Local.zip"', 'href="./IPCheck-Local.zip"'),
   'blue/index.html':result,
   'blue/ipcheck.svg':logo+'\n',
   'blue/ipcheck-dark.svg':logo.replace('color="#131e2f"','color="#f4f8fc"')+'\n',

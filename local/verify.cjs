@@ -113,6 +113,9 @@ async function check(index,request=get){
 function encode(rows){
   return 'IPC2-'+Buffer.from(JSON.stringify([Math.floor(Date.now()/1000),rows])).toString('base64url');
 }
+function resultUrl(code){
+  return 'https://algz-glitch.github.io/ipcheck/?auto=0#verify='+code;
+}
 async function main(){
   console.log('IPCheck | 匿名检测 6 个平台。只检查当前设备的网络，不使用浏览器登录状态。');
   const rows=await Promise.all(paths.map((_,i)=>check(i)));
@@ -120,7 +123,7 @@ async function main(){
   console.log('地区与套餐入口不保证账号可用。登录后的使用或会员状态需另行核验。');
   const code=encode(rows);
   if(process.argv.includes('--open')&&process.platform==='win32'){
-    const dest='https://algz-glitch.github.io/ipcheck/blue/?auto=0#verify='+code;
+    const dest=resultUrl(code);
     const path=require('node:path');
     const file=path.join(process.env.SystemRoot,'explorer.exe');
     spawn(file,[dest],{windowsHide:true,stdio:'ignore',detached:true}).on('error',()=>console.error('请在本机自检页导入下面的结果码。')).unref();
@@ -128,4 +131,4 @@ async function main(){
   if(!process.argv.includes('--summary'))console.log('\nIPCheck · 本机自检 · 导入结果码\n'+code);
 }
 if(require.main===module)main().catch(()=>{console.error('无法完成检测。');process.exitCode=1});
-module.exports={paths,labels,check,classify,encode};
+module.exports={paths,labels,check,classify,encode,resultUrl};
