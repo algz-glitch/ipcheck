@@ -220,6 +220,7 @@ footer.wrap{min-height:65px}.modal-head{padding:14px 17px}#body{padding:17px}.he
 .badge.red{background:#cf222e}
 .badge.gray{background:#6e7781}
 .badge.gold{background:linear-gradient(135deg,#9a7200,#c79a1b);box-shadow:inset 0 0 0 1px #ffffff38}
+.badge .crown{width:15px;height:15px;flex:none;margin-right:5px}
 .isp-tag{display:inline-block;background:#22b14c;color:#fff;font:700 10px/1 "Segoe UI",sans-serif;padding:3px 5px;border-radius:3px;margin-right:6px;vertical-align:2px;letter-spacing:.04em}
 .tag.limited{color:var(--sub);background:var(--soft);box-shadow:inset 0 0 0 1px var(--line)}
 .badge.inline{padding:3px 11px;font-size:12px;line-height:1.5;flex:none}
@@ -1269,7 +1270,7 @@ header{background:none;border:0}
 <p>检测工具使用系统网络，浏览器代理可能采用其他线路。macOS 或 Linux 可在解压目录运行 <code>node --use-system-ca verify.cjs</code> 后导入结果码。<a href="https://github.com/algz-glitch/ipcheck/tree/main/local" target="_blank" rel="noopener noreferrer">查看源码 ↗</a></p>
 </details></article></section>
 </main>
-<footer class="wrap"><span>IPCheck <span class="ver">v6.4</span></span><button id="privacy">数据来源与隐私<svg class="ico"><use href="#i-info"/></svg></button></footer>
+<footer class="wrap"><span>IPCheck <span class="ver">v6.6</span></span><button id="privacy">数据来源与隐私<svg class="ico"><use href="#i-info"/></svg></button></footer>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="modal-head"><h2 id="modalTitle"></h2><button class="icon" id="close" aria-label="关闭"><svg class="ico"><use href="#i-x"/></svg></button></div><div id="body"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <noscript>请允许 JavaScript 运行以使用检测功能。</noscript>
@@ -2185,7 +2186,7 @@ header{background:none;border:0}
     let native = invalid;
     if (!invalid) {
       const location = countries[0];
-      const registrationInfo = cc ? 'RDAP 登记地为 ' + cc + '。' : '未取得有效的 RDAP 登记地区。';
+      const registrationInfo = cc ? 'RDAP 登记地为 ' + cc + '（登记只到国家、不带城市，城市差异是定位库之间的分歧，不影响原生判定）。' : '未取得有效的 RDAP 登记地区。';
       if (conflict) {
         native = { value: '定位来源有分歧', detail: '定位结果分别指向 ' + countries.join('、') + '。' + registrationInfo };
       } else if (voters.size < 2) {
@@ -5228,9 +5229,11 @@ function fakeAlert(a, r, identity) {
 function reportBadges(a, r) {
   const rating = a.rating, out = [];
   const badge = (text, tone) => '<span class="badge ' + tone + '" role="listitem">' + esc(text) + '</span>';
+  const crown = '<svg class="crown" viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffe9a8" d="M3 18h18l-1.6-8.2-4.9 3.6L12 6l-2.5 7.4L4.6 9.8 3 18zm0 2h18v1.6H3V20z"/></svg>';
+  const goldBadge = (text) => '<span class="badge gold" role="listitem">' + crown + esc(text) + '</span>';
   const f = badgeFacts(a, r);
   if (fakeVerdict(a, r)) out.push(badge('疑似伪装 IP', 'red'));
-  if (rating.verdict === '是' && rating.score != null && rating.score >= 90) out.push(badge('优选住宅', 'gold'));
+  if (rating.verdict === '是' && rating.score != null && rating.score >= 90) out.push(goldBadge('优选住宅'));
   if (f.residential) out.push(badge('住宅 IP', 'core'));
   if (f.segment === '原生段') out.push(badge('原生段', 'core'));
   if (f.cpe) out.push(badge('cpe 反解', 'lite'));
