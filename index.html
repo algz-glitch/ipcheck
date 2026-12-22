@@ -210,6 +210,10 @@ footer.wrap{min-height:65px}.modal-head{padding:14px 17px}#body{padding:17px}.he
 #intro{margin-bottom:25px}
 .score-box{display:grid;grid-template-columns:1fr 1.18fr;gap:24px;padding:22px 24px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(115deg,var(--tint),var(--input) 65%);margin:16px 0 24px}
 .badges{display:flex;flex-wrap:wrap;gap:8px;margin:-4px 0 20px}
+.fake-alert{display:flex;align-items:flex-start;gap:14px;border:1.5px solid #cf222e;border-radius:12px;background:#cf222e14;padding:14px 16px;margin:-6px 0 18px}
+.fake-alert .badge.big{font-size:15px;font-weight:700;padding:8px 18px;flex:none;margin-top:1px}
+.fake-alert p{font-size:13.5px;line-height:1.75;color:var(--text)}
+@media(max-width:520px){.fake-alert{flex-direction:column;gap:9px}}
 .badge{display:inline-flex;align-items:center;border-radius:999px;padding:5px 13px;font:600 12.5px/1.55 "Segoe UI","Microsoft YaHei",sans-serif;color:#fff;white-space:nowrap;letter-spacing:.02em}
 .badge.core{background:#0b7a3e}
 .badge.lite{background:#1fa84f}
@@ -1264,7 +1268,7 @@ header{background:none;border:0}
 <p>检测工具使用系统网络，浏览器代理可能采用其他线路。macOS 或 Linux 可在解压目录运行 <code>node --use-system-ca verify.cjs</code> 后导入结果码。<a href="https://github.com/algz-glitch/ipcheck/tree/main/local" target="_blank" rel="noopener noreferrer">查看源码 ↗</a></p>
 </details></article></section>
 </main>
-<footer class="wrap"><span>IPCheck <span class="ver">v6.2</span></span><button id="privacy">数据来源与隐私<svg class="ico"><use href="#i-info"/></svg></button></footer>
+<footer class="wrap"><span>IPCheck <span class="ver">v6.3</span></span><button id="privacy">数据来源与隐私<svg class="ico"><use href="#i-info"/></svg></button></footer>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="modal-head"><h2 id="modalTitle"></h2><button class="icon" id="close" aria-label="关闭"><svg class="ico"><use href="#i-x"/></svg></button></div><div id="body"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <noscript>请允许 JavaScript 运行以使用检测功能。</noscript>
@@ -5175,10 +5179,49 @@ function badgeFacts(a, r) {
     dnsbl: bl?.hits?.length ? '黑名单命中' : bl?.status === 'ok' ? '黑名单全清' : null
   };
 }
+// "Suspected spoofed IP" verdict. The strong signal is a factual party
+// mismatch: the RDAP registrant and the announcing ASN operator are not
+// the same company (badgeFacts segment 广播段, or the dual-ISP check's
+// 未匹配双 ISP). That alone is not enough to cry fake — at least one
+// corroborating signal already computed by this page must agree, and a
+// verified native residential segment is never flagged. When the party
+// names cannot both be read (segment unknown) the verdict stays silent:
+// missing data is reported as 数据不足 elsewhere, never as fake.
+// The basis sentence is assembled from the live rows, never hard-coded.
+function fakeVerdict(a, r, identity) {
+  const f = badgeFacts(a, r);
+  if (f.segment === '原生段' && a.rating.verdict === '是') return null;
+  const strong = f.segment === '广播段' || identity?.isp?.value === '未匹配双 ISP';
+  if (!strong) return null;
+  const n = r.extra?.neighbors, bl = r.extra?.dnsbl;
+  const dnsRow = r.rows.find(x => x.id === 'dns');
+  const noPTR = dnsRow?.status === 'empty' ||
+    (dnsRow?.status === 'ok' && !String(dnsRow.data?.ptr || '').trim());
+  const support = [];
+  if (n?.status === 'ok' && n.total >= 4 && n.completed === n.total && n.resi === 0)
+    support.push('同段邻居采样 ' + n.total + ' 个地址未见一个住宅反解');
+  if (noPTR) support.push('该 IP 没有 PTR 反向域名');
+  if (a.geo?.conflict) support.push('多个定位来源对国家 / 地区有分歧');
+  if (bl?.hits?.length) support.push('被邮件黑名单列入（' + bl.hits.join('、') + '）');
+  if (!support.length) return null;
+  const okRows = r.rows.filter(x => x.status === 'ok' && x.data);
+  const regName = okRows.find(x => x.id === 'rdap')?.data?.org || '';
+  const basis = (regName && a.org ?
+    '段登记在 ' + regName + ' 名下、由 ' + a.org + ' 广播，登记与广播不是同一家——这不是运营商自家住宅段，而是代理商租段伪装住宅的典型形态。' :
+    '登记方与广播方不是同一家——这不是运营商自家住宅段，而是代理商租段伪装住宅的典型形态。') +
+    '另查：' + support.join('；') + '。';
+  return { basis };
+}
+function fakeAlert(a, r, identity) {
+  const v = fakeVerdict(a, r, identity);
+  if (!v) return '';
+  return '<div class="fake-alert" role="alert"><span class="badge red big">疑似伪装 IP</span><p>' + esc(v.basis) + '</p></div>';
+}
 function reportBadges(a, r) {
   const rating = a.rating, out = [];
   const badge = (text, tone) => '<span class="badge ' + tone + '" role="listitem">' + esc(text) + '</span>';
   const f = badgeFacts(a, r);
+  if (fakeVerdict(a, r)) out.push(badge('疑似伪装 IP', 'red'));
   if (rating.verdict === '是' && rating.score != null && rating.score >= 90) out.push(badge('优选住宅', 'gold'));
   if (f.residential) out.push(badge('住宅 IP', 'core'));
   if (f.segment === '原生段') out.push(badge('原生段', 'core'));
@@ -5267,7 +5310,7 @@ function renderReport(r) {
   return '<article class="panel report"><div class="summary-top"><div class="ip-title"><b class="mono">'+esc(r.ip)+'</b>'+
     tag('IPv'+r.version,'accent')+'<button class="icon" data-copy-ip title="复制 IP" aria-label="复制 IP">'+icon('copy')+'</button></div><small>'+
     (r.demo?'模拟数据 · 不发送查询':esc(r.time))+'　'+a.received+' / '+r.rows.length+' 个有效来源</small></div>'+
-    scoreDetail(a.rating)+reportBadges(a,r)+p0Table(a,r,identity)+
+    scoreDetail(a.rating)+fakeAlert(a,r,identity)+reportBadges(a,r)+p0Table(a,r,identity)+
     '<div class="interpretation '+a.tone+'"><b>'+(a.received<2?'证据不足':a.conflict?'来源有分歧':a.hits.length?'留意标记':'综合判断')+'</b>'+esc(a.summary)+'</div>'+
     '<div class="interpretation"><b>IPCheck 欺诈风险　'+esc(fraud.summary)+'</b>'+esc(fraud.detail)+' 分数不代表欺诈概率。</div>'+
     (r.extra?.dnsbl?.hits?.length?'<div class="interpretation bad"><b>邮件黑名单命中</b>'+esc(r.extra.dnsbl.hits.join('、'))+'。仅限制发信的策略名单不计入欺诈风险。</div>':'')+
