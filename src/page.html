@@ -6,16 +6,20 @@
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="查询公网 IPv4、IPv6 和本机出口，交叉核对归属地、运营商、ASN、网络登记和风险标记。支持批量比较与报告导出。">
-<title>IPCheck · IP 成色鉴定</title>
+<title>IPCheck · IP 纯度评分与本机网络自检</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%232759ff'/%3E%3Cpath d='M9 21l7 7 15-16' stroke='white' stroke-width='5' fill='none'/%3E%3C/svg%3E">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('ipcheck.theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch{}</script>
-<style>@@CSS@@</style>
+<style>@@CSS@@
+@@LABCSS@@</style>
 </head>
 <body>
 @@ICONS@@
 @@ART@@
 <header><div class="wrap bar">
 <div class="brand"><svg width="38" height="40" viewBox="0 0 38 40" aria-hidden="true"><defs><linearGradient id="logo" x2=".7" y2="1"><stop stop-color="#4aaaff"/><stop offset="1" stop-color="#1646f5"/></linearGradient></defs><path d="M16.5 1.9a5 5 0 0 1 5 0L34 9q2.5 1.5 2.5 4.4v13.2q0 2.9-2.5 4.4l-12.5 7.1a5 5 0 0 1-5 0L4 31q-2.5-1.5-2.5-4.4V13.4Q1.5 10.5 4 9Z" fill="url(#logo)"/><path d="m1.8 11.7 17.2 10 17.2-10L19 3Z" fill="white" opacity=".12"/><path d="m1.5 18 17.5 10.5v10L4 31q-2.5-1.5-2.5-4.4Z" fill="#1f3fec" opacity=".45"/><path d="m10.5 20 6 6L28 14.5" fill="none" stroke="white" stroke-width="4.1" stroke-linejoin="round" stroke-linecap="round"/></svg><span>IP<span>Check</span></span></div>
+<div class="pages" role="group" aria-label="功能切换">
+<button id="lookupPage" aria-pressed="true">IP 鉴定</button><button id="selfPage" aria-pressed="false">本机自检</button>
+</div>
 <nav aria-label="工具"><button id="hist"><svg class="ico"><use href="#i-history"/></svg>查询历史<span aria-hidden="true" id="count" hidden></span></button><button id="guide"><svg class="ico"><use href="#i-book"/></svg>检测说明</button><i></i><button class="icon" id="theme" aria-label="切换深色模式"><svg class="ico"><use href="#i-moon"/></svg></button></nav>
 </div></header>
 <main class="wrap">
@@ -30,8 +34,9 @@
 <g fill="none" stroke="url(#route)" stroke-width="1.55"><path d="M105 78Q188 -1 285 65Q360 6 449 83M285 65Q346 59 424 133"/><path d="M105 78Q155 88 186 159M186 159Q215 73 285 65M449 83Q411 90 424 133" stroke-dasharray="3 3"/></g>
 <use href="#node" x="105" y="78"/><use href="#node" x="285" y="65"/><use href="#node" x="449" y="83"/><use href="#node" x="186" y="159"/><use href="#node" x="424" y="133"/>
 </svg>
-<div><h1>IP 成色鉴定</h1><p>交叉核对 IP 归属地、网络类型和风险标记。</p></div>
+<div><h1 id="heading">IP 成色鉴定</h1><p id="introText">查 IP 纯度、住宅属性和每一项扣分原因。</p></div>
 </section>
+<div id="ipSpace">
 <section class="panel query" aria-label="查询 IP">
 <div class="query-head">
 <div class="modes" role="group" aria-label="检测模式">
@@ -74,8 +79,37 @@
 <button class="feature" data-topic="network"><svg class="art"><use href="#art-network"/></svg><span><b>网络属性</b><small>运营商、ASN 与 IP 段登记</small></span><svg class="ico"><use href="#i-next"/></svg></button>
 <button class="feature" data-topic="risk"><svg class="art"><use href="#art-risk"/></svg><span><b>风险标记</b><small>代理、VPN 与机房识别</small></span><svg class="ico"><use href="#i-next"/></svg></button>
 </div></section>
+<div class="jump self-link"><div><h3>当前网络是什么状态？</h3><small>对比双栈出口、WebRTC、浏览器环境和全球节点延迟。</small></div><button class="link" id="jumpSelf">本机自检<svg class="ico"><use href="#i-arrow"/></svg></button></div>
+</div>
+<section id="selfSpace" hidden aria-label="本机自检">
+<div class="panel self-launch">
+<div><h2>当前浏览器的网络</h2><p>检查 IPv4 / IPv6 出口、地区一致性、平台响应和全球延迟。手动查询的 IP 不参与本机测试。</p></div>
+<button id="runNetwork" class="primary">开始自检<svg class="ico"><use href="#i-arrow"/></svg></button>
+<div class="self-meta"><span id="networkStatus" role="status">点击后连接公开检测服务。WebRTC 和渲染指纹需另行点击。</span><button class="link" id="clearNetwork" hidden>清空本机结果</button></div>
+</div>
+<nav class="jumpnav" aria-label="自检项目"><a href="#egress">出口对比</a><a href="#browser">环境一致性</a><a href="#rtc">WebRTC</a><a href="#availability">解锁矩阵</a><a href="#speed">全球延迟</a><a href="#gpu">渲染指纹</a></nav>
+<div class="lab">
+<article id="egress" class="panel block wide">
+<div class="section-head"><h2>多源出口对比</h2><span id="routeState"></span></div>
+<div id="dual"></div><div id="egressRows"></div>
+<p class="policy">双栈服务自行选择协议。只在同一协议下比较出口，差异也可能来自负载均衡或网络切换。</p>
+</article>
+<article id="browser" class="panel block"><h2>时区与语言一致性</h2><div id="localRows"></div>
+<p class="policy">语言是个人偏好，时区也可能随旅行变化。差异不能证明伪装，不计入纯度分。</p></article>
+<article id="rtc" class="panel block"><div class="section-head"><h2>WebRTC 泄漏检测</h2><button id="runRTC" class="minor">检测 STUN</button></div>
+<div id="rtcRows" aria-live="polite"></div><p class="policy">点击后联系 Cloudflare STUN，它可能看到与浏览器不同的公网出口。只读取公网映射候选，不请求摄像头或麦克风权限。</p></article>
+<article id="availability" class="panel block wide">
+<div class="section-head"><h2>AI 与流媒体解锁矩阵</h2><span id="reference"></span></div>
+<p class="policy">地区依据本机参考出口和官方清单。网络响应仅表示浏览器收到了回复，可能包括错误页。账号登录、订阅和实际播放需到平台确认。</p>
+<div id="serviceRows"></div>
+</article>
+<article id="speed" class="panel block wide"><div class="section-head"><h2>全球节点 · HTTP RTT</h2><button id="runSpeed" class="minor">单独测速</button></div><div id="speedRows"></div><p id="speedInfo" class="policy">每个 AWS 区域预热后请求三次，显示成功样本的中位数。HTTP 耗时包含服务处理时间，也可能受 DNS、TLS、代理和连接复用影响。</p></article>
+<article id="gpu" class="panel block wide"><div class="section-head"><h2>WebGL / Canvas 渲染指纹</h2><button id="runGPU" class="minor">本机计算</button></div>
+<p class="policy">仅在本页计算固定图形的 SHA-256 摘要。不会发送、存储或加入 IP 报告。浏览器、驱动和隐私设置都可能影响结果，不能作为唯一硬件 ID。</p>
+<div id="gpuRows" aria-live="polite"></div></article>
+</div></section>
 </main>
-<footer class="wrap"><span>IPCheck <span class="ver">v4.0</span></span><button id="privacy">数据来源与隐私<svg class="ico"><use href="#i-info"/></svg></button></footer>
+<footer class="wrap"><span>IPCheck <span class="ver">v5.0</span></span><button id="privacy">数据来源与隐私<svg class="ico"><use href="#i-info"/></svg></button></footer>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="modal-head"><h2 id="modalTitle"></h2><button class="icon" id="close" aria-label="关闭"><svg class="ico"><use href="#i-x"/></svg></button></div><div id="body"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <noscript>请允许 JavaScript 运行以使用检测功能。</noscript>

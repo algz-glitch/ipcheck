@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="查询公网 IPv4、IPv6 和本机出口，交叉核对归属地、运营商、ASN、网络登记和风险标记。支持批量比较与报告导出。">
-<title>IPCheck · IP 成色鉴定</title>
+<title>IPCheck · IP 纯度评分与本机网络自检</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%232759ff'/%3E%3Cpath d='M9 21l7 7 15-16' stroke='white' stroke-width='5' fill='none'/%3E%3C/svg%3E">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('ipcheck.theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch{}</script>
 <style>*{box-sizing:border-box}
@@ -19,7 +19,7 @@ body{margin:0;background:linear-gradient(175deg,var(--sky),var(--bg) 505px) no-r
 h1,h2,h3,p,ul{margin:0}h2{font-size:20px;line-height:1.45;letter-spacing:-.35px}h3{font-size:16px}small{font-size:13.5px;color:var(--muted)}
 button,input,textarea{font:inherit;color:inherit}button{display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;appearance:none;border:none;background:none;padding:0;line-height:1.4;min-height:38px;font-weight:500;color:var(--sub);border-radius:9px;transition:background .17s,color .17s,box-shadow .17s,transform .17s}button:disabled{opacity:.5;cursor:default}button:enabled:hover,.link{color:var(--blue)}.link:hover{text-decoration:underline;text-underline-offset:4px}.link{font-size:14px;font-weight:600}button:enabled:active{transform:translateY(1px)}
 button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:3px}svg{display:block;flex-shrink:0}.sprite{position:absolute;pointer-events:none}.ico{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.icon{width:38px;flex-shrink:0}.icon:hover{background:var(--soft)}.mono,.examples button,input,textarea{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace;font-variant-numeric:tabular-nums}
-header{background:var(--header);border-bottom:1px solid var(--line)}.bar,.brand,nav,.hero,.query-head,.modes,.entry,.field,.examples,.privacy,.section-head,footer,.result-head,.actions,.modal-head,.summary-top,.ip-title,.h-row,.rline,.source,.kicker{display:flex;align-items:center}
+header{background:var(--header);border-bottom:1px solid var(--line)}.bar,.brand,nav,.hero,.query-head,.modes,.entry,.field,.examples,.privacy,.section-head,footer,.result-head,.actions,.modal-head,.summary-top,.ip-title,.h-row,.rline,.kicker{display:flex;align-items:center}
 .bar,.query-head,.section-head,footer,.result-head,.modal-head,.summary-top,.h-row,.rline{justify-content:space-between}
 .bar{height:74px}.brand{font:750 25px/1 "Segoe UI",Arial,sans-serif;letter-spacing:-1.1px;gap:10px}.brand span span{color:var(--blue)}nav{gap:28px}nav button{font-size:14px;font-weight:550}nav i{width:1px;height:20px;background:var(--line);margin-right:-12px}nav #theme .ico{width:21px;height:21px}#count{border-radius:20px;color:var(--blue);background:var(--tint);padding:1px 6px;font-size:12px}
 .hero{isolation:isolate;min-height:195px;position:relative}.hero h1{font-size:clamp(37px,3.6vw,50px);font-weight:750;line-height:1.25;letter-spacing:-1px}.hero p{margin-top:13px;color:var(--sub);font-size:16px}.map{position:absolute;width:52%;height:auto;right:0;top:50%;transform:translateY(-46%);pointer-events:none;z-index:-1;mask-image:linear-gradient(180deg,transparent 0%,#000 19%,#000 72%,transparent 96%)}
@@ -35,7 +35,7 @@ footer.wrap{border-top:1px solid var(--line);color:var(--muted);font-size:13px;m
 #results{outline:none;scroll-margin-top:12px}.result-head{flex-wrap:wrap;gap:6px}.actions{gap:16px}.actions button,.h-row button{font-size:14px}.actions .ico{width:17px}.actions .icon{width:30px}#progress:not(:empty){color:var(--sub);font-size:14px;background:var(--tint);border-radius:9px;padding:12px 16px;margin-top:12px;overflow-wrap:anywhere}
 .report{padding:26px 28px;margin-top:15px;overflow-wrap:anywhere}.ip-title{flex-wrap:wrap;gap:7px;min-width:0}.ip-title b{font-size:23px;line-height:1.35;max-width:100%}.ip-title .icon{min-height:30px;width:30px}.tag{display:inline-flex;align-items:center;gap:5px;border-radius:6px;background:var(--soft);color:var(--sub);padding:4px 9px;font:550 12px/1.45 "Segoe UI","Microsoft YaHei",sans-serif;white-space:nowrap}
 .ok{color:var(--green);background:var(--g-bg)}.alert{color:var(--warn);background:var(--w-bg)}.bad{color:var(--red);background:var(--r-bg)}.accent{color:var(--blue);background:var(--tint)}
-.summary-top{gap:12px;flex-wrap:wrap}.summary{display:grid;grid-template-columns:1.15fr 1fr 1fr 1fr;gap:22px;margin:18px 0}.stat{min-width:0;display:flex;flex-direction:column;gap:4px}.stat b{font-size:17px;line-height:1.45}.stat span{font-size:13px;color:var(--sub)}.interpretation{padding:13px 16px;border-radius:10px;font-size:14px;line-height:1.8}.interpretation b{margin-right:10px}.source-section{margin-top:23px}.source-section h3{margin-bottom:10px}.source{border-top:1px solid var(--line);gap:12px;padding:14px 0;font-size:14px;min-height:62px}.source:last-child{padding-bottom:0}.source strong{width:114px;flex-shrink:0;font-size:14px}.source div{flex:1;min-width:0}.source small{font-size:13px;display:block;margin-top:3px}.source>small{width:68px;text-align:right;margin:0}.flagbox{display:flex;gap:9px;flex-wrap:wrap;margin:10px 0}.policy{color:var(--muted);font-size:13px}.report details{margin-top:20px}.report summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--blue)}.report details p{color:var(--sub);margin-top:9px;font-size:14px}
+.summary-top{gap:12px;flex-wrap:wrap}.summary{display:grid;grid-template-columns:1.15fr 1fr 1fr 1fr;gap:22px;margin:18px 0}.stat{min-width:0;display:flex;flex-direction:column;gap:4px}.stat b{font-size:17px;line-height:1.45}.stat span{font-size:13px;color:var(--sub)}.interpretation{padding:13px 16px;border-radius:10px;font-size:14px;line-height:1.8}.interpretation b{margin-right:10px}.policy{color:var(--muted);font-size:13px}.report details{margin-top:20px}.report summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--blue)}.report details p{color:var(--sub);margin-top:9px;font-size:14px}
 .batches{margin-top:13px;overflow:hidden}.batchrow{display:grid;width:100%;grid-template-columns:1.65fr 1fr .85fr 1.4fr .15fr;gap:12px;text-align:left;padding:14px 18px;align-items:center;overflow-wrap:anywhere;border-radius:0;font-size:14px}.batchrow span{min-width:0}.batchrow+.batchrow{border-top:1px solid var(--line)}.batchrow[aria-pressed=true]{background:var(--tint);color:var(--blue);box-shadow:inset 3px 0 var(--blue)}.batchrow .ico{justify-self:end}
 dialog{width:min(500px,92%);max-height:85vh;border-radius:20px;background:var(--surface);color:var(--text);padding:0;border:1px solid var(--line);box-shadow:0 30px 90px #09173738}dialog::backdrop{background:#08163166;backdrop-filter:blur(4px)}.modal-head{position:sticky;top:0;padding:18px 22px 14px;border-bottom:1px solid var(--line);background:var(--surface)}#body{padding:22px 24px;font-size:14px;color:var(--sub);overflow-wrap:anywhere}#body h3{color:var(--text);margin:18px 0 6px}#body h3:first-child{margin-top:0}#body p{line-height:1.85;margin-bottom:8px}#body a{color:var(--blue)}#body textarea{border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:10px}#body textarea:focus{outline:2px solid var(--blue)}.h-row{gap:10px;border-bottom:1px solid var(--line);padding:11px 0}.h-row button{text-align:left;display:block;min-width:0;flex:1;overflow-wrap:anywhere}.h-row button small{display:block;margin-top:5px}.h-row button.icon{display:grid;flex:none}.h-row button b{font-size:16px}.h-row+.link{margin-top:14px}#toast{position:fixed;bottom:25px;left:50%;transform:translateX(-50%);padding:11px 21px;color:white;background:#112345;border:1px solid #435473;box-shadow:var(--shadow);font-size:14px;border-radius:10px;max-width:90%;width:max-content;z-index:3}
 @media(max-width:1040px){.feature{padding:18px 14px;gap:9px}.feature>.ico{display:none}.hero p{max-width:420px}.map{width:49%}.feature small{font-size:13px}.art{width:60px;height:60px}.hero{min-height:170px}}
@@ -45,17 +45,139 @@ dialog{width:min(500px,92%);max-height:85vh;border-radius:20px;background:var(--
 .hero{min-height:148px;overflow:hidden;margin-right:-18px}.hero h1{font-size:32px}.hero p{max-width:65%;font-size:14px;line-height:1.65;margin-top:8px}.map{width:72%;right:-23%;opacity:.85;top:45%;mask-image:linear-gradient(90deg,transparent 15%,#000 60%)}
 .panel{border-radius:15px}.query{padding:0 16px 18px}.query-head{gap:5px}.modes{gap:20px}.modes button{font-size:15px;height:55px;padding:0}.modes .ico{display:none}.link{font-size:13px;gap:5px}.entry{flex-direction:column;align-items:stretch;gap:12px;margin-top:17px}.field{min-height:52px;padding:0 7px 0 12px;border-radius:10px}.field .lead{width:18px;margin-right:8px}#paste{padding:0 6px;font-size:13px;gap:4px}#erase{width:28px}input,textarea{font-size:16px}input::placeholder,textarea::placeholder{font-size:14px}.primary{min-height:50px;font-size:16px;border-radius:10px}.examples{gap:7px;margin-top:13px}.examples button{padding:3px 7px;font-size:12px;min-height:30px}.examples span{display:none}.privacy{align-items:flex-start;line-height:1.55;font-size:12px;margin-top:13px}.privacy .ico{margin-top:1px}
 #intro,#results{margin:26px auto 34px}.features{grid-template-columns:1fr;gap:11px;margin-top:11px}.feature{flex-direction:row;align-items:center;min-height:90px;padding:11px 16px;gap:16px;border-radius:13px}.feature>.ico{display:block}.feature b{font-size:16px}.feature small{font-size:13px}.art{width:62px;height:60px}
-h2{font-size:18px}.result-head{align-items:flex-start}.actions{width:100%;justify-content:space-between;gap:4px}.actions button{font-size:13px;gap:5px}.report{padding:18px;margin-top:9px}.ip-title b{font-size:19px}.summary{gap:16px}.stat b{font-size:15px}.source{display:grid;grid-template-columns:1fr auto;gap:5px 10px}.source>div{grid-row:2;grid-column:1/-1}.source>small{display:none}.source .tag{justify-self:end}.summary-top{gap:5px}.batchrow{grid-template-columns:1fr auto;gap:5px;padding:12px 14px;font-size:13px}.batchrow .ico{display:none}.batchrow span:nth-child(2n){text-align:right}.batchrow span:first-child{grid-column:1/-1;font-weight:bold}.batchrow span:nth-child(2){text-align:left}.batchrow span:nth-child(4){text-align:left;color:var(--muted)}
+h2{font-size:18px}.result-head{align-items:flex-start}.actions{width:100%;justify-content:space-between;gap:4px}.actions button{font-size:13px;gap:5px}.report{padding:18px;margin-top:9px}.ip-title b{font-size:19px}.summary{gap:16px}.stat b{font-size:15px}.summary-top{gap:5px}.batchrow{grid-template-columns:1fr auto;gap:5px;padding:12px 14px;font-size:13px}.batchrow .ico{display:none}.batchrow span:nth-child(2n){text-align:right}.batchrow span:first-child{grid-column:1/-1;font-weight:bold}.batchrow span:nth-child(2){text-align:left}.batchrow span:nth-child(4){text-align:left;color:var(--muted)}
 footer.wrap{min-height:65px}.modal-head{padding:14px 17px}#body{padding:17px}.hero>div{width:100%}}
 @media(max-width:390px){.wrap{width:calc(100% - 28px)}.hero{margin-right:-14px}.modes{gap:15px}.query{padding:0 13px 15px}.modes button{font-size:14px}.examples{gap:5px}.examples button{font-size:11.5px;padding:4px 5px}.hero p{font-size:13px}nav{gap:10px}nav button{font-size:12px}.actions button .ico{display:none}.actions .icon .ico{display:block}.map{width:80%;right:-28%}}
 @media(max-width:355px){.brand{font-size:18px}.brand svg{width:26px}.wrap{width:calc(100% - 24px)}.hero{margin-right:-12px}nav{gap:8px}.examples button:last-child{display:none}.hero p{max-width:70%}.query-head .ico{display:none}.feature{padding:10px 12px}.actions button{font-size:12px}.field .lead{display:none}.report{padding:14px}.summary{gap:12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-.traits{display:flex;gap:12px 26px;flex-wrap:wrap;margin-bottom:10px;color:var(--sub);font-size:14px}.traits>span{display:flex;gap:8px;align-items:center}
 .ip-title{display:grid;grid-template-columns:minmax(0,auto) auto auto}.ip-title b{overflow-wrap:anywhere}
-#progress{font-variant-numeric:tabular-nums}#report{scroll-margin-top:12px}.source strong{overflow-wrap:anywhere}
+#progress{font-variant-numeric:tabular-nums}#report{scroll-margin-top:12px}
 @media(min-width:861px) and (max-height:780px){.bar{height:66px}.hero{min-height:168px}.map{width:46.5%;right:1%}.modes button{height:61px}.query{padding-bottom:21px}.entry{margin-top:21px}.features{margin-top:12px}.feature{min-height:112px;padding-block:15px}#intro{margin-top:27px;margin-bottom:28px}footer.wrap{min-height:58px}}
-@media(max-width:680px){.ip-title b{font-size:17px}.ip-title .tag{font-size:11px;padding:4px 6px}.summary-top small{font-size:12px}.ip-title{gap:5px}.traits{font-size:13px;gap:9px 18px}.traits .tag{padding:3px 6px}.source strong{width:auto}.hero p{text-wrap:balance}}
-@media print{body{background:white;color:black}header,.query,.hero,footer,.actions,.privacy,.icon,#intro,#toast{display:none!important}.panel{box-shadow:none}}</style>
+@media(max-width:680px){.ip-title b{font-size:17px}.ip-title .tag{font-size:11px;padding:4px 6px}.summary-top small{font-size:12px}.ip-title{gap:5px}.hero p{text-wrap:balance}}
+@media print{body{background:white;color:black}header,.query,.hero,footer,.actions,.privacy,.icon,#intro,#toast{display:none!important}.panel{box-shadow:none}}
+
+/* Report evidence */
+.diagnostics{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:18px;margin:20px 0 26px}
+.diagnostics section,.evidence{border:1px solid var(--line);border-radius:15px;background:var(--surface)}
+.diagnostics section{display:flex;flex-direction:column;padding:18px 21px 15px;background:linear-gradient(170deg,var(--input),var(--surface) 70%)}
+.diag-head,.evidence-head,.diag-head h3,.traits b,.response,.flagbox small{display:flex;align-items:center}
+.diag-head,.evidence-head{justify-content:space-between;gap:6px}
+.diag-head h3{gap:9px}
+.diag-head h3 .ico,.sources summary .ico:first-child{color:var(--blue);width:20px;height:20px}
+.diag-head small,.evidence-head small{font-size:13px}
+.diag-head small b{font-size:15px;color:var(--text);font-variant-numeric:tabular-nums}
+.diagnostics ul{flex:1;list-style:none;margin:12px 0;padding:0;display:grid}
+.diagnostics p{font-size:12.5px;color:var(--muted);line-height:1.6}
+.traits{grid-template-rows:repeat(3,1fr)}
+.traits li{display:grid;align-items:center;gap:12px;grid-template-columns:91px minmax(0,1fr) 76px;font-size:14px;padding:9px 0}
+.traits li+li{border-top:1px solid var(--line)}
+.traits b{justify-content:flex-end;font-size:13px;gap:4px;font-weight:550;color:var(--sub)}
+.traits .match b{color:var(--green)}.traits .unknown b{color:var(--muted)}
+.traits .ico{width:15px;height:15px;stroke-width:2.3}
+.traits small{font-size:13px}
+.flagbox{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;align-items:center}
+.flagbox li{display:grid;gap:5px;justify-items:center;border-radius:11px;padding:12px 0;color:var(--sub)}
+.flagbox li span{width:37px;height:37px;border-radius:50%;display:grid;place-items:center;background:var(--soft);margin-bottom:3px}
+.flagbox .ico{height:21px;width:21px}
+.flagbox b{font-size:14px;font-weight:550;color:var(--text)}
+.flagbox small{font-size:12px;gap:5px;color:inherit}
+.flagbox small:before,.response:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor}
+.flagbox .clear small,.response.received{color:var(--green)}
+.flagbox .flagged{background:var(--w-bg);color:var(--warn)}
+.flagbox .flagged span{background:color-mix(in srgb,var(--warn) 11%,transparent)}
+.flagbox .mobile{color:var(--blue);background:var(--tint)}
+.evidence-head{margin-bottom:12px}
+.evidence{overflow:hidden}
+.evidence .sources{margin:0}
+.evidence .sources+.sources{border-top:1px solid var(--line)}
+.sources summary{display:grid;grid-template-columns:auto auto 1fr auto;gap:12px;align-items:center;list-style:none;padding:15px 20px;color:var(--text);font-size:15px}
+.sources summary::-webkit-details-marker{display:none}
+.sources summary:hover,.sources[open] summary{background:var(--input)}
+.sources summary:focus-visible{outline-offset:-3px}
+.sources summary small{text-align:right;font-size:13px;font-weight:400}
+.sources summary .ico:last-child{height:16px;width:16px;color:var(--muted);transition:transform .16s;transform:rotate(90deg)}
+.sources[open] summary .ico:last-child{transform:rotate(270deg)}
+.source-list{padding:0 20px}
+.source{display:grid;align-items:center;grid-template-columns:115px minmax(0,1fr) auto 78px;gap:10px;padding:13px 0;font-size:14px}
+.source+.source{border-top:1px solid var(--line)}
+.source small{display:block;font-size:13px}
+.source>small{text-align:right;font-variant-numeric:tabular-nums}
+.source div small{margin-top:3px}
+.response{gap:7px;font-size:13px;color:var(--muted)}
+.response.failed,.sources .caution{color:var(--warn)}
+@media(max-width:960px){
+  .diagnostics{gap:12px}.diagnostics section{padding:16px}
+  .traits li{gap:5px;grid-template-columns:85px minmax(0,1fr) 72px;font-size:13px}
+  .flagbox{gap:2px}.flagbox b{font-size:13px}
+}
+@media(max-width:800px){
+  .diagnostics{grid-template-columns:1fr}.diagnostics ul{margin:9px 0}
+  .flagbox li{padding:10px 0}.source{grid-template-columns:95px minmax(0,1fr) auto 70px}
+}
+@media(max-width:680px){
+  .diagnostics{margin:16px 0 22px}.diagnostics section{padding:14px}
+  .diag-head h3,.evidence-head h3{font-size:15px}.diag-head small,.evidence-head small,.diagnostics p,.traits small,.traits b{font-size:12px}
+  .traits li{grid-template-columns:1fr auto;gap:2px 6px;padding:8px 0}
+  .traits li small{grid-row:2;grid-column:1}.traits li b{grid-column:2;grid-row:1/span 2}
+  .flagbox b,.flagbox small{font-size:12px}.flagbox small:before{display:none}
+  .flagbox li span{width:32px;height:32px}.flagbox .ico{width:18px;height:18px}
+  .sources summary{grid-template-columns:auto 1fr auto;gap:2px 9px;padding:12px 14px;font-size:14px}
+  .sources summary small{grid-column:2;grid-row:2;text-align:left;font-size:12px}
+  .sources summary .ico:last-child{grid-column:3;grid-row:1/span 2}
+  .source-list{padding:0 14px}.source{grid-template-columns:1fr auto auto;gap:5px 10px;font-size:13px;padding:12px 0}
+  .source small,.response{font-size:12px}.source div{grid-row:2;grid-column:1/-1}
+}
+@media(max-width:390px){
+  .diagnostics section{padding:12px 10px}.flagbox{margin-inline:-4px!important}.flagbox b,.flagbox small{font-size:11px}
+}
+@media print{.diagnostics,.source{break-inside:avoid}.sources::details-content{display:block;content-visibility:visible}}
+.pages{display:flex;align-self:stretch;gap:24px;margin-left:46px;margin-right:auto}
+.pages button{font-size:15px;position:relative;font-weight:600}
+.pages button[aria-pressed=true]{color:var(--blue)}
+.pages button[aria-pressed=true]:after{content:"";position:absolute;bottom:0;width:100%;height:3px;border-radius:4px 4px 0 0;background:currentColor}
+.self-link{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;margin:24px 0 35px;color:var(--sub)}
+.self-link h3{margin-bottom:2px;font-size:15px;color:var(--text)}
+#intro{margin-bottom:25px}
+.score-box{display:grid;grid-template-columns:1fr 1.18fr;gap:24px;padding:22px 24px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(115deg,var(--tint),var(--input) 65%);margin:16px 0 24px}
+.score-main{display:flex;align-items:center;gap:24px}.score-main>div:first-child{flex-shrink:0;text-align:center;font-size:14px}.score-main p,.score-list>p{font-size:14px;color:var(--sub);line-height:1.7;margin-top:6px}
+.ring{width:122px;height:122px;position:relative;display:grid;place-items:center;margin-bottom:4px}
+.ring svg{position:absolute;inset:0;width:100%;height:100%}.ring b{font:700 37px/1.2 "Segoe UI",sans-serif;letter-spacing:-1.5px}.ring small{display:block;font-size:12px}
+.score-main h2{font-size:26px;line-height:1.45}.score-main h2 small{font-size:12px;font-weight:400;letter-spacing:0}
+.grade-yes{color:var(--green)}.grade-no{color:var(--red)}.grade-unknown{color:var(--warn)}
+.score-list{border-left:1px solid var(--line);padding-left:24px}.score-list ul{list-style:none;padding:0;font-size:14px}
+.score-list li{display:flex;align-items:baseline;gap:10px;margin-top:8px}.score-list li b{color:var(--red);font:650 15px/1.6 Consolas,monospace;min-width:32px}
+.score-list li small{font-size:12px;display:inline-block}.score-list .policy{color:var(--muted);font-size:12px}.score-list .link{font-size:13px;min-height:31px;margin-top:5px}.score-list .ico{width:15px}
+.batchrow{grid-template-columns:1.55fr .85fr .7fr 1.55fr .15fr}
+.self-launch{display:grid;grid-template-columns:1fr auto;gap:14px 36px;align-items:center;padding:25px 28px 17px}
+.self-launch p,.hint,#rtcRows{font-size:14px;color:var(--sub);margin-top:7px}.self-launch .primary{min-height:50px;min-width:145px;font-size:16px}.self-meta{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding-top:12px;font-size:13px;color:var(--sub);border-top:1px solid var(--line)}.self-meta button{font-size:13px;min-height:27px}
+.jumpnav{background:var(--bg);border:1px solid var(--line);display:flex;flex-wrap:wrap;gap:7px;justify-content:space-between;margin:20px auto;border-radius:14px;padding:6px}
+.jumpnav a{flex:auto;white-space:nowrap;text-align:center;font-weight:600;color:var(--sub);padding:9px 11px;text-decoration:none;font-size:14px;border-radius:9px}
+.jumpnav a:hover{color:var(--blue);background:var(--tint)}
+.lab{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-bottom:40px}
+.wide{grid-column:1/-1}.block{padding:24px 28px;scroll-margin-top:15px;overflow-wrap:anywhere;min-width:0}.block h2{font-size:18px}.block .section-head{gap:10px;flex-wrap:wrap;margin-bottom:10px}.minor{border:1px solid var(--line);background:var(--tint);color:var(--blue);font-size:14px;min-height:36px;padding:6px 14px}.minor:enabled:hover{border-color:currentColor}
+.block p.policy{margin-top:11px}.lab #dual{margin:18px 0 14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.address-box{background:var(--tint);color:var(--blue);border-radius:12px;padding:17px 19px;display:flex;align-items:center;justify-content:space-between;gap:10px}.address-box:last-child{background:var(--soft);color:var(--text)}
+.address-box .link{flex-shrink:0}.address-box span{display:block;color:var(--sub);font-size:13px;margin-bottom:2px}.address-box strong{font-size:18px;overflow-wrap:anywhere}
+.observed,.kv,.matrix-row,.speed-row{display:grid;grid-template-columns:1.1fr 3fr .85fr .65fr;align-items:center;gap:8px 18px;padding:13px 0;font-size:14px}
+.observed+.observed,.kv+.kv,.matrix-row+.matrix-row,.speed-row+.speed-row{border-top:1px solid var(--line)}.observed small{text-align:right}.observed .tag{justify-self:start}
+.kv{grid-template-columns:95px 1fr}.kv>span,.observed>span:not(.tag):not(.mono){color:var(--sub)}.kv>div{font-weight:600;min-width:0}.kv small{display:block;font-weight:400;margin-top:3px;font-size:13px}
+#gpu .kv>div{font:14px/1.6 Consolas,monospace;user-select:all}
+#serviceRows,#speedRows,#localRows,#rtcRows,#gpuRows:not(:empty){margin-top:15px}.matrix-row{grid-template-columns:1.3fr 1fr 1fr .65fr}.matrix-row a{color:var(--text);text-decoration:none;font-weight:600}.matrix-row a:hover{color:var(--blue);text-decoration:underline}.matrix-row .official{text-align:right;color:var(--blue);font-size:13px;font-weight:500}.matrix-row small{margin-left:10px;font-weight:400;font-size:12px}.matrix-head{font-size:13px;color:var(--muted);padding-top:5px}.matrix-head span:last-child{text-align:right}.matrix-row .tag{white-space:normal}
+.speed-row{grid-template-columns:1.25fr 2.2fr .85fr 1.5fr .65fr}.speed-row small{margin-left:10px;font-size:13px}.speed-row>div:last-child{text-align:right}.track{height:8px;border-radius:8px;background:var(--soft);overflow:hidden}.track i{display:block;background:linear-gradient(90deg,#468ef4,#275eed);height:100%;border-radius:8px}
+@media(max-width:960px){.score-box{grid-template-columns:1fr 1.28fr;gap:15px;padding:18px}.score-main{gap:14px}.ring{width:105px;height:105px}.score-list{padding-left:16px}.score-main h2 small{display:block}.pages{gap:18px;margin-left:30px}.block{padding:20px}.matrix-row small,.speed-row b+small{display:block;margin-left:0}.observed{grid-template-columns:1.4fr 2fr .8fr .75fr}.speed-row{gap:10px}.jumpnav a{padding:8px}}
+@media(max-width:800px){.score-box{grid-template-columns:1fr}.score-list{padding-left:0;padding-top:14px;border-left:none;border-top:1px solid var(--line)}.score-main h2 small{display:inline}.lab{grid-template-columns:minmax(0,1fr);gap:15px}.bar nav{gap:12px}.bar nav i{display:none}.pages{gap:15px;margin-left:20px}}
+@media(max-width:680px){
+.bar{height:auto;flex-wrap:wrap;padding-top:10px;gap:5px}.pages{order:3;flex:0 0 100%;margin:0;justify-content:center;gap:8px}.pages button{flex:1;height:42px;font-size:14px}.bar nav{gap:12px}.hero{min-height:122px}
+.self-link{margin:22px 0;gap:4px}.self-link small{font-size:13px}
+.score-box{padding:14px;margin:12px 0 17px;border-radius:12px}.score-main{gap:15px}.score-main p,.score-list>p,.score-list li{font-size:13px}.score-main h2{font-size:21px}.score-main h2 small{display:block;margin-top:2px}.score-main>div:first-child{font-size:13px}.score-list h3{font-size:15px}.score-list li{gap:3px}.score-list .policy{font-size:12px}.score-list li small{font-size:11px}.score-list .section-head{gap:6px;flex-wrap:wrap}
+.ring{width:89px;height:89px}.ring b{font-size:29px}.ring small{font-size:11px}.batchrow{grid-template-columns:1fr auto}.batchrow span:nth-child(4){grid-column:1/-1;font-weight:600}
+.self-launch{grid-template-columns:1fr;padding:18px;gap:12px}.self-launch h2{font-size:17px}.self-launch p{font-size:13px}.self-meta{font-size:12px}.self-launch .primary{min-height:46px}.jumpnav{margin:15px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:5px;gap:4px}.jumpnav a{font-size:13px;padding:9px 3px}.block{padding:17px}.block h2{font-size:16px}.block .minor{font-size:13px;padding:5px 10px}.lab #dual{grid-template-columns:1fr;gap:10px;margin-top:12px}.address-box{padding:11px 14px}.address-box strong{font-size:16px}.observed{font-size:13px;grid-template-columns:1fr auto auto;padding:11px 0}.observed>span:not(.tag){grid-row:2;grid-column:1/-1}.observed small,.observed .tag,.matrix-row .tag{font-size:12px}
+.kv{grid-template-columns:73px 1fr;gap:10px;padding:12px 0;font-size:13px}#gpu .kv>div{font-size:12px}
+.matrix-row{grid-template-columns:1fr auto;gap:6px 8px}.matrix-row .site{font-size:14px}.matrix-row .site small{display:inline;margin-left:6px}.matrix-row .official{grid-column:2;grid-row:1;font-size:12px}.matrix-row>div:nth-child(3){text-align:right}.matrix-head{display:none}.matrix-row .tag{padding:4px 7px}
+.speed-row{grid-template-columns:1fr auto auto;gap:7px}.speed-row .track{grid-row:2;grid-column:1/-1}.speed-row>small{grid-row:3;grid-column:1/-1;margin:0}.speed-row b+small{display:inline;margin-left:7px}.speed-row>div:last-child:empty{display:none}
+}
+@media(max-width:370px){.block,.report{padding:13px}.ring{width:75px;height:75px}.ring b{font-size:24px}.ring small{font-size:10px}.score-main{gap:10px}.score-main p{font-size:12px}.score-box{padding:12px}.score-main h2{font-size:18px}.bar nav{gap:9px}.matrix-row .tag{font-size:11px}.matrix-row .site small{display:none}}
+@media print{.self-link,.jumpnav,.minor{display:none}.score-box{break-inside:avoid}}</style>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="sprite" width="0" height="0">
@@ -78,6 +200,14 @@ footer.wrap{min-height:65px}.modal-head{padding:14px 17px}#body{padding:17px}.he
 <symbol id="i-retry" viewBox="0 0 24 24"><path d="M3.5 9a9 9 0 1 1 .5 8M3 3v7h7"/></symbol>
 <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
 <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="m2.5 11 9.5-8 9.5 8M5 9v10q0 2 2 2h3v-7h4v7h3q2 0 2-2V9"/></symbol>
+<symbol id="i-proxy" viewBox="0 0 24 24"><path d="M3 7h17l-4-4m4 4-4 4m5 6H4l4 4m-4-4 4-4"/></symbol>
+<symbol id="i-vpn" viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/><rect x="4" y="10" width="16" height="11" rx="2.5"/></symbol>
+<symbol id="i-hosting" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.2M7 17.5h.2M15 6.5h2M15 17.5h2"/></symbol>
+<symbol id="i-tor" viewBox="0 0 24 24"><path d="M12 2C12 7 4 8 4 14a8 8 0 0 0 16 0C20 8 12 7 12 2Z"/><path d="M12 8c0 2-4 3-4 6a4 4 0 0 0 8 0c0-3-4-4-4-6Zm0 6v2"/></symbol>
+<symbol id="i-mobile" viewBox="0 0 24 24"><rect x="5.5" y="2" width="13" height="20" rx="2.5"/><path d="M11 18.5h2M10 5h4"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></symbol>
+<symbol id="i-dash" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
 </svg>
 <svg aria-hidden="true" class="sprite" width="0" height="0" xmlns="http://www.w3.org/2000/svg">
   <defs>
@@ -229,6 +359,9 @@ footer.wrap{min-height:65px}.modal-head{padding:14px 17px}#body{padding:17px}.he
 </svg>
 <header><div class="wrap bar">
 <div class="brand"><svg width="38" height="40" viewBox="0 0 38 40" aria-hidden="true"><defs><linearGradient id="logo" x2=".7" y2="1"><stop stop-color="#4aaaff"/><stop offset="1" stop-color="#1646f5"/></linearGradient></defs><path d="M16.5 1.9a5 5 0 0 1 5 0L34 9q2.5 1.5 2.5 4.4v13.2q0 2.9-2.5 4.4l-12.5 7.1a5 5 0 0 1-5 0L4 31q-2.5-1.5-2.5-4.4V13.4Q1.5 10.5 4 9Z" fill="url(#logo)"/><path d="m1.8 11.7 17.2 10 17.2-10L19 3Z" fill="white" opacity=".12"/><path d="m1.5 18 17.5 10.5v10L4 31q-2.5-1.5-2.5-4.4Z" fill="#1f3fec" opacity=".45"/><path d="m10.5 20 6 6L28 14.5" fill="none" stroke="white" stroke-width="4.1" stroke-linejoin="round" stroke-linecap="round"/></svg><span>IP<span>Check</span></span></div>
+<div class="pages" role="group" aria-label="功能切换">
+<button id="lookupPage" aria-pressed="true">IP 鉴定</button><button id="selfPage" aria-pressed="false">本机自检</button>
+</div>
 <nav aria-label="工具"><button id="hist"><svg class="ico"><use href="#i-history"/></svg>查询历史<span aria-hidden="true" id="count" hidden></span></button><button id="guide"><svg class="ico"><use href="#i-book"/></svg>检测说明</button><i></i><button class="icon" id="theme" aria-label="切换深色模式"><svg class="ico"><use href="#i-moon"/></svg></button></nav>
 </div></header>
 <main class="wrap">
@@ -243,8 +376,9 @@ footer.wrap{min-height:65px}.modal-head{padding:14px 17px}#body{padding:17px}.he
 <g fill="none" stroke="url(#route)" stroke-width="1.55"><path d="M105 78Q188 -1 285 65Q360 6 449 83M285 65Q346 59 424 133"/><path d="M105 78Q155 88 186 159M186 159Q215 73 285 65M449 83Q411 90 424 133" stroke-dasharray="3 3"/></g>
 <use href="#node" x="105" y="78"/><use href="#node" x="285" y="65"/><use href="#node" x="449" y="83"/><use href="#node" x="186" y="159"/><use href="#node" x="424" y="133"/>
 </svg>
-<div><h1>IP 成色鉴定</h1><p>交叉核对 IP 归属地、网络类型和风险标记。</p></div>
+<div><h1 id="heading">IP 成色鉴定</h1><p id="introText">查 IP 纯度、住宅属性和每一项扣分原因。</p></div>
 </section>
+<div id="ipSpace">
 <section class="panel query" aria-label="查询 IP">
 <div class="query-head">
 <div class="modes" role="group" aria-label="检测模式">
@@ -287,8 +421,37 @@ footer.wrap{min-height:65px}.modal-head{padding:14px 17px}#body{padding:17px}.he
 <button class="feature" data-topic="network"><svg class="art"><use href="#art-network"/></svg><span><b>网络属性</b><small>运营商、ASN 与 IP 段登记</small></span><svg class="ico"><use href="#i-next"/></svg></button>
 <button class="feature" data-topic="risk"><svg class="art"><use href="#art-risk"/></svg><span><b>风险标记</b><small>代理、VPN 与机房识别</small></span><svg class="ico"><use href="#i-next"/></svg></button>
 </div></section>
+<div class="jump self-link"><div><h3>当前网络是什么状态？</h3><small>对比双栈出口、WebRTC、浏览器环境和全球节点延迟。</small></div><button class="link" id="jumpSelf">本机自检<svg class="ico"><use href="#i-arrow"/></svg></button></div>
+</div>
+<section id="selfSpace" hidden aria-label="本机自检">
+<div class="panel self-launch">
+<div><h2>当前浏览器的网络</h2><p>检查 IPv4 / IPv6 出口、地区一致性、平台响应和全球延迟。手动查询的 IP 不参与本机测试。</p></div>
+<button id="runNetwork" class="primary">开始自检<svg class="ico"><use href="#i-arrow"/></svg></button>
+<div class="self-meta"><span id="networkStatus" role="status">点击后连接公开检测服务。WebRTC 和渲染指纹需另行点击。</span><button class="link" id="clearNetwork" hidden>清空本机结果</button></div>
+</div>
+<nav class="jumpnav" aria-label="自检项目"><a href="#egress">出口对比</a><a href="#browser">环境一致性</a><a href="#rtc">WebRTC</a><a href="#availability">解锁矩阵</a><a href="#speed">全球延迟</a><a href="#gpu">渲染指纹</a></nav>
+<div class="lab">
+<article id="egress" class="panel block wide">
+<div class="section-head"><h2>多源出口对比</h2><span id="routeState"></span></div>
+<div id="dual"></div><div id="egressRows"></div>
+<p class="policy">双栈服务自行选择协议。只在同一协议下比较出口，差异也可能来自负载均衡或网络切换。</p>
+</article>
+<article id="browser" class="panel block"><h2>时区与语言一致性</h2><div id="localRows"></div>
+<p class="policy">语言是个人偏好，时区也可能随旅行变化。差异不能证明伪装，不计入纯度分。</p></article>
+<article id="rtc" class="panel block"><div class="section-head"><h2>WebRTC 泄漏检测</h2><button id="runRTC" class="minor">检测 STUN</button></div>
+<div id="rtcRows" aria-live="polite"></div><p class="policy">点击后联系 Cloudflare STUN，它可能看到与浏览器不同的公网出口。只读取公网映射候选，不请求摄像头或麦克风权限。</p></article>
+<article id="availability" class="panel block wide">
+<div class="section-head"><h2>AI 与流媒体解锁矩阵</h2><span id="reference"></span></div>
+<p class="policy">地区依据本机参考出口和官方清单。网络响应仅表示浏览器收到了回复，可能包括错误页。账号登录、订阅和实际播放需到平台确认。</p>
+<div id="serviceRows"></div>
+</article>
+<article id="speed" class="panel block wide"><div class="section-head"><h2>全球节点 · HTTP RTT</h2><button id="runSpeed" class="minor">单独测速</button></div><div id="speedRows"></div><p id="speedInfo" class="policy">每个 AWS 区域预热后请求三次，显示成功样本的中位数。HTTP 耗时包含服务处理时间，也可能受 DNS、TLS、代理和连接复用影响。</p></article>
+<article id="gpu" class="panel block wide"><div class="section-head"><h2>WebGL / Canvas 渲染指纹</h2><button id="runGPU" class="minor">本机计算</button></div>
+<p class="policy">仅在本页计算固定图形的 SHA-256 摘要。不会发送、存储或加入 IP 报告。浏览器、驱动和隐私设置都可能影响结果，不能作为唯一硬件 ID。</p>
+<div id="gpuRows" aria-live="polite"></div></article>
+</div></section>
 </main>
-<footer class="wrap"><span>IPCheck <span class="ver">v4.0</span></span><button id="privacy">数据来源与隐私<svg class="ico"><use href="#i-info"/></svg></button></footer>
+<footer class="wrap"><span>IPCheck <span class="ver">v5.0</span></span><button id="privacy">数据来源与隐私<svg class="ico"><use href="#i-info"/></svg></button></footer>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="modal-head"><h2 id="modalTitle"></h2><button class="icon" id="close" aria-label="关闭"><svg class="ico"><use href="#i-x"/></svg></button></div><div id="body"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <noscript>请允许 JavaScript 运行以使用检测功能。</noscript>
@@ -504,7 +667,7 @@ footer.wrap{min-height:65px}.modal-head{padding:14px 17px}#body{padding:17px}.he
         credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store'
       });
       if (res.status === 429) throw rateLimit(host, res);
-      if (res.status === 404 || res.status === 204) throw new SourceError('empty');
+      if (res.status === 404 || res.status === 204) throw new SourceError(['dns.google','cloudflare-dns.com'].includes(host)?'error':'empty');
       if (!res.ok) throw new SourceError('error', '服务返回 HTTP ' + res.status);
       const body = await res.json();
       if (!body || typeof body !== 'object' || Array.isArray(body)) throw new SourceError('error');
@@ -537,6 +700,17 @@ footer.wrap{min-height:65px}.modal-head{padding:14px 17px}#body{padding:17px}.he
     const code = text(value).toUpperCase();
     return /^[A-Z]{2}$/.test(code) && !['ZZ', 'XX'].includes(code) ? code : '';
   }
+  function timezone(value) {
+    // Never turn an offset, an abbreviation or a missing field into the
+    // browser's own time zone. Compare aliases using this browser's tzdata.
+    const id = text(value);
+    if (!/^(?:UTC|GMT|[A-Za-z_]+(?:\/[A-Za-z0-9_+-]+)+)$/.test(id)) return '';
+    try {
+      return new Intl.DateTimeFormat('en', { timeZone: id }).resolvedOptions().timeZone;
+    } catch {
+      return '';
+    }
+  }
   function parseGeo(id, body, ip) {
     if (globalThis.IPAddress.parse(text(body.ip))?.ip !== ip) {
       throw new SourceError('error', '返回地址缺失或与本次查询不符');
@@ -545,6 +719,7 @@ footer.wrap{min-height:65px}.modal-head{padding:14px 17px}#body{padding:17px}.he
       const field = value => /^(?:nil|null|unknown)$/i.test(text(value)) ? '' : text(value);
       return defined({
         country: country(body.country_code), region: field(body.region), city: field(body.city),
+        timezone: timezone(body.timezone),
         asn: asn(body.asn), org: field(body.organization_name) || field(body.organization).replace(/^AS\d+\s+/i, '')
       });
     }
@@ -554,6 +729,7 @@ footer.wrap{min-height:65px}.modal-head{padding:14px 17px}#body{padding:17px}.he
     const data = defined({
       country: country(id === 'ipinfo' ? place?.country : place?.country_code),
       region: text(place?.region || place?.state), city: text(place?.city),
+      timezone: timezone(id === 'ipwho' ? body.timezone?.id : place?.timezone),
       asn: asn(network?.asn || info?.[1]),
       org: text(id === 'ipinfo' ? info?.[2] || body.org : network?.org),
       isp: text(network?.isp)
@@ -745,6 +921,79 @@ footer.wrap{min-height:65px}.modal-head{padding:14px 17px}#body{padding:17px}.he
   const cloud = new Set(['16509','14618','8075','14061','63949','24940','16276','20473','31898','45102','53667','9009','37963','45090','396982']);
   const backbone = new Set(['13335','15169','19281','715','36183','20940']);
   const carrier = new Set(['7922','22773','7018','701','20115','10796','11427','33363','7012','19262','4837','4134','9808','4809','4766','3320','2856','6830']);
+  // The score counts observable evidence. Missing fields never stand for
+  // negative flags. A partial score is an upper bound, not a confidence.
+  function range(text) {
+    const m=/^([a-f0-9:.]+)\/(\d{1,3})$/i.exec(text||'');
+    if(!m)return;
+    let str;
+    if(m[1].includes(':')){
+      const sides=m[1].split('::'),a=sides[0]?sides[0].split(':'):[],b=sides[1]?sides[1].split(':'):[];
+      const add=8-a.length-b.length;
+      if(sides.length>2||add<0||(sides.length===1?add!==0:add<1))return;
+      const groups=[...a,...Array(add).fill('0'),...b];
+      if(groups.some(g=>!/^\w{1,4}$/.test(g)))return;
+      str=groups.map(g=>parseInt(g,16).toString(2).padStart(16,'0')).join('');
+    }else{
+      const parts=m[1].split('.');
+      if(parts.length!==4||parts.some(p=>!/^\d{1,3}$/.test(p)||+p>255))return;
+      str=parts.map(p=>(+p).toString(2).padStart(8,'0')).join('');
+    }
+    const n=Number(m[2]);
+    if(n>str.length||str.slice(n).includes('1'))return;
+    return {n,net:str.slice(0,n),family:str.length};
+  }
+  function purity(rows, x) {
+    const {asn,isp,org,geo,areaNames,networks,flags,risk,hits,count,residential,reg,ptr}=x;
+    const deductions=[],missing=[];
+    const cut=(points,reason,source)=>deductions.push({points,reason,source});
+    const infrastructure=backbone.has(asn)||cloud.has(asn);
+    const accessReg=registrars.test(reg.org||'');
+    const businessReg=/\b(?:hosting|amazon|microsoft|google|cloudflare|digitalocean|hetzner|akamai|ipxo|datacent(?:er|re)|university|college|vultr|ip lease|ovh)\b/i.test(reg.org||'');
+    if(reg.org&&businessReg&&!accessReg)cut(20,'登记名称带有托管、机构或租赁特征（'+reg.org+'）','RDAP');
+    if(!reg.org)missing.push('登记名称');
+    if(!reg.registered||!Number.isFinite(Date.parse(reg.registered))||Date.parse(reg.registered)>Date.now())missing.push('登记日期');
+    if(reg.registered) {
+      const stamp=Date.parse(reg.registered),age=(Date.now()-stamp)/31557600000;
+      if(age>=0&&age<2)cut(10,'地址段登记未满两年（'+reg.registered+'）','RDAP');
+    }
+    if(ptr?.status==='empty') cut(10,'反向 DNS 查询已完成，没有该 IP 的 PTR 记录','反向 DNS');
+    else if(!ptr?.data?.ptr)missing.push('反向域名');
+    if(geo.conflict)cut(25,'定位来源给出了不同的国家或地区','定位比对');
+    else if(areaNames.conflict)cut(10,'同一国家内的一级地区记录不同，可能有名称差异','定位比对');
+    if(geo.n<2)missing.push('多源定位');
+    if(networks.conflict)cut(15,'多个来源报告的 ASN 不同','网络归属');
+    else if(infrastructure)cut(15,as(asn)+' 属于已知云网络或公共基础设施','网络归属');
+    else if(asn&&!isp&&org&&/hosting|server|data ?cent(er|re)|cloud|vps/i.test(org))cut(15,'机构名称显示云服务或托管特征（'+org+'）','网络归属');
+    if(networks.n<2)missing.push('多源 ASN');
+    const routing=rows.find(r=>r.id==='ripe'&&r.status==='ok')?.data?.prefix;
+    const p=range(routing), blocks=(reg.prefix||'').split(/[,，]\s*/).map(range).filter(Boolean);
+    const q=p&&blocks.filter(b=>b.family===p.family&&p.net.startsWith(b.net)).sort((a,b)=>b.n-a.n)[0];
+    if(!p)missing.push('公告前缀');
+    if(!blocks.length||p&&!q)missing.push('对应登记前缀');
+    if(q&&p.n-q.n>=6)cut(5,'公告前缀 /'+p.n+' 比登记前缀 /'+q.n+' 细分至少 6 位','RIPEstat / RDAP');
+    if(hits.length)cut(20,'命中'+hits.join('、')+'标记，多项只扣一次','IPQuery');
+    if(flags.mobile===true)cut(15,'移动网络标记，与固定住宅接入不同','IPQuery');
+    if(risk>25)cut(15,'风险分 '+risk+' / 100，高于 25','IPQuery');
+    if(count<4||typeof flags.mobile!=='boolean')missing.push('完整标记');
+    if(risk==null)missing.push('风险分');
+    const usable=rows.filter(r=>r.status==='ok').length>=2 && !!asn
+      && (geo.n>0 || !!reg.org) && (count>0 || !!reg.org || infrastructure);
+    const total=deductions.reduce((s,d)=>s+d.points,0);
+    const score=usable?Math.max(0,100-total):null;
+    const likely=usable&&isp&&!!reg.org&&residential&&count===4&&flags.mobile===false&&
+      !hits.length&&risk!=null&&risk<=25&&geo.n>=2&&networks.n>=2&&
+      !networks.conflict&&!geo.conflict&&!businessReg&&score>=75;
+    let verdict='待确认',reason='公开证据不足，无法确认是否为固定住宅接入。';
+    if(usable&&!networks.conflict&&(infrastructure||flags.hosting===true||flags.mobile===true)) {
+      verdict='否';reason=infrastructure?'路由归属云服务或公共基础设施。':flags.hosting?'来源标注为数据中心。':'来源标注为移动网络。';
+    } else if(likely) {
+      verdict='是';reason='运营商、宽带反解和多源记录相互印证，较符合固定住宅宽带特征。';
+    } else if(usable&&hits.length)reason='有代理相关标记，无法仅凭出口确认底层线路。';
+    else if(usable&&isp&&!residential)reason='可识别运营商，尚无法区分家庭和商业宽带。';
+    else if(usable&&(networks.conflict||geo.conflict)) reason='数据来源存在分歧，暂不判定。';
+    return {score,total,deductions,missing,partial:usable&&missing.length>0,verdict,reason};
+  }
   function analyze(rows) {
     const good=rows.filter(r=>r.status==='ok');
     const geos=good.filter(r=>r.kind==='geo').map(r=>r.data);
@@ -800,7 +1049,11 @@ footer.wrap{min-height:65px}.modal-head{padding:14px 17px}#body{padding:17px}.he
     if (count<4) notices.push(count?'部分风险字段缺失。':'风险标记未知。');
     if (errors) notices.push(errors+' 个来源未能完成查询。');
     const tone=!good.length?'bad':conflict||hits.length||good.length<2||errors||count<4?'alert':'accent';
-    return {place,area,signals,asn:as(asn)||'暂无 ASN',org,network,flags,flagLabel,risk,count,hits,conflict,
+    const rating=purity(rows,{asn,isp,org,geo:places,areaNames,networks,flags:f,risk,hits,count,residential,reg:get('rdap'),ptr:rows.find(r=>r.kind==='ptr')});
+    if (network==='住宅宽带特征'&&rating.verdict!=='是') {
+      network='运营商网络';explain=rating.reason;
+    }
+    return {place,area,signals,rating,asn:as(asn)||'暂无 ASN',org,network,flags,flagLabel,risk,count,hits,conflict,
       summary:good.length?explain+notices.join(''):'没有取得有效数据，请核对网络连接或稍后重试。本次不作判断。',
       tone,received:good.length,errors,geo:places,asCompare:networks};
   }
@@ -808,6 +1061,10 @@ footer.wrap{min-height:65px}.modal-head{padding:14px 17px}#body{padding:17px}.he
     const a=analyze(report.rows);
     return [
       (report.demo?'离线示例 · ':'')+report.ip+'  IPv'+report.version+'  '+report.time,
+      'IP 纯度 '+(a.rating.score==null?'不评分':(a.rating.partial?'暂计 ':'')+a.rating.score+'/100')+'　住宅 IP（推断） '+a.rating.verdict+'　'+a.rating.reason,
+      ...a.rating.deductions.map(d=>(a.rating.score==null?'参考项　':'-'+d.points+' 分　')+d.reason+'　'+d.source),
+      ...(a.rating.score!=null&&!a.rating.deductions.length?['未发现可核实的扣分项']:[]),
+      ...(a.rating.missing.length?['缺失信息未计分　'+a.rating.missing.join('、')]:[]),
       join(a.place,a.area,a.asn,a.org,a.network),
       '有效来源 '+a.received+'/'+report.rows.length+'　'+a.summary,
       '住宅特征比对　'+a.signals.map(s=>s.label+' '+s.text).join('　'),
@@ -818,6 +1075,497 @@ footer.wrap{min-height:65px}.modal-head{padding:14px 17px}#body{padding:17px}.he
     ].join('\n');
   }
   globalThis.IPReport=Object.freeze({analyze,evidence,plain,status});
+})();
+;
+(() => {
+  'use strict';
+
+  // One explicit check, four independent HTTPS observations. No provider gets
+  // an IP returned by another one. Family 0 lets the browser choose its route.
+  const providers = Object.freeze([
+    { id: 'ipify4', name: 'ipify IPv4', family: 4 },
+    { id: 'ipify6', name: 'ipify IPv6', family: 6 },
+    { id: 'ipify64', name: 'ipify 双栈', family: 0 },
+    { id: 'ipquery', name: 'IPQuery 双栈', family: 0 }
+  ].map(provider => Object.freeze(provider)));
+  const endpoints = {
+    ipify4: 'https://api.ipify.org?format=json',
+    ipify6: 'https://api6.ipify.org?format=json',
+    ipify64: 'https://api64.ipify.org?format=json',
+    ipquery: 'https://api.ipquery.io/?format=json'
+  };
+  const cancelled = () => new DOMException('已停止检测', 'AbortError');
+
+  async function observe(provider, signal) {
+    const response = await fetch(endpoints[provider.id], {
+      signal, headers: { Accept: 'application/json' },
+      credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', redirect: 'error'
+    });
+    if (response.status === 429) return { status: 'limited', message: '请求受限，请稍后重试' };
+    if (!response.ok) return { status: 'error', message: '服务返回 HTTP ' + response.status };
+    const payload = await response.json();
+    const addr = !payload?.error && payload?.success !== false && globalThis.IPAddress.parse(payload?.ip);
+    if (!addr?.public) return { status: 'error', message: '未返回有效的公网地址' };
+    if (provider.family && provider.family !== addr.version) {
+      return { status: 'error', message: '返回的地址与指定 IP 版本不符' };
+    }
+    return { status: 'ok', ip: addr.ip, version: addr.version };
+  }
+
+  async function check({ signal, onRow } = {}) {
+    if (signal?.aborted) throw cancelled();
+    const group = new AbortController();
+    const start = performance.now();
+    const stop = () => group.abort();
+    const timer = setTimeout(stop, 7800);
+    signal?.addEventListener('abort', stop, { once: true });
+    // Also bound response parsing if a transport ignores its abort signal.
+    const ended = new Promise(resolve => {
+      group.signal.addEventListener('abort', () => resolve({ status: 'timeout', message: '等待超时' }), { once: true });
+    });
+    try {
+      const rows = await Promise.all(providers.map(async provider => {
+        const row = { ...provider, ip: '', version: 0, ms: 0, status: 'error', message: '' };
+        try {
+          Object.assign(row, await Promise.race([ended, observe(provider, group.signal)]));
+        } catch {
+          row.message = '未能取得结果，请检查网络或稍后重试';
+        }
+        if (signal?.aborted) throw cancelled();
+        row.ms = Math.round(performance.now() - start);
+        onRow?.(row);
+        return row;
+      }));
+      if (signal?.aborted) throw cancelled();
+      return rows;
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', stop);
+      stop();
+    }
+  }
+  globalThis.IPEgress = Object.freeze({ providers, check });
+})();
+;
+(() => {
+  'use strict';
+  // Country codes normalized from the official pages linked below.
+  // A policy lookup says nothing about a user's account or playback rights.
+  const services = [
+    ['ChatGPT','AI','https://chatgpt.com/','https://help.openai.com/en/articles/7947663-chatgpt-supported-countries','AD AE AF AG AL AM AO AR AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BR BS BT BW BZ CA CD CF CG CH CI CL CM CO CR CV CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FM FO FR GA GB GD GE GF GH GL GM GN GP GQ GR GT GW GY HN HR HT HU ID IE IL IN IQ IS IT JM JO JP KE KG KH KI KM KN KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MQ MR MT MU MV MW MX MY MZ NA NC NE NG NI NL NO NP NR NZ OM PA PE PF PG PH PK PL PM PS PT PW PY QA RE RO RS RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SZ TD TF TG TH TJ TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VN VU WF WS YE YT ZA ZM ZW'],
+    ['Claude','AI','https://claude.ai/','https://www.anthropic.com/legal/supported-regions','AD AE AG AL AM AO AR AT AU AZ BA BB BD BE BF BG BH BI BJ BN BO BR BS BT BW BZ CA CD CF CG CH CI CL CM CO CR CV CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FM FR GA GB GD GE GH GM GN GQ GR GT GW GY HN HR HT HU ID IE IL IN IQ IS IT JM JO JP KE KG KH KI KM KN KR KW KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MG MH MK ML MN MR MT MU MV MW MX MY MZ NA NE NG NI NL NO NP NR NZ OM PA PE PG PH PK PL PS PT PW PY QA RO RS RW SA SB SC SD SE SG SI SK SL SM SN SO SR SS ST SV SZ TD TG TH TJ TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VN VU WS ZA ZM ZW'],
+    ['Gemini','AI','https://gemini.google.com/','https://support.google.com/gemini/answer/13575153?hl=en','AD AE AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IS IT JE JM JO JP KE KG KH KI KM KN KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW'],
+    ['Netflix','流媒体','https://www.netflix.com/','https://help.netflix.com/en/node/14164','CN KP RU SY'],
+    ['YouTube Premium','流媒体','https://www.youtube.com/premium','https://support.google.com/youtube/answer/6307365?hl=en','AE AR AS AT AU AW AZ BA BD BE BG BH BM BO BR BY CA CH CL CO CR CY CZ DE DK DO DZ EC EE EG ES FI FR GB GE GF GH GP GR GT GU HK HN HR HU ID IE IL IN IQ IS IT JM JO JP KE KH KR KW KY KZ LA LB LI LK LT LU LV LY MA MK MP MT MX MY NG NI NL NO NP NZ OM PA PE PF PG PH PK PL PR PT PY QA RE RO RS SA SE SG SI SK SN SV TC TH TN TR TW TZ UA UG US UY VE VI VN YE ZA ZW'],
+    ['Spotify','流媒体','https://open.spotify.com/','https://support.spotify.com/us/article/where-spotify-is-available/','AD AE AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BY BZ CA CC CD CG CH CI CK CL CM CO CR CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU IC ID IE IL IM IN IQ IS IT JE JM JO JP KE KG KH KI KM KN KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RW SA SB SC SE SG SH SI SJ SK SL SM SN SR ST SV SX SZ TA TC TD TG TH TJ TK TL TN TO TR TT TV TW TZ UA UG UM US UY UZ VC VE VG VI VN VU WF WS XK YT ZA ZM ZW']
+  ].map(([name,group,url,help,codes])=>({name,group,url,help,codes:new Set(codes.split(' '))}));
+  const regions=typeof Intl.DisplayNames==='function'?new Intl.DisplayNames(['en'],{type:'region',fallback:'none'}):null;
+  function availability(s,cc) {
+    if(!cc||!/^[A-Z]{2}$/.test(cc)||['ZZ','XX','EU','UN','AQ','EZ','QO'].includes(cc)||(regions&&!regions.of(cc)))return ['地区未知',''];
+    if(s.name==='Gemini'&&cc==='CN')return ['仅 Workspace','alert'];
+    if(s.name==='YouTube Premium'&&cc==='RU')return ['暂停供应','alert'];
+    if(s.name==='YouTube Premium'&&cc==='KR')return ['仅付费会员','alert'];
+    if(['ChatGPT','Claude','Netflix'].includes(s.name)&&cc==='UA')return ['部分地区除外','alert'];
+    if(s.name==='Netflix')return s.codes.has(cc)?['地区受限','alert']:['未列为受限','accent'];
+    return s.codes.has(cc)?['列为支持','ok']:['未列为支持','alert'];
+  }
+  async function reach(s,signal) {
+    if(signal.aborted)throw new DOMException('已取消','AbortError');
+    const ac=new AbortController(),stop=()=>ac.abort();
+    signal.addEventListener('abort',stop,{once:true});
+    const timer=setTimeout(stop,6000);
+    try {
+      const r=await fetch(s.url,{method:'HEAD',mode:'no-cors',credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:ac.signal});
+      if(r.type==='opaque')return '收到响应';
+      return r.ok?'页面可达':'HTTP '+r.status;
+    } catch(e) {
+      if(signal.aborted)throw e;
+      return ac.signal.aborted?'请求超时':'未能连接';
+    } finally {
+      signal.removeEventListener('abort',stop);clearTimeout(timer);
+    }
+  }
+  function routeSummary(rows) {
+    const seen=rows.filter(r=>r.status==='ok'&&r.ip);
+    const groups=[4,6].map(version=>seen.filter(r=>r.version===version));
+    if(!seen.length)return ['没有取得公网地址','alert'];
+    if(groups.some(g=>new Set(g.map(r=>r.ip)).size>1))return ['同一协议出现不同出口','alert'];
+    if(groups.some(g=>g.length>=2&&new Set(g.map(r=>r.id.replace(/^ipify.*/,'ipify'))).size>=2))
+      return ['可比的同协议出口一致','ok'];
+    return ['独立来源不足，暂不能对比',''];
+  }
+  function compareSTUN(stun,rows){
+    if(!stun.ips.length)return ['未取得公网候选，无法判断',''];
+    let unknown=false;
+    for(const ip of stun.ips){
+      const version=IPAddress.parse(ip)?.version;
+      const peers=rows.filter(r=>r.status==='ok'&&r.version===version);
+      if(!peers.length){unknown=true;continue}
+      if(!peers.some(r=>r.ip===ip))return ['发现不同的公网地址，可能有泄漏或分流','alert'];
+    }
+    if(unknown)return ['缺少同协议的 HTTP 出口，无法完整对比',''];
+    return ['已返回的公网候选与已知出口相符','ok'];
+  }
+  function offsets(z,year) {
+    const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:z,hour12:false,hour:'2-digit',minute:'2-digit',day:'2-digit'});
+    return [0,3,6,9].map(m=>fmt.format(new Date(Date.UTC(year,m,15,12)))).join('|');
+  }
+  function environment(rows,tz,language) {
+    const known=rows.filter(r=>r.kind==='geo'&&r.status==='ok'&&r.data);
+    const countries=known.map(r=>r.data.country).filter(Boolean);
+    const zones=[...new Set(known.map(r=>r.data.timezone).filter(Boolean))];
+    const country=countries.length>=2&&new Set(countries).size===1?countries[0]:'';
+    let tag='',clock='没有可用时区',locale='语言未指定地区';
+    try {tag=new Intl.Locale(language).region||''} catch{}
+    if(tag)locale=country?(tag===country?'地区标签相符':'地区标签不同'):'定位证据不足';
+    if(tz&&zones.length) {
+      try{
+        const y=new Date().getFullYear();
+        const clocks=zones.map(z=>offsets(z,y));
+        if(new Set(clocks).size>1)clock='时区来源有分歧';
+        else if(zones.includes(tz))clock='时区相符';
+        else clock=clocks[0]===offsets(tz,y)?'季度时差一致':'时区偏移不同';
+      }catch{clock='时区无法比较'}
+    }
+    return {country,zones,clock,locale,tag,countries:[...new Set(countries)]};
+  }
+  globalThis.IPChecks=Object.freeze({services,availability,reach,routeSummary,compareSTUN,environment});
+})();
+;
+(() => {
+  'use strict';
+
+  // Regional endpoints: https://docs.aws.amazon.com/general/latest/gr/ddb.html
+  // Browser use of the public GET /ping: https://webdevtools.tech/cloud-ping
+  // The names denote AWS regions. Neither user input nor redirects choose a host.
+  const nodes = Object.freeze([
+    ['ap-northeast-1', '东京', '日本'],
+    ['ap-southeast-2', '悉尼', '澳大利亚'],
+    ['eu-central-1', '法兰克福', '德国'],
+    ['ca-west-1', '卡尔加里', '加拿大'],
+    ['sa-east-1', '圣保罗', '巴西']
+  ].map(([id, name, region]) => Object.freeze({
+    id, name, region, url: 'https://dynamodb.' + id + '.amazonaws.com/ping'
+  })));
+
+  const timeoutMs = 3000;
+  function check(signal) {
+    if (signal?.aborted) throw new DOMException('已停止测速', 'AbortError');
+  }
+
+  // Elapsed HTTPS time includes browser scheduling and server processing,
+  // plus DNS, TCP and TLS setup when a warm connection cannot be reused.
+  async function measure(url, signal) {
+    const start = performance.now();
+    const response = await fetch(url, {
+      method: 'GET', mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer',
+      cache: 'no-store', redirect: 'error', signal
+    });
+    if (response.type === 'opaque' || response.type === 'opaqueredirect' || response.redirected) {
+      return { message: '无法确认响应状态' };
+    }
+    if (!response.ok || !(response.status >= 200 && response.status < 300)) {
+      return {
+        message: response.status ? 'HTTP ' + response.status : '无法确认响应状态',
+        limited: response.status === 429
+      };
+    }
+    // Drain the small text response so the next sample can reuse the connection.
+    await response.arrayBuffer();
+    return { ms: Math.round(performance.now() - start) };
+  }
+
+  async function probe(url, signal) {
+    check(signal);
+    const controller = new AbortController();
+    const stop = () => controller.abort();
+    const timer = setTimeout(stop, timeoutMs);
+    signal.addEventListener('abort', stop, { once: true });
+    // Cover body reads and transports that fail to reject on cancellation.
+    const ended = new Promise(resolve => {
+      controller.signal.addEventListener('abort', () => resolve({ timeout: true }), { once: true });
+    });
+    try {
+      const result = await Promise.race([ended, measure(url, controller.signal)]);
+      check(signal);
+      return result;
+    } catch {
+      check(signal);
+      if (controller.signal.aborted) return { timeout: true };
+      return { message: '网络或跨域请求失败' };
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', stop);
+      stop();
+    }
+  }
+
+  async function sample({ id, name, region, url }, signal) {
+    const samples = [null, null, null];
+    let timeouts = 0, failure = '';
+    for (let i = -1; i < samples.length; i++) {
+      const result = await probe(url, signal);
+      if (result.limited) {
+        failure = '请求受限，请稍后重试';
+        break;
+      }
+      if (i === -1) continue; // Discard the warm-up even when it failed.
+      if (result.timeout) timeouts++;
+      else if (result.message) failure = result.message;
+      else samples[i] = result.ms;
+    }
+    const sorted = samples.filter(Number.isFinite).sort((a, b) => a - b);
+    const count = sorted.length;
+    const ms = count === 2 ? (sorted[0] + sorted[1]) / 2 : sorted[Math.floor(count / 2)] ?? null;
+    const status = count === 3 ? 'ok' : count ? 'partial' : timeouts === 3 ? 'timeout' : 'error';
+    const message = [count + '/3 次成功', timeouts ? timeouts + ' 次超时' : '', failure].filter(Boolean).join('，');
+    return { id, name, region, ms, samples, status, message };
+  }
+
+  // Only the explicit UI action calls run(). Nodes run concurrently, with
+  // a single request at a time per region. Preserve node order in the result.
+  async function run({ signal, onRow } = {}) {
+    check(signal);
+    const group = new AbortController();
+    const stop = () => group.abort();
+    signal?.addEventListener('abort', stop, { once: true });
+    try {
+      return await Promise.all(nodes.map(async node => {
+        const row = await sample(node, group.signal);
+        check(group.signal);
+        onRow?.(row);
+        check(group.signal);
+        return row;
+      }));
+    } finally {
+      signal?.removeEventListener('abort', stop);
+      stop();
+    }
+  }
+
+  globalThis.IPLatency = Object.freeze({ nodes, run });
+})();
+;
+// Both checks are opt-in. Loading this file does not touch the network or graphics APIs.
+(() => {
+  'use strict';
+
+  const abortError = () => new DOMException('自检已取消', 'AbortError');
+  const checkAbort = signal => { if (signal?.aborted) throw abortError(); };
+
+  // Public STUN endpoint documented at https://developers.cloudflare.com/realtime/turn/
+  // No remote peer or signaling. Never parse candidate SDP or inspect host/related addresses.
+  async function stun({ signal } = {}) {
+    checkAbort(signal);
+    let Peer;
+    try { Peer = globalThis.RTCPeerConnection; } catch { /* access denied */ }
+    if (typeof Peer !== 'function') {
+      return { ips: [], status: 'unsupported', message: '浏览器不支持 WebRTC，或已禁用此功能。' };
+    }
+    return new Promise((resolve, reject) => {
+      const ips = new Set();
+      let pc, channel, timer, done = false, failed = false;
+
+      function finish(status, message) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        signal?.removeEventListener('abort', cancel);
+        if (pc) pc.onicecandidate = pc.onicegatheringstatechange = pc.onicecandidateerror = null;
+        try { channel?.close(); } catch { /* already closed */ }
+        try { pc?.close(); } catch { /* already closed */ }
+        if (status === 'aborted') return reject(abortError());
+        if (ips.size) {
+          const partial = status === 'timeout' || status === 'error' || failed;
+          return resolve({
+            ips: [...ips], status: 'ok',
+            message: partial ? '已取得公网地址，部分网络路径未返回结果。' : '已取得 STUN 返回的公网地址。'
+          });
+        }
+        resolve({ ips: [], status, message });
+      }
+      const cancel = () => finish('aborted');
+      const fail = () => finish('error', '无法完成 STUN 检测，请检查网络或浏览器的隐私设置。');
+      const complete = () => failed ? fail() : finish('empty', '未取得公网映射地址，无法判断 WebRTC 出口。');
+      signal?.addEventListener('abort', cancel, { once: true });
+      timer = setTimeout(() => finish('timeout', '等待 STUN 响应超时，请稍后重试。'), 7000);
+      try {
+        pc = new Peer({ iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }] });
+        pc.onicecandidate = ({ candidate }) => {
+          if (done) return;
+          if (candidate === null) return complete();
+          try {
+            if (candidate?.type !== 'srflx') return;
+            const item = globalThis.IPAddress.parse(candidate.address);
+            if (item?.public) ips.add(item.ip);
+          } catch { failed = true; }
+        };
+        pc.onicegatheringstatechange = () => {
+          if (!done && pc.iceGatheringState === 'complete') complete();
+        };
+        // A single address family can fail while another still succeeds.
+        pc.onicecandidateerror = () => { failed = true; };
+        channel = pc.createDataChannel('ipcheck');
+        pc.createOffer().then(offer => {
+          if (!done) return pc.setLocalDescription(offer);
+        }).catch(fail);
+      } catch { fail(); }
+    });
+  }
+
+  const width = 160, height = 64;
+  function surface() {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    return canvas;
+  }
+
+  // Only a fixed geometric scene. No external resources, fonts or user content.
+  function drawCanvas() {
+    const canvas = surface();
+    try {
+      const ctx = canvas.getContext('2d', { alpha: false, colorSpace: 'srgb' });
+      if (!ctx) return null;
+      const sky = ctx.createLinearGradient(0, 0, width, height);
+      sky.addColorStop(0, '#1766cf');
+      sky.addColorStop(1, '#45eac4');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, width, height);
+      ctx.fillStyle = 'rgba(255,255,255,0.8)';
+      ctx.beginPath();
+      ctx.arc(109.5, 22.25, 14.75, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(47,32,133,0.65)';
+      ctx.beginPath();
+      ctx.moveTo(0, 38);
+      ctx.bezierCurveTo(67, 4, 75, 80, width, 24);
+      ctx.lineTo(width, height);
+      ctx.lineTo(0, height);
+      ctx.fill();
+      return ctx.getImageData(0, 0, width, height).data;
+    } finally {
+      canvas.width = canvas.height = 0;
+    }
+  }
+
+  function drawGL(gl) {
+    // WebGL 1, a single full-screen triangle and a fixed gradient. No device-specific inputs.
+    const program = gl.createProgram();
+    const buffer = gl.createBuffer();
+    const shaders = [];
+    function attach(type, source) {
+      const shader = gl.createShader(type);
+      if (!shader) throw Error();
+      shaders.push(shader);
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error();
+      gl.attachShader(program, shader);
+    }
+    try {
+      if (!program || !buffer || gl.drawingBufferWidth !== width || gl.drawingBufferHeight !== height) return null;
+      attach(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}');
+      attach(gl.FRAGMENT_SHADER, [
+        'precision mediump float;',
+        'void main(){',
+        '  vec2 uv=gl_FragCoord.xy/vec2(160.,64.);',
+        '  vec2 d=(uv-vec2(.65,.6))*vec2(2.5,1.);',
+        '  float k=smoothstep(.15,.32,length(d));',
+        '  vec3 c=mix(vec3(.1,.35,.9),vec3(.1,.9,.72),.6*uv.x+.4*uv.y);',
+        '  gl_FragColor=vec4(mix(vec3(.96),c,k),1.);',
+        '}'
+      ].join('\n'));
+      gl.bindAttribLocation(program, 0, 'p');
+      gl.linkProgram(program);
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
+      gl.useProgram(program);
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      gl.viewport(0, 0, width, height);
+      gl.disable(gl.DITHER);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      const stride = width * 4;
+      const pixels = new Uint8Array(stride * height);
+      gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      if (gl.isContextLost() || gl.getError() !== gl.NO_ERROR) return null;
+      // readPixels starts at the bottom left. Both digests use top-to-bottom RGBA8 rows.
+      const result = new Uint8Array(pixels.length);
+      for (let y = 0; y < height; y++) {
+        result.set(pixels.subarray(y * stride, (y + 1) * stride), (height - 1 - y) * stride);
+      }
+      return result;
+    } finally {
+      gl.useProgram(null);
+      shaders.forEach(shader => gl.deleteShader(shader));
+      gl.deleteBuffer(buffer);
+      gl.deleteProgram(program);
+    }
+  }
+
+  function webgl(result) {
+    const canvas = surface();
+    let gl;
+    try {
+      gl = canvas.getContext('webgl', { alpha: false, depth: false, stencil: false, antialias: false });
+      if (!gl || gl.isContextLost()) return null;
+      // Use only the standard public strings, which may deliberately be generic.
+      for (const key of ['renderer', 'vendor']) {
+        try {
+          const name = gl.getParameter(gl[key.toUpperCase()]);
+          if (typeof name === 'string' && name.trim()) result[key] = name.trim();
+        } catch { /* respect withheld values */ }
+      }
+      return drawGL(gl);
+    } finally {
+      try { gl?.getExtension('WEBGL_lose_context')?.loseContext(); } catch { /* optional */ }
+      canvas.width = canvas.height = 0;
+    }
+  }
+
+  async function digest(pixels, signal) {
+    checkAbort(signal);
+    // A blank / uniform response is not a usable picture of either scene.
+    if (pixels?.length !== width * height * 4 || !pixels.some((n, i) => n !== pixels[i % 4])) return null;
+    const task = globalThis.crypto.subtle.digest('SHA-256', pixels);
+    let cancel;
+    try {
+      const hash = signal ? await Promise.race([task, new Promise((_, reject) => {
+        cancel = () => reject(abortError());
+        signal.addEventListener('abort', cancel, { once: true });
+        if (signal.aborted) cancel();
+      })]) : await task;
+      if (hash.byteLength !== 32) return null;
+      return Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, '0')).join('');
+    } finally {
+      if (cancel) signal.removeEventListener('abort', cancel);
+    }
+  }
+
+  async function fingerprint({ signal } = {}) {
+    checkAbort(signal);
+    const result = { canvas: '未知', webgl: '未知', renderer: '未知', vendor: '未知', notes: [] };
+    if (typeof globalThis.crypto?.subtle?.digest !== 'function') {
+      result.notes.push('当前环境无法计算 SHA-256，请使用支持 Web Crypto 的浏览器并通过 HTTPS 打开。');
+      return result;
+    }
+    for (const [key, label, draw] of [['canvas', 'Canvas', drawCanvas], ['webgl', 'WebGL', webgl]]) {
+      checkAbort(signal);
+      let hash;
+      try { hash = await digest(draw(result), signal); } catch { /* do not expose browser error details */ }
+      checkAbort(signal);
+      if (hash) result[key] = hash;
+      else result.notes.push(label + ' 未返回有效画面，可能不受支持或受到隐私保护限制。');
+    }
+    if (result.renderer === '未知' || result.vendor === '未知') {
+      result.notes.push('浏览器未提供完整的 WebGL 渲染器或厂商信息。');
+    }
+    return result;
+  }
+
+  globalThis.IPDevice = Object.freeze({ stun, fingerprint });
 })();
 ;
 (() => {
@@ -937,9 +1685,9 @@ const guides={
   network:['网络属性','RIPEstat 提供网络公告前缀与自治系统号（ASN），RDAP 提供 IP 段登记信息，Google DNS（备用 Cloudflare DNS）提供该地址的反向域名（PTR）。登记地不参与实际定位表决。','网络类型是依据常见 ASN、运营商品牌、宽带域名和数据中心标记作出的推断。来源不足时显示待确认，不对住址或账号可用性作保证。'],
   risk:['风险标记','代理、VPN、数据中心、Tor、移动网络与风险分取自 IPQuery。数值按其原始结果展示，分数越高代表该来源提示的风险越高。移动网络不计入风险项。','未提供的字段显示未知。未见标记不代表线路安全，也不能排除代理。工具不探测目标设备的端口或服务。']
 };
-const privacy='<h3>什么时候会发出请求？</h3><p>输入时只在本地核对格式。开始检测后，浏览器会把所查的公网 IP 发往下列服务，服务方也能看到请求使用的出口 IP。私网、保留地址与非法输入不会送出。</p><h3>哪些服务会收到地址？</h3><p>IPQuery、IPWHO、IPinfo、RIPEstat、区域互联网注册机构的 RDAP 和 Google DNS。当 IPWHO 或 Google DNS 不可用时，分别尝试 GeoJS 和 Cloudflare DNS。只有点击「检测我的 IP」时才先向 ipify 或 IPQuery 获取这次请求的公网地址。分流和双栈网络可能有多个出口。</p><h3>保留哪些记录？</h3><p>最多 30 份报告临时保存在页面内存，刷新或关闭后清除。主题偏好保存在浏览器。本站没有查询后台，网站托管和数据服务方可能各自保留访问日志。导出的报告由你保管。</p><p>装饰地图基于 <a href="https://www.naturalearthdata.com/downloads/110m-physical-vectors/110m-land/" target="_blank" rel="noopener noreferrer">Natural Earth</a> 陆地数据绘制，不代表检测结果。</p>';
+const privacy='<h3>什么时候会发出请求？</h3><p>输入时只在本地核对格式。开始检测后，浏览器会把所查的公网 IP 发往下列服务，服务方也能看到请求使用的出口 IP。私网、保留地址与非法输入不会送出。</p><h3>哪些服务会收到地址？</h3><p>IPQuery、IPWHO、IPinfo、RIPEstat、区域互联网注册机构的 RDAP 和 Google DNS。当 IPWHO 或 Google DNS 不可用时，分别尝试 GeoJS 和 Cloudflare DNS。只有点击「检测我的 IP」时才先向 ipify 或 IPQuery 获取这次请求的公网地址。分流和双栈网络可能有多个出口。</p><h3>本机自检</h3><p>开始自检会联系 ipify 和 IPQuery，对参考出口作 IP 查询，并请求矩阵列出的六个平台和五个区域节点。仅发送不带登录凭据的请求，第三方可见来源地址。点击 STUN 后才联系 stun.cloudflare.com。时区、语言和渲染摘要仅在当前页面处理，不加入查询报告。</p><h3>保留哪些记录？</h3><p>最多 30 份报告临时保存在页面内存，刷新或关闭后清除。主题偏好保存在浏览器。本站没有查询后台，网站托管和数据服务方可能各自保留访问日志。导出的报告由你保管。</p><p>装饰地图基于 <a href="https://www.naturalearthdata.com/downloads/110m-physical-vectors/110m-land/" target="_blank" rel="noopener noreferrer">Natural Earth</a> 陆地数据绘制，不代表检测结果。</p>';
 const explain=([title,...ps])=>'<h3>'+title+'</h3>'+ps.map(p=>'<p>'+p+'</p>').join('');
-$('guide').onclick=()=>showModal('检测说明','<h3>单个与批量</h3><p>输入一个 IPv4 或 IPv6，按回车开始。批量模式可用空格、逗号或换行分隔，最多 10 个不同公网地址，按 Ctrl / ⌘ + Enter 提交。点击批量结果中的任意一行查看详情。</p>'+Object.values(guides).map(explain).join('')+'<h3>结果不完整？</h3><p>每个来源单独计时，8 秒后停止等待。限流、网络阻断或跨域限制只影响对应来源。可稍后重新检测。</p>');
+$('guide').onclick=()=>showModal('检测说明',rules+'<h3>单个与批量</h3><p>输入一个 IPv4 或 IPv6，按回车开始。批量模式可用空格、逗号或换行分隔，最多 10 个不同公网地址，按 Ctrl / ⌘ + Enter 提交。点击批量结果中的任意一行查看详情。</p>'+Object.values(guides).map(explain).join('')+'<h3>结果不完整？</h3><p>每个来源单独计时，8 秒后停止等待。限流、网络阻断或跨域限制只影响对应来源。可稍后重新检测。</p>');
 $('privacy').onclick=()=>showModal('数据来源与隐私',privacy);
 document.querySelectorAll('[data-topic]').forEach(b=>b.onclick=()=>{
   const [title,...ps]=guides[b.dataset.topic];
@@ -950,27 +1698,79 @@ function sourceHTML(r) {
   const [full,details]=IPReport.evidence(r);
   const value=full?.startsWith(r.name+' ')?full.slice(r.name.length+1):full;
   const detail=[details,r.fallback].filter(Boolean).join(' · ');
-  const tone=r.status==='ok'?'ok':r.status==='empty'?'':'alert';
+  const state=r.status==='ok'?'received':r.status==='empty'?'empty':'failed';
   return '<div class="source"><strong>'+esc(r.name)+'</strong><div>'+esc(value)+(detail?'<small>'+esc(detail)+'</small>':'')+'</div>'+
-    tag(IPReport.status[r.status],tone)+'<small>'+(r.ms==null?'':esc(r.ms)+' ms')+'</small></div>';
+    '<span class="response '+state+'">'+esc(IPReport.status[r.status])+'</span><small>'+(r.ms==null?'':esc(r.ms)+' ms')+'</small></div>';
 }
+function diagnostics(a,rows) {
+  const values=[a.org||a.asn,rows.find(r=>r.id==='rdap')?.data?.org,rows.find(r=>r.id==='dns')?.data?.ptr];
+  const traits=a.signals.map((s,i)=>{
+    const state=s.match===null?'unknown':s.match?'match':'miss';
+    return '<li class="'+state+'"><span>'+esc(s.label)+'</span><small>'+esc(s.match===null?'—':values[i])+'</small><b>'+
+      icon(s.match?'check':s.match===null?'info':'dash')+esc(s.text)+'</b></li>';
+  }).join('');
+  const matched=a.signals.filter(s=>s.match).length;
+  const known=a.signals.filter(s=>s.match!=null).length;
+  const flags=a.flags.map(x=>{
+    const yes=x.value===true,no=x.value===false;
+    const state=yes?(x.key==='mobile'?'mobile':'flagged'):no?'clear':'unknown';
+    return '<li class="'+state+'"><span>'+icon(x.key)+'</span><b>'+esc(x.name)+'</b><small>'+(yes?'已标记':no?'未标记':'未知')+'</small></li>';
+  }).join('');
+  return '<div class="diagnostics">'+
+    '<section><div class="diag-head"><h3>'+icon('home')+'住宅特征</h3><small>'+(known?'已匹配 <b>'+matched+'</b> / '+a.signals.length:'资料不足')+'</small></div>'+
+    '<ul class="traits">'+traits+'</ul><p>'+(known<a.signals.length?'有 '+(a.signals.length-known)+' 项缺少资料。':'')+'仅比对常见运营商和宽带域名，未匹配也可能是家宽。</p></section>'+
+    '<section><div class="diag-head"><h3>'+icon('shield')+'风险明细</h3><small>IPQuery</small></div>'+
+    '<ul class="flagbox">'+flags+'</ul><p>移动网络单独列示。缺失的标记显示为未知。</p></section></div>';
+}
+function sourceGroup(type,name,summary,rows,conflict) {
+  const errors=rows.filter(r=>!['ok','empty'].includes(r.status)).length;
+  const attention=conflict||errors>0;
+  return '<details class="sources"'+(attention?' open':'')+'><summary>'+icon(type)+'<strong>'+name+'</strong>'+
+    '<small class="'+(attention?'caution':'')+'">'+esc(summary)+(errors?' · '+errors+' 个来源异常':'')+'</small>'+icon('next')+'</summary>'+
+    '<div class="source-list">'+rows.map(sourceHTML).join('')+'</div></details>';
+}
+function concise(rating){
+  return (rating.score==null?'未评分':(rating.partial?'暂计 ':'')+rating.score+' 分')+' · 住宅 '+rating.verdict;
+}
+function scoreDetail(rating) {
+  const {score,partial,verdict,reason,deductions,missing,total}=rating;
+  const color=score==null?'var(--muted)':score>=85&&verdict==='是'?'var(--green)':score<55?'var(--red)':'var(--blue)';
+  const label=score==null?'未评分':(partial?'暂计 ':'')+score+' 分';
+  const ring='<div class="ring" style="color:'+color+'" role="img" aria-label="IP 纯度 '+label+'">'+
+    '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="9"/>'+
+    '<circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" pathLength="100" stroke-dasharray="'+(score||0)+' 100" stroke-width="9" stroke-linecap="'+(score?'round':'butt')+'" transform="rotate(-90 60 60)"/></svg>'+
+    '<div><b>'+(score??'—')+'</b><small>'+(score==null?'未评分':partial?'暂计 / 100':'满分 100')+'</small></div></div>';
+  const items=deductions.map(d=>'<li><b>'+(score==null?'参考':'−'+d.points)+'</b><span>'+esc(d.reason)+' <small>'+esc(d.source)+'</small></span></li>').join('');
+  return '<section class="score-box"><div class="score-main"><div>'+ring+'<strong>IP 纯度</strong></div><div><small>是否住宅 IP</small>'+
+    '<h2 class="grade-'+(verdict==='是'?'yes':verdict==='否'?'no':'unknown')+'">'+verdict+'<small> · 公开数据推断</small></h2><p>'+esc(reason)+'</p></div></div>'+
+    '<div class="score-list"><div class="section-head"><h3>'+(score==null?'参考信息':'扣分明细')+'</h3><small>'+(score==null?'未达到评分条件':total>100?'累计扣 '+total+' 分，按 0 分计':'100 − '+total+' = '+score)+'</small></div>'+
+    (items?'<ul>'+items+'</ul>':'<p>'+(score==null?'没有足够的有效数据。':'未发现符合规则的扣分项。')+'</p>')+
+    (missing.length?'<p class="policy">未核实 '+esc(missing.join('、'))+'。缺失项不扣分'+(partial?'，当前分数仅为上限':'')+'。</p>':'')+
+    '<button class="link" data-rules>查看评分规则'+icon('next')+'</button></div></section>';
+}
+const rules='<h3>IP 纯度 · 100 分制</h3><p>从 100 分开始，最低 0 分。纯度表示与常见固定住宅接入特征的相似程度。IPQuery 风险分来自第三方，数值方向相反。</p>'+
+  '<h3>逐项扣分</h3><p>国家或地区冲突扣 25 分，同一国家内一级地区有差异扣 10 分，两者不叠加。只出现城市差异不扣分。</p>'+
+  '<p>登记名称有明确托管、机构或租赁特征扣 20 分。登记不足两年扣 10 分。确认没有 PTR 记录扣 10 分。路由公告比登记网段细分至少 6 位扣 5 分。</p>'+
+  '<p>ASN 冲突、已知公共基础设施或托管网络特征合计最多扣 15 分。代理、VPN、数据中心或 Tor 标记合计最多扣 20 分。移动网络标记扣 15 分。IPQuery 风险分大于 25 再扣 15 分。</p>'+
+  '<h3>怎么判断住宅 IP？</h3><p>住宅判断独立于分数。多源定位和 ASN 一致、运营商与宽带反解相符、风险数据齐全且没有相关标记、风险分不超过 25、纯度至少 75 分时，才可能判为住宅。已知云网络、公共基础设施、机房或移动网络倾向非固定住宅，其余待确认。</p>'+
+  '<p>至少两个来源有效，且有 ASN、定位或登记资料及可交叉检查的标记或网络信息，才给分。缺少关键资料时仅显示暂计上限。超时不会当作没有反解。浏览器自检不影响任何 IP 的评分。</p>';
 function renderReport(r) {
   const a=IPReport.analyze(r.rows);
   const pair=v=>v.conflict?'多源有分歧':v.n>1?v.n+' 源一致':v.n?'单一来源':'资料不足';
-  const labels=a.flags.map(x=>tag(x.name+' · '+(x.value===true?'是':x.value===false?'否':'未知'),x.value===true&&x.key!=='mobile'?'alert':x.value===false?'ok':'')).join('');
   const score=a.risk==null?'暂无分数':'风险分 '+a.risk+' / 100';
-  const traits=a.signals.map(s=>'<span>'+esc(s.label)+' '+tag(s.text,s.match?'accent':'')+'</span>').join('');
+  const records=r.rows.filter(x=>x.kind!=='geo');
+  const regSummary=records.filter(x=>x.status==='ok').length+' / '+records.length+' 份有效记录';
   const riskTitle=!a.hits.length&&a.count===4?'未见标记':a.hits.length?a.hits.length+' 项标记':a.flagLabel;
   return '<article class="panel report"><div class="summary-top"><div class="ip-title"><b class="mono">'+esc(r.ip)+'</b>'+
     tag('IPv'+r.version,'accent')+'<button class="icon" data-copy-ip title="复制 IP" aria-label="复制 IP">'+icon('copy')+'</button></div><small>'+
     (r.demo?'模拟数据 · 不发送查询':esc(r.time))+'　'+a.received+' / '+r.rows.length+' 个有效来源</small></div>'+
-    '<div class="summary">'+stat('地理位置',a.place,a.area)+stat('网络归属',a.asn,a.org||'机构未知')+
+    scoreDetail(a.rating)+'<div class="summary">'+stat('地理位置',a.place,a.area)+stat('网络归属',a.asn,a.org||'机构未知')+
     stat('网络类型',a.network,'ASN '+pair(a.asCompare))+stat('风险标记',riskTitle,score)+'</div>'+
     '<div class="interpretation '+a.tone+'"><b>'+(a.received<2?'证据不足':a.conflict?'来源有分歧':a.hits.length?'留意标记':'综合判断')+'</b>'+esc(a.summary)+'</div>'+
-    '<div class="source-section"><h3>住宅特征比对</h3><div class="traits">'+traits+'</div><p class="policy">仅对照常见运营商与反向域名特征。部分运营商未收录，未匹配也可能是家庭宽带。</p></div>'+
-    '<div class="source-section"><h3>风险明细 <small>· IPQuery</small></h3><div class="flagbox">'+labels+'</div><p class="policy">标记与分值仅反映该来源的记录，缺失字段不计为低风险。</p></div>'+
-    '<div class="source-section"><h3>定位对比 <small>· 国家或地区 '+pair(a.geo)+'</small></h3>'+r.rows.filter(x=>x.kind==='geo').map(sourceHTML).join('')+'</div>'+
-    '<div class="source-section"><h3>网络与登记</h3>'+r.rows.filter(x=>x.kind!=='geo').map(sourceHTML).join('')+'</div>'+
+    diagnostics(a,r.rows)+
+    '<div class="evidence-head"><h3>数据来源</h3><small>响应时间仅供接口对比</small></div><div class="evidence">'+
+    sourceGroup('pin','定位对比','国家或地区 '+pair(a.geo),r.rows.filter(x=>x.kind==='geo'),a.geo.conflict||a.rating.deductions.some(d=>d.source==='定位比对'))+
+    sourceGroup('stack','网络与登记',regSummary,records,a.asCompare.conflict)+'</div>'+
     '<details><summary>如何理解这份报告？</summary><p>类别根据常见网络归属、运营商、PTR 和公开标记推断，不足以证明住宅身份。登记机构所在国与出口使用地可能不同。来源旁的毫秒数是接口响应时间，不是目标 IP 延迟。</p></details></article>';
 }
 function showReports() {
@@ -981,7 +1781,7 @@ function showReports() {
   $('resultTitle').textContent=r?.demo?'示例报告':(scope||'检测报告');
   $('overview').innerHTML=reports.length>1?'<div class="panel batches" aria-label="批量结果">'+reports.map((x,i)=>{
     const a=IPReport.analyze(x.rows);
-    return '<button class="batchrow" data-index="'+i+'" aria-pressed="'+(i===selected)+'"><span class="mono">'+esc(x.ip)+'</span><span>'+esc(a.place)+'</span><span>'+esc(a.asn)+'</span><span>'+esc(a.flagLabel+(a.risk==null?'':' · 风险分 '+a.risk))+'</span>'+icon('next')+'</button>';
+    return '<button class="batchrow" data-index="'+i+'" aria-pressed="'+(i===selected)+'"><span class="mono">'+esc(x.ip)+'</span><span>'+esc(a.place)+'</span><span>'+esc(a.asn)+'</span><span>'+esc(concise(a.rating))+'</span>'+icon('next')+'</button>';
   }).join('')+'</div>':'';
   $('report').innerHTML=r?renderReport(r):'';
   updateButtons();
@@ -993,15 +1793,16 @@ $('overview').onclick=e=>{
   $('overview').querySelectorAll('button')[selected].focus({preventScroll:true});
   $('report').scrollIntoView({block:'start'});
 };
-$('report').onclick=e=>{if(e.target.closest('[data-copy-ip]'))copy(reports[selected].ip,'已复制 IP')};
+$('report').onclick=e=>{if(e.target.closest('[data-rules]'))showModal('评分规则',rules);if(e.target.closest('[data-copy-ip]'))copy(reports[selected].ip,'已复制 IP')};
 function reveal() {
+  if($('ipSpace').hidden)return;
   $('results').focus({preventScroll:true});
   $('results').scrollIntoView({block:'start'});
 }
 function browseHistory(){
   showModal('查询历史',history.length?'<p>仅限当前页面，点击记录查看当时的报告。</p>'+history.map((r,i)=>{
     const a=IPReport.analyze(r.rows);
-    return '<div class="h-row"><button data-hist="'+i+'"><b class="mono">'+esc(r.ip)+'</b><small>'+esc(r.time+' · '+a.place+' · '+a.asn)+'</small></button><button class="icon" data-remove="'+i+'" aria-label="移除 '+esc(r.ip)+'">'+icon('x')+'</button></div>';
+    return '<div class="h-row"><button data-hist="'+i+'"><b class="mono">'+esc(r.ip)+'</b><small>'+esc(r.time+' · '+a.place+' · '+concise(a.rating))+'</small></button><button class="icon" data-remove="'+i+'" aria-label="移除 '+esc(r.ip)+'">'+icon('x')+'</button></div>';
   }).join('')+'<button class="link" id="forget">清空历史</button>':'<p>暂无查询记录。完成检测后，最近 30 份报告会出现在这里。刷新或关闭页面后自动清除。</p>');
 }
 $('hist').onclick=browseHistory;
@@ -1010,7 +1811,7 @@ $('body').onclick=e=>{
   if(button.dataset.hist!=null){
     const r=history[+button.dataset.hist];
     if(!r||active)return;
-    $('modal').close();reports=[r];selected=0;scope='历史报告';lastRun=null;
+    $('modal').close();$('lookupPage').click();reports=[r];selected=0;scope='历史报告';lastRun=null;
     setMode(false);field().value=r.ip;changed();$('progress').textContent='';showReports();reveal();
   } else if(button.dataset.remove!=null){
     history.splice(+button.dataset.remove,1);updateButtons();browseHistory();
@@ -1140,7 +1941,7 @@ $('sample').onclick=()=>{
   const values={
     ipquery:{...base,flags:{proxy:false,vpn:false,hosting:true,tor:false,mobile:false},risk:36},
     ipwho:{...base,city:'Oakland'},ipinfo:{...base},ripe:{asn:'64500',prefix:'192.0.2.0/24'},
-    rdap:{registry:'示例登记',org:'EXAMPLE-NET',prefix:'192.0.2.0/24'},dns:{ptr:'node.example.org'}
+    rdap:{registry:'示例登记',org:'EXAMPLE-NET',registered:'2010-06-01',prefix:'192.0.2.0/24'},dns:{ptr:'node.example.org'}
   };
   const rows=IPSources.names.map(r=>({...r,status:'ok',data:values[r.id]}));
   lastRun=null;
@@ -1148,6 +1949,200 @@ $('sample').onclick=()=>{
   $('progress').textContent='以下为离线演示，使用文档专用地址与模拟数据，不代表真实查询结果。';
   showReports();reveal();
 };
+window.IPLookup = {inspect(raw){
+  if(active)return toast('请先完成或停止当前 IP 检测。');
+  const item=IPAddress.parse(raw);
+  if(!item?.public)return;
+  $('lookupPage').click();setMode(false);field().value=item.ip;changed();run([item]);
+}};
 changed();showReports();
+})();
+;
+(() => {
+'use strict';
+const $=id=>document.getElementById(id);
+const html=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tag=(s,style='')=>'<span class="tag '+style+'">'+html(s)+'</span>';
+const text=(id,s)=>{$(id).textContent=s};
+const badge=(id,pair)=>{$(id).innerHTML=tag(...pair)};
+const {services,environment,routeSummary,availability,reach,compareSTUN}=IPChecks;
+const idle='点击后连接公开检测服务。WebRTC 和渲染指纹需另行点击。';
+const modeButtons=['lookupPage','selfPage'];
+function mode(local) {
+  $('ipSpace').hidden=local;
+  $('selfSpace').hidden=!local;
+  modeButtons.forEach((id,i)=>$(id).setAttribute('aria-pressed',String(i===+local)));
+  text('heading',local?'本机网络自检':'IP 成色鉴定');
+  text('introText',local?'查看这台设备的出口、浏览器环境和连接质量。':'查 IP 纯度、住宅属性和每一项扣分原因。');
+  if(location.hash)try{history.replaceState(null,'',location.pathname+location.search)}catch{}
+  window.scrollTo(0,0);
+}
+$('lookupPage').onclick=()=>mode(false);
+$('selfPage').onclick=$('jumpSelf').onclick=()=>mode(true);
+const initial=()=>({r:[],ref:null,geo:null,rtc:null,gpu:null,sites:{},speed:{},status:'',sitePending:false});
+let data=initial();
+const jobs=new Map();
+function bindings(){
+  $('runNetwork').disabled=jobs.has('speed');
+  $('runSpeed').disabled=jobs.has('network');
+  text('runNetwork',jobs.has('network')?'停止自检':data.status?'重新自检':'开始自检');
+  text('runRTC',jobs.has('rtc')?'停止检测':data.rtc?'重测 STUN':'检测 STUN');
+  text('runGPU',jobs.has('gpu')?'取消计算':data.gpu?'重新计算':'本机计算');
+  text('runSpeed',jobs.has('speed')?'取消测速':'单独测速');
+  $('clearNetwork').hidden=!jobs.size&&!data.status&&!data.rtc&&!data.gpu&&!Object.keys(data.speed).length;
+}
+const status=s=>{data.status=s;text('networkStatus',s||idle)};
+function pair(name,value,sub=''){
+  return '<div class="kv"><span>'+html(name)+'</span><div>'+html(value)+(sub?'<small>'+html(sub)+'</small>':'')+'</div></div>';
+}
+function renderAddresses(){
+  const pending=jobs.has('network');
+  const arrived=data.r.filter(r=>r?.ip);
+  const primary=family=>arrived.find(r=>r.family===family)||arrived.find(r=>r.version===family);
+  $('dual').innerHTML=[4,6].map(v=>{
+    const best=primary(v),value=best?.ip||(pending?'正在获取…':data.r.length?'未检测到':'等待自检');
+    return '<div class="address-box"><div><span>公网 IPv'+v+'</span><strong class="mono">'+html(value)+'</strong></div>'+
+      (best?'<button class="link" data-ip="'+html(best.ip)+'">查纯度</button>':'')+'</div>';
+  }).join('');
+  $('egressRows').innerHTML=IPEgress.providers.map(p=>{
+    const row=data.r.find(r=>r.id===p.id);
+    const label=row?.status==='ok'?'IPv'+row.version:row?'未取得':pending?'查询中':'未开始';
+    return '<div class="observed"><b>'+html(p.name)+'</b><span class="'+(row?.ip?'mono':'')+'">'+html(row?.ip||row?.message||'—')+'</span>'+
+      tag(label,row?.ip?'ok':row?'alert':'')+'<small>'+(row?row.ms+' ms':'—')+'</small></div>';
+  }).join('');
+  badge('routeState',data.r.length===4?routeSummary(data.r):[pending?'对比中':'独立对比 IPv4 / IPv6','']);
+}
+$('dual').onclick=e=>{
+  const b=e.target.closest('[data-ip]');if(b)IPLookup.inspect(b.dataset.ip);
+};
+function local(){
+  const ref=data.ref,info=data.geo;
+  if(!info){
+    $('localRows').innerHTML='<p class="hint">'+(jobs.has('network')?'正在校验参考出口…':data.status?'未能取得有效参考出口。':'开始自检后，将浏览器设置与本机参考出口的定位结果对比。')+'</p>';
+    return;
+  }
+  $('localRows').innerHTML=pair('参考出口',ref.ip,ref.name)+
+    pair('出口定位',info.countries.join(' / ')||'未知',info.zones.join('、')||'时区未知')+
+    pair('本机时区',info.tz||'未知',info.clock)+pair('首选语言',info.language||'未知',info.locale);
+}
+function renderRtc(){
+  if(jobs.has('rtc')){text('rtcRows','正在收集公网映射候选…');return}
+  if(!data.rtc){text('rtcRows','先运行网络自检，再点击「检测 STUN」比较两种出口。');return}
+  const r=data.rtc;
+  const [label,tone]=compareSTUN(r,data.r);
+  $('rtcRows').innerHTML='<p class="interpretation '+(tone||'accent')+'">'+html(label)+'</p>'+
+    r.ips.map(ip=>pair('公网候选',ip)).join('')+
+    (r.message?'<p class="hint">'+html(r.message)+'</p>':'')+
+    '<p class="hint">无公网候选不能证明没有泄漏。只比较相同协议的地址，不同出口也可能由分流引起。</p>';
+}
+function matrix(){
+  const cc=data.geo?.country;
+  badge('reference',cc?['参考地区 '+cc,'accent']:[data.geo?.countries.length>1?'参考地区有分歧':'等待一致定位','']);
+  $('serviceRows').innerHTML='<div class="matrix-row matrix-head"><span>平台</span><span>地区清单</span><span>网页连通性</span><span>核对</span></div>'+
+    services.map(s=>{
+      const state=data.sites[s.name]||(data.sitePending?'连接中':'未检测');
+      const tone=['收到响应','页面可达'].includes(state)?'ok':['未能连接','请求超时'].includes(state)?'alert':'';
+      return '<div class="matrix-row"><a class="site" href="'+s.url+'" target="_blank" rel="noopener noreferrer">'+html(s.name)+' ↗<small>'+s.group+'</small></a>'+
+      '<div>'+tag(...availability(s,cc))+'</div><div>'+tag(state,tone)+'</div><a class="official" href="'+s.help+'" target="_blank" rel="noopener noreferrer" aria-label="'+s.name+' 官方地区说明">官方说明 ↗</a></div>';
+    }).join('')+'<p class="policy">地区清单为本版静态快照。分流时不同平台可能使用不同出口。点击平台名称可自行验证真实访问权限。</p>';
+}
+function speed(){
+  const measured=Object.values(data.speed).filter(r=>r.ms!=null);
+  const best=measured.length?Math.min(...measured.map(r=>r.ms)):null;
+  const max=Math.max(100,...measured.map(r=>r.ms));
+  $('speedRows').innerHTML=IPLatency.nodes.map(n=>{
+    const row=data.speed[n.id],ms=row?.ms,got=ms!=null;
+    const samples=row?.samples?.map(x=>x==null?'—':Math.round(x)).join(' / ');
+    return '<div class="speed-row"><div><b>'+html(n.name)+'</b><small>'+html(n.region)+'</small></div>'+
+      '<div class="track"><i style="width:'+(got?Math.min(100,Math.max(2,ms*100/max)):0)+'%"></i></div>'+
+      '<span class="mono">'+html(got?Math.round(ms)+' ms':row?'未测得':data.testing?'测速中':'—')+'</span>'+
+      '<small>'+html(row?(got?samples:row.message||'无可用样本'):'等待采样')+'</small><div>'+
+      (got&&ms===best&&!data.testing?tag('最快','ok'):row?.status==='partial'?tag('部分成功','alert'):row&&!got?tag('不可用','alert'):'')+'</div></div>';
+  }).join('');
+}
+function gpu(){
+  const result=data.gpu;
+  $('gpuRows').innerHTML=jobs.has('gpu')?'<p class="hint">正在本机计算…</p>':result?
+    pair('厂商',result.vendor)+pair('渲染器',result.renderer)+pair('WebGL',result.webgl)+pair('Canvas',result.canvas)+
+    (result.notes.length?'<p class="hint">'+html(result.notes.join(' '))+'</p>':''):'';
+}
+function draw(){renderAddresses();local();renderRtc();speed();matrix();gpu();bindings()}
+function clear(){
+  for(const job of jobs.values())job.abort();
+  jobs.clear();data=initial();status('');draw();
+}
+$('clearNetwork').onclick=clear;
+addEventListener('pagehide',clear);
+async function execute(key,action){
+  if(jobs.has(key)){jobs.get(key).abort();return}
+  const controller=new AbortController();jobs.set(key,controller);
+  const {signal}=controller;
+  bindings();
+  try {await action(signal)}
+  catch{
+    if(jobs.get(key)!==controller)return;
+    const msg=signal.aborted?'已取消':'本项检测未完成，请稍后重试。';
+    if(key==='rtc')data.rtc={ips:[],message:msg};
+    if(key==='gpu')data.gpu={webgl:'未知',canvas:'未知',vendor:'未知',renderer:'未知',notes:[msg]};
+    if(key==='network'){data.sitePending=false;status(msg)}
+    if(key==='speed'&&signal.aborted)status('已取消单独测速');
+  }
+  finally{
+    if(jobs.get(key)===controller){
+      jobs.delete(key);
+      if(['network','speed'].includes(key))data.testing=false;
+      draw();
+    }
+  }
+}
+async function probeSpeed(signal){
+  data.speed={};data.testing=true;speed();
+  await IPLatency.run({signal,onRow:r=>{if(!signal.aborted){data.speed[r.id]=r;speed()}}});
+}
+$('runSpeed').onclick=()=>execute('speed',probeSpeed);
+$('runGPU').onclick=()=>execute('gpu',async signal=>{
+  data.gpu=null;gpu();
+  const result=await IPDevice.fingerprint({signal});
+  if(!signal.aborted)data.gpu=result;
+});
+$('runRTC').onclick=()=>execute('rtc',async signal=>{
+  data.rtc=null;renderRtc();
+  const result=await IPDevice.stun({signal});
+  if(!signal.aborted)data.rtc=result;
+});
+async function observe(signal) {
+  const rows=await IPEgress.check({signal,onRow:r=>{
+    if(signal.aborted)return;
+    data.r.push(r);renderAddresses();
+  }});
+  if(signal.aborted)return;
+  data.r=rows;renderAddresses();renderRtc();
+  const pick=['ipify64','ipquery','ipify4','ipify6'].map(id=>rows.find(r=>r.id===id&&r.ip)).find(Boolean);
+  if(!pick)return;
+  data.ref=pick;status('正在交叉核对参考出口的地区与时区…');
+  const geo=await IPSources.detect(pick.ip,{signal});
+  if(signal.aborted)return;
+  const tz=Intl.DateTimeFormat().resolvedOptions().timeZone,language=navigator.language;
+  data.geo={...environment(geo,tz,language),tz,language};
+  local();matrix();
+}
+$('runNetwork').onclick=()=>execute('network',async signal=>{
+  if(jobs.has('rtc')){jobs.get('rtc').abort();jobs.delete('rtc')}
+  data={...initial(),gpu:data.gpu,sitePending:true};
+  status('正在获取双栈出口并检查平台响应…');draw();
+  const requests=services.map(async s=>{
+    const r=await reach(s,signal);
+    if(!signal.aborted){data.sites[s.name]=r;matrix()}
+  });
+  await Promise.allSettled([observe(signal),...requests]);
+  if(signal.aborted)throw new DOMException('已取消','AbortError');
+  data.sitePending=false;matrix();
+  status('正在测量五个区域的 HTTP 往返时间…');
+  await probeSpeed(signal);
+  if(signal.aborted)throw new DOMException('已取消','AbortError');
+  const count=Object.values(data.speed).filter(r=>r.ms!=null).length;
+  status('自检结束 · '+new Date().toLocaleTimeString('zh-CN',{hour12:false})+' · '+data.r.filter(r=>r.ip).length+'/4 个出口来源返回地址 · '+count+'/5 个区域测得延迟');
+});
+status('');draw();
 })();</script>
 </body></html>

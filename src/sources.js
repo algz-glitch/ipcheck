@@ -82,7 +82,7 @@
         credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store'
       });
       if (res.status === 429) throw rateLimit(host, res);
-      if (res.status === 404 || res.status === 204) throw new SourceError('empty');
+      if (res.status === 404 || res.status === 204) throw new SourceError(['dns.google','cloudflare-dns.com'].includes(host)?'error':'empty');
       if (!res.ok) throw new SourceError('error', '服务返回 HTTP ' + res.status);
       const body = await res.json();
       if (!body || typeof body !== 'object' || Array.isArray(body)) throw new SourceError('error');
@@ -115,6 +115,17 @@
     const code = text(value).toUpperCase();
     return /^[A-Z]{2}$/.test(code) && !['ZZ', 'XX'].includes(code) ? code : '';
   }
+  function timezone(value) {
+    // Never turn an offset, an abbreviation or a missing field into the
+    // browser's own time zone. Compare aliases using this browser's tzdata.
+    const id = text(value);
+    if (!/^(?:UTC|GMT|[A-Za-z_]+(?:\/[A-Za-z0-9_+-]+)+)$/.test(id)) return '';
+    try {
+      return new Intl.DateTimeFormat('en', { timeZone: id }).resolvedOptions().timeZone;
+    } catch {
+      return '';
+    }
+  }
   function parseGeo(id, body, ip) {
     if (globalThis.IPAddress.parse(text(body.ip))?.ip !== ip) {
       throw new SourceError('error', '返回地址缺失或与本次查询不符');
@@ -123,6 +134,7 @@
       const field = value => /^(?:nil|null|unknown)$/i.test(text(value)) ? '' : text(value);
       return defined({
         country: country(body.country_code), region: field(body.region), city: field(body.city),
+        timezone: timezone(body.timezone),
         asn: asn(body.asn), org: field(body.organization_name) || field(body.organization).replace(/^AS\d+\s+/i, '')
       });
     }
@@ -132,6 +144,7 @@
     const data = defined({
       country: country(id === 'ipinfo' ? place?.country : place?.country_code),
       region: text(place?.region || place?.state), city: text(place?.city),
+      timezone: timezone(id === 'ipwho' ? body.timezone?.id : place?.timezone),
       asn: asn(network?.asn || info?.[1]),
       org: text(id === 'ipinfo' ? info?.[2] || body.org : network?.org),
       isp: text(network?.isp)

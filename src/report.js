@@ -31,6 +31,79 @@
   const cloud = new Set(['16509','14618','8075','14061','63949','24940','16276','20473','31898','45102','53667','9009','37963','45090','396982']);
   const backbone = new Set(['13335','15169','19281','715','36183','20940']);
   const carrier = new Set(['7922','22773','7018','701','20115','10796','11427','33363','7012','19262','4837','4134','9808','4809','4766','3320','2856','6830']);
+  // The score counts observable evidence. Missing fields never stand for
+  // negative flags. A partial score is an upper bound, not a confidence.
+  function range(text) {
+    const m=/^([a-f0-9:.]+)\/(\d{1,3})$/i.exec(text||'');
+    if(!m)return;
+    let str;
+    if(m[1].includes(':')){
+      const sides=m[1].split('::'),a=sides[0]?sides[0].split(':'):[],b=sides[1]?sides[1].split(':'):[];
+      const add=8-a.length-b.length;
+      if(sides.length>2||add<0||(sides.length===1?add!==0:add<1))return;
+      const groups=[...a,...Array(add).fill('0'),...b];
+      if(groups.some(g=>!/^\w{1,4}$/.test(g)))return;
+      str=groups.map(g=>parseInt(g,16).toString(2).padStart(16,'0')).join('');
+    }else{
+      const parts=m[1].split('.');
+      if(parts.length!==4||parts.some(p=>!/^\d{1,3}$/.test(p)||+p>255))return;
+      str=parts.map(p=>(+p).toString(2).padStart(8,'0')).join('');
+    }
+    const n=Number(m[2]);
+    if(n>str.length||str.slice(n).includes('1'))return;
+    return {n,net:str.slice(0,n),family:str.length};
+  }
+  function purity(rows, x) {
+    const {asn,isp,org,geo,areaNames,networks,flags,risk,hits,count,residential,reg,ptr}=x;
+    const deductions=[],missing=[];
+    const cut=(points,reason,source)=>deductions.push({points,reason,source});
+    const infrastructure=backbone.has(asn)||cloud.has(asn);
+    const accessReg=registrars.test(reg.org||'');
+    const businessReg=/\b(?:hosting|amazon|microsoft|google|cloudflare|digitalocean|hetzner|akamai|ipxo|datacent(?:er|re)|university|college|vultr|ip lease|ovh)\b/i.test(reg.org||'');
+    if(reg.org&&businessReg&&!accessReg)cut(20,'登记名称带有托管、机构或租赁特征（'+reg.org+'）','RDAP');
+    if(!reg.org)missing.push('登记名称');
+    if(!reg.registered||!Number.isFinite(Date.parse(reg.registered))||Date.parse(reg.registered)>Date.now())missing.push('登记日期');
+    if(reg.registered) {
+      const stamp=Date.parse(reg.registered),age=(Date.now()-stamp)/31557600000;
+      if(age>=0&&age<2)cut(10,'地址段登记未满两年（'+reg.registered+'）','RDAP');
+    }
+    if(ptr?.status==='empty') cut(10,'反向 DNS 查询已完成，没有该 IP 的 PTR 记录','反向 DNS');
+    else if(!ptr?.data?.ptr)missing.push('反向域名');
+    if(geo.conflict)cut(25,'定位来源给出了不同的国家或地区','定位比对');
+    else if(areaNames.conflict)cut(10,'同一国家内的一级地区记录不同，可能有名称差异','定位比对');
+    if(geo.n<2)missing.push('多源定位');
+    if(networks.conflict)cut(15,'多个来源报告的 ASN 不同','网络归属');
+    else if(infrastructure)cut(15,as(asn)+' 属于已知云网络或公共基础设施','网络归属');
+    else if(asn&&!isp&&org&&/hosting|server|data ?cent(er|re)|cloud|vps/i.test(org))cut(15,'机构名称显示云服务或托管特征（'+org+'）','网络归属');
+    if(networks.n<2)missing.push('多源 ASN');
+    const routing=rows.find(r=>r.id==='ripe'&&r.status==='ok')?.data?.prefix;
+    const p=range(routing), blocks=(reg.prefix||'').split(/[,，]\s*/).map(range).filter(Boolean);
+    const q=p&&blocks.filter(b=>b.family===p.family&&p.net.startsWith(b.net)).sort((a,b)=>b.n-a.n)[0];
+    if(!p)missing.push('公告前缀');
+    if(!blocks.length||p&&!q)missing.push('对应登记前缀');
+    if(q&&p.n-q.n>=6)cut(5,'公告前缀 /'+p.n+' 比登记前缀 /'+q.n+' 细分至少 6 位','RIPEstat / RDAP');
+    if(hits.length)cut(20,'命中'+hits.join('、')+'标记，多项只扣一次','IPQuery');
+    if(flags.mobile===true)cut(15,'移动网络标记，与固定住宅接入不同','IPQuery');
+    if(risk>25)cut(15,'风险分 '+risk+' / 100，高于 25','IPQuery');
+    if(count<4||typeof flags.mobile!=='boolean')missing.push('完整标记');
+    if(risk==null)missing.push('风险分');
+    const usable=rows.filter(r=>r.status==='ok').length>=2 && !!asn
+      && (geo.n>0 || !!reg.org) && (count>0 || !!reg.org || infrastructure);
+    const total=deductions.reduce((s,d)=>s+d.points,0);
+    const score=usable?Math.max(0,100-total):null;
+    const likely=usable&&isp&&!!reg.org&&residential&&count===4&&flags.mobile===false&&
+      !hits.length&&risk!=null&&risk<=25&&geo.n>=2&&networks.n>=2&&
+      !networks.conflict&&!geo.conflict&&!businessReg&&score>=75;
+    let verdict='待确认',reason='公开证据不足，无法确认是否为固定住宅接入。';
+    if(usable&&!networks.conflict&&(infrastructure||flags.hosting===true||flags.mobile===true)) {
+      verdict='否';reason=infrastructure?'路由归属云服务或公共基础设施。':flags.hosting?'来源标注为数据中心。':'来源标注为移动网络。';
+    } else if(likely) {
+      verdict='是';reason='运营商、宽带反解和多源记录相互印证，较符合固定住宅宽带特征。';
+    } else if(usable&&hits.length)reason='有代理相关标记，无法仅凭出口确认底层线路。';
+    else if(usable&&isp&&!residential)reason='可识别运营商，尚无法区分家庭和商业宽带。';
+    else if(usable&&(networks.conflict||geo.conflict)) reason='数据来源存在分歧，暂不判定。';
+    return {score,total,deductions,missing,partial:usable&&missing.length>0,verdict,reason};
+  }
   function analyze(rows) {
     const good=rows.filter(r=>r.status==='ok');
     const geos=good.filter(r=>r.kind==='geo').map(r=>r.data);
@@ -86,7 +159,11 @@
     if (count<4) notices.push(count?'部分风险字段缺失。':'风险标记未知。');
     if (errors) notices.push(errors+' 个来源未能完成查询。');
     const tone=!good.length?'bad':conflict||hits.length||good.length<2||errors||count<4?'alert':'accent';
-    return {place,area,signals,asn:as(asn)||'暂无 ASN',org,network,flags,flagLabel,risk,count,hits,conflict,
+    const rating=purity(rows,{asn,isp,org,geo:places,areaNames,networks,flags:f,risk,hits,count,residential,reg:get('rdap'),ptr:rows.find(r=>r.kind==='ptr')});
+    if (network==='住宅宽带特征'&&rating.verdict!=='是') {
+      network='运营商网络';explain=rating.reason;
+    }
+    return {place,area,signals,rating,asn:as(asn)||'暂无 ASN',org,network,flags,flagLabel,risk,count,hits,conflict,
       summary:good.length?explain+notices.join(''):'没有取得有效数据，请核对网络连接或稍后重试。本次不作判断。',
       tone,received:good.length,errors,geo:places,asCompare:networks};
   }
@@ -94,6 +171,10 @@
     const a=analyze(report.rows);
     return [
       (report.demo?'离线示例 · ':'')+report.ip+'  IPv'+report.version+'  '+report.time,
+      'IP 纯度 '+(a.rating.score==null?'不评分':(a.rating.partial?'暂计 ':'')+a.rating.score+'/100')+'　住宅 IP（推断） '+a.rating.verdict+'　'+a.rating.reason,
+      ...a.rating.deductions.map(d=>(a.rating.score==null?'参考项　':'-'+d.points+' 分　')+d.reason+'　'+d.source),
+      ...(a.rating.score!=null&&!a.rating.deductions.length?['未发现可核实的扣分项']:[]),
+      ...(a.rating.missing.length?['缺失信息未计分　'+a.rating.missing.join('、')]:[]),
       join(a.place,a.area,a.asn,a.org,a.network),
       '有效来源 '+a.received+'/'+report.rows.length+'　'+a.summary,
       '住宅特征比对　'+a.signals.map(s=>s.label+' '+s.text).join('　'),

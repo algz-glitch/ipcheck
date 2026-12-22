@@ -18,4 +18,12 @@
 <symbol id="i-retry" viewBox="0 0 24 24"><path d="M3.5 9a9 9 0 1 1 .5 8M3 3v7h7"/></symbol>
 <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
 <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="m2.5 11 9.5-8 9.5 8M5 9v10q0 2 2 2h3v-7h4v7h3q2 0 2-2V9"/></symbol>
+<symbol id="i-proxy" viewBox="0 0 24 24"><path d="M3 7h17l-4-4m4 4-4 4m5 6H4l4 4m-4-4 4-4"/></symbol>
+<symbol id="i-vpn" viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/><rect x="4" y="10" width="16" height="11" rx="2.5"/></symbol>
+<symbol id="i-hosting" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.2M7 17.5h.2M15 6.5h2M15 17.5h2"/></symbol>
+<symbol id="i-tor" viewBox="0 0 24 24"><path d="M12 2C12 7 4 8 4 14a8 8 0 0 0 16 0C20 8 12 7 12 2Z"/><path d="M12 8c0 2-4 3-4 6a4 4 0 0 0 8 0c0-3-4-4-4-6Zm0 6v2"/></symbol>
+<symbol id="i-mobile" viewBox="0 0 24 24"><rect x="5.5" y="2" width="13" height="20" rx="2.5"/><path d="M11 18.5h2M10 5h4"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></symbol>
+<symbol id="i-dash" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
 </svg>
