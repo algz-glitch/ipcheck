@@ -1,0 +1,46 @@
+<svg class="layers" viewBox="0 0 670 482" aria-hidden="true">
+<defs>
+<linearGradient id="glass1"><stop stop-color="#0354b4"/><stop offset=".15" stop-color="#46adff"/><stop offset=".48" stop-color="#007aff"/><stop offset=".51" stop-color="#003fa7"/><stop offset=".87" stop-color="#0482ff"/><stop offset=".98" stop-color="#91dcff"/><stop offset="1" stop-color="#197deb"/></linearGradient>
+<linearGradient id="t" x2=".9" y2="1"><stop stop-color="#e6f8ff"/><stop offset=".35" stop-color="#a5dbff"/><stop offset=".62" stop-color="#409dff"/><stop offset="1" stop-color="#afe5ff"/></linearGradient>
+<linearGradient id="s2"><stop stop-color="white"/><stop offset=".08" stop-color="#72bcff"/><stop offset=".31" stop-color="#f6fdff"/><stop offset=".49" stop-color="#5db9ff"/><stop offset=".53" stop-color="#2685ec"/><stop offset=".86" stop-color="#f3fbff"/><stop offset="1" stop-color="#90d6ff"/></linearGradient>
+<linearGradient id="light" x2="1" y2=".3"><stop stop-color="#fbfeff" stop-opacity=".92"/><stop offset=".42" stop-color="#9bdfff" stop-opacity=".65"/><stop offset="1" stop-color="#dbefff" stop-opacity=".96"/></linearGradient>
+<linearGradient id="dark" x2=".3" y2="1"><stop stop-color="#005ad1"/><stop offset=".5" stop-color="#36b3ff"/><stop offset="1" stop-color="#0064eb"/></linearGradient>
+<filter id="blur" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="24"/></filter>
+<filter id="blur2" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="8"/></filter>
+<pattern id="dots" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="skewX(20)"><circle cx="2" cy="2" r="1.1" fill="white"/></pattern>
+<path id="slab" d="M152 146L309 68Q335 55 361 68L518 146Q543 159 518 172L361 250Q335 263 309 250L152 172Q127 159 152 146Z"/>
+<path id="edge" d="M139.5 159V177Q139 184 152 190L309 268Q335 281 361 268L518 190Q531 184 530.5 177V159L335 251Z"/>
+</defs>
+<g fill="none" stroke="#7aafe5" stroke-width=".9" opacity=".57"><ellipse cx="335" cy="258" rx="320" ry="146" transform="rotate(-12 335 258)"/><ellipse cx="335" cy="258" rx="320" ry="146" transform="rotate(12 335 258)" stroke-dasharray="4 6"/></g>
+<ellipse cx="345" cy="364" rx="151" ry="55" fill="#007aff" opacity=".36" filter="url(#blur)"/>
+<g transform="translate(0 127)">
+<use href="#edge" fill="url(#glass1)" stroke="white" stroke-width="1.4"/>
+<use href="#slab" fill="url(#dark)" stroke="white" stroke-width="2"/>
+<use href="#slab" fill="url(#dots)" opacity="0.5"/>
+<use href="#slab" transform="translate(335 159) scale(.92) translate(-335 -159)" fill="none" stroke="white" stroke-opacity=".65" stroke-width="1.6"/>
+<path d="M150 184l160 80q25 12 50 0l160-80" fill="none" stroke="white" stroke-opacity=".68" stroke-width="1"/>
+<path d="M417 233l13-6m6-3 13-6m6-3 13-6" stroke="white" stroke-width="3" stroke-linecap="round"/>
+<ellipse cx="335" cy="131" rx="133" ry="53" fill="#0058c6" opacity=".39" filter="url(#blur2)"/></g><g transform="translate(0 64)">
+<use href="#edge" fill="url(#s2)" stroke="white" stroke-width="1.4"/>
+<use href="#slab" fill="url(#t)" stroke="white" stroke-width="2"/>
+<use href="#slab" fill="url(#dots)" opacity="0.5"/>
+<use href="#slab" transform="translate(335 159) scale(.92) translate(-335 -159)" fill="none" stroke="white" stroke-opacity=".65" stroke-width="1.6"/>
+<path d="M150 184l160 80q25 12 50 0l160-80" fill="none" stroke="white" stroke-opacity=".68" stroke-width="1"/>
+<path d="M417 233l13-6m6-3 13-6m6-3 13-6" stroke="white" stroke-width="3" stroke-linecap="round"/>
+<ellipse cx="335" cy="131" rx="133" ry="53" fill="#0058c6" opacity=".39" filter="url(#blur2)"/></g><g transform="translate(0 3)">
+<use href="#edge" fill="url(#s2)" stroke="white" stroke-width="1.4"/>
+<use href="#slab" fill="url(#light)" stroke="white" stroke-width="2"/>
+<use href="#slab" fill="url(#dots)" opacity="0.27"/>
+<use href="#slab" transform="translate(335 159) scale(.92) translate(-335 -159)" fill="none" stroke="white" stroke-opacity=".65" stroke-width="1.6"/>
+<path d="M150 184l160 80q25 12 50 0l160-80" fill="none" stroke="white" stroke-opacity=".68" stroke-width="1"/>
+<path d="M417 233l13-6m6-3 13-6m6-3 13-6" stroke="white" stroke-width="3" stroke-linecap="round"/>
+</g>
+<g transform="translate(335 163) scale(1 .55) rotate(-15)">
+<circle r="114" fill="none" stroke="#fff" stroke-opacity=".72" stroke-width="1.9"/><circle r="100" fill="none" stroke="#0165be" stroke-width="9" stroke-dasharray="1 4.24" opacity=".65"/>
+<circle r="88" fill="#004fae" opacity=".62" filter="url(#blur2)"/>
+<circle r="78" fill="url(#glass1)" stroke="white" stroke-width="2" cy="-8"/><circle r="78" fill="url(#dark)" stroke="white" stroke-width="3" cy="-16"/>
+<path d="M-33-14l23 25L39-43" stroke="#fff" stroke-width="16" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g stroke="#348cdd" stroke-width="1.5" fill="none"><path d="M195 223H91l-34-33M479 303h80l39-39" stroke-dasharray="2 3"/></g>
+<g fill="#007aff" stroke="white" stroke-width="2"><circle cx="196" cy="223" r="6"/><circle cx="480" cy="303" r="6"/><circle cx="149" cy="416" r="5"/><circle cx="588" cy="127" r="5"/></g>
+<g fill="white" stroke="#d5e8fb"><rect x="14" y="148" width="139" height="43" rx="13"/><rect x="504" y="220" width="149" height="43" rx="13"/></g><g fill="#133456" font-family="Segoe UI,Microsoft YaHei" font-weight="600" font-size="14"><text id="layerSignal" x="83" text-anchor="middle" y="175">多源定位</text><text id="layerNetwork" x="579" text-anchor="middle" y="247">网络归属</text></g></svg>

@@ -120,7 +120,7 @@ async function main(){
   console.log('地区与套餐入口不保证账号可用。登录后的使用或会员状态需另行核验。');
   const code=encode(rows);
   if(process.argv.includes('--open')&&process.platform==='win32'){
-    const dest='https://algz-glitch.github.io/ipcheck/?auto=0#verify='+code;
+    const dest='https://algz-glitch.github.io/ipcheck/blue/?auto=0#verify='+code;
     const path=require('node:path');
     const file=path.join(process.env.SystemRoot,'explorer.exe');
     spawn(file,[dest],{windowsHide:true,stdio:'ignore',detached:true}).on('error',()=>console.error('请在本机自检页导入下面的结果码。')).unref();

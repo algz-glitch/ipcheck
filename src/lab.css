@@ -30,7 +30,7 @@
 .kv{grid-template-columns:95px 1fr}.kv>span,.observed>span:not(.tag):not(.mono){color:var(--sub)}.kv>div{font-weight:600;min-width:0}.kv small{display:block;font-weight:400;margin-top:3px;font-size:13px}
 #gpu .kv>div{font:14px/1.6 Consolas,monospace;user-select:all}
 #serviceRows,#speedRows,#localRows,#rtcRows,#gpuRows:not(:empty){margin-top:15px}
-.speed-row{grid-template-columns:1.25fr 2.2fr .85fr 1.5fr .65fr}.speed-row small{margin-left:10px;font-size:13px}.speed-row>div:last-child{text-align:right}.track{height:8px;border-radius:8px;background:var(--soft);overflow:hidden}.track i{display:block;background:linear-gradient(90deg,#468ef4,#275eed);height:100%;border-radius:8px}
+.speed-row{grid-template-columns:1.25fr 2.2fr .85fr 1.5fr .65fr}.speed-row small{margin-left:10px;font-size:13px}.speed-row>div:last-child{text-align:right}.track{height:8px;border-radius:8px;background:var(--soft);overflow:hidden}.track i{display:block;background:linear-gradient(90deg,#59b9ff,#007aff);height:100%;border-radius:8px}
 @media(max-width:960px){.score-box{grid-template-columns:1fr 1.28fr;gap:15px;padding:18px}.score-main{gap:14px}.ring{width:105px;height:105px}.score-list{padding-left:16px}.score-main h2 small{display:block}.pages{gap:18px;margin-left:30px}.block{padding:20px}.speed-row b+small{display:block;margin-left:0}.observed{grid-template-columns:1.4fr 2fr .8fr .75fr}.speed-row{gap:10px}.jumpnav a{padding:8px}}
 @media(max-width:800px){.score-box{grid-template-columns:1fr}.score-list{padding-left:0;padding-top:14px;border-left:none;border-top:1px solid var(--line)}.score-main h2 small{display:inline}.lab{grid-template-columns:minmax(0,1fr);gap:15px}.bar nav{gap:12px}.bar nav i{display:none}.pages{gap:15px;margin-left:20px}}
 @media(max-width:680px){
@@ -51,8 +51,8 @@
 .verify-banner p,#verifyMessage,.how-verify p,#verifyForm label{font-size:13px;color:var(--sub);line-height:1.75}
 .verify-actions,#verifyForm>div,.local-download{display:flex;align-items:center;gap:10px}
 .verify-actions{flex-shrink:0}.verify-actions .minor{background:var(--surface)}
-.local-download{font-size:14px;color:white;background:#245be6;text-decoration:none;border-radius:9px;padding:9px 15px;justify-content:center;font-weight:600}
-.local-download:hover{background:#1746c9}.local-download .ico{width:16px}
+.local-download{font-size:14px;color:white;background:#0068d2;text-decoration:none;border-radius:9px;padding:9px 15px;justify-content:center;font-weight:600}
+.local-download:hover{background:#005bbf}.local-download .ico{width:16px}
 #verifyForm{margin:0 0 15px}#verifyForm>div{margin-top:5px}
 #verifyForm input{flex:1;border:1px solid var(--line);border-radius:9px;padding:9px 12px;min-width:0;font-size:14px;background:var(--input);color:var(--text)}
 #verifyForm input:focus-visible{outline:2px solid var(--blue)}

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
-const code = ['address', 'egress', 'report', 'app'].map(name =>
+const code = ['address', 'egress', 'report', 'identity', 'app'].map(name =>
   readFileSync(new URL('../src/' + name + '.js', import.meta.url), 'utf8')).join('\n;\n');
 const v4 = '8.8.8.8', v6 = '2606:4700:4700::1111';
 const flush = () => new Promise(resolve => setImmediate(resolve));
@@ -151,7 +151,7 @@ test('IPv6 先到，等待 IPv4 及备选确认后只为 IPv6 生成一份报告
 });
 
 test('缺少公网 IP 时不给分，每个服务最多请求一次且允许重测', async () => {
-  const { get, visits, jobs } = mount({ observe: () => '192.168.100.1' });
+  const { get, visits, jobs } = mount({ observe: () => '10.123.45.67' });
   await flush();
   assert.equal(visits.length, 4);
   assert.equal(new Set(visits.map(v => v.host)).size, 4);
@@ -223,4 +223,73 @@ test('清除未完成的报告后忽略旧回调，重测结果独立', async ()
   assert.match(get('homeInfo').innerHTML, /California/);
   assert.equal(get('homeDetails').disabled, false);
   assert.equal(jobs.length, 2);
+});
+
+const enter = (get, ip) => {
+  get('heroIP').value = ip;
+  get('heroIP').oninput();
+  return get('homeEdit').onsubmit({preventDefault(){}});
+};
+
+test('大号 IP 可直接查询 IPv4/IPv6，报告和返回我的 IP 互不混淆', async () => {
+  const { get, jobs, visits } = mount();
+  await flush();
+  assert.equal(get('heroIP').value, v4);
+  await enter(get, ' 1.1.1.1 ');
+  assert.equal(get('heroIP').value, '1.1.1.1');
+  assert.match(get('homeHeading').textContent, /查询目标.*IPv4/);
+  assert.equal(get('homeRow6').hidden,true);
+  get('homeDetails').onclick();
+  assert.match(get('homeBody').innerHTML, /1\.1\.1\.1/);
+  await enter(get,'2606:4700:4700:0:0:0:0:1111');
+  assert.equal(get('heroIP').value,v6);
+  assert.equal(get('homeRow4').hidden,true);
+  assert.equal(get('count').textContent, '2');
+  assert.equal(visits.length,2);
+  await get('refreshHome').onclick();
+  assert.equal(get('homeRow6').hidden,false);
+  assert.equal(get('heroIP').value,v4);
+  assert.deepEqual(jobs.map(j=>j.ip),[v4,'1.1.1.1',v6,v4]);
+  get('clearHome').onclick();
+  assert.equal(get('heroIP').value,'');
+  assert.ok(!get('heroMeasure').textContent.includes(v4));
+});
+
+test('输入中不联网，拒绝私网和无效地址，Esc 恢复原值',async()=>{
+  const { get,jobs }=mount();
+  await flush();
+  for(const invalid of ['127.0.0.1','fe80::1','abc','1.1.1.1:443','8.8.8.8 1.1.1.1']){
+    await enter(get,invalid);
+    assert.equal(get('editHelp').hidden,false);
+    assert.match(get('editHelp').textContent,/仅支持|有效/);
+  }
+  get('heroIP').onkeydown({key:'Escape',preventDefault(){}});
+  assert.equal(get('heroIP').value,v4);
+  assert.equal(jobs.length,1);
+  assert.equal(get('count').hidden,true);
+});
+
+test('出口与目标交错返回时保留草稿，最后提交者拥有首页',async()=>{
+  const pending=deferred(), old=deferred();
+  const {get}=mount({observe:()=>pending.promise,query:ip=>ip==='1.1.1.1'?old.promise:rows});
+  get('heroIP').value='1.1.1.1';get('heroIP').oninput();
+  pending.resolve(v4);await flush();
+  assert.equal(get('heroIP').value,'1.1.1.1');
+  const earlier=enter(get,'1.1.1.1');
+  await enter(get,'9.9.9.9');
+  old.resolve([]);await earlier;
+  assert.equal(get('heroIP').value,'9.9.9.9');
+  assert.equal(get('count').textContent,'1');
+  get('homeDetails').onclick();
+  assert.match(get('homeBody').innerHTML,/9\.9\.9\.9/);
+});
+
+test('关闭自动获取时仍能在首页查询，只提交目标 IP',async()=>{
+  const {get,visits,jobs}=mount({search:'?auto=0'});
+  get('blankIP').value='1.1.1.1';
+  await get('blankForm').onsubmit({preventDefault(){}});
+  assert.equal(visits.length,0);
+  assert.equal(get('homePanel').hidden,false);
+  assert.equal(get('heroIP').value,'1.1.1.1');
+  assert.deepEqual(jobs.map(j=>j.ip),['1.1.1.1']);
 });

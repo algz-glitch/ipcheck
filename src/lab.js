@@ -6,31 +6,62 @@ const tag=(s,style='')=>'<span class="tag '+style+'">'+html(s)+'</span>';
 const text=(id,s)=>{$(id).textContent=s};
 const badge=(id,pair)=>{$(id).innerHTML=tag(...pair)};
 const {services,environment,routeSummary,availability,compareSTUN}=IPChecks;
-const idle='点击后连接公开检测服务。WebRTC 和渲染指纹需另行点击。';
-const modeButtons=['lookupPage','selfPage'];
-function mode(local) {
-  $('ipSpace').hidden=local;
-  $('selfSpace').hidden=!local;
-  modeButtons.forEach((id,i)=>$(id).setAttribute('aria-pressed',String(i===+local)));
-  text('heading',local?'本机网络自检':'IP 成色鉴定');
-  text('introText',local?'查看这台设备的出口、浏览器环境和连接质量。':'查 IP 纯度、住宅属性和每一项扣分原因。');
+const idle='点击后连接公开检测服务。DNS、WebRTC、下行测速和渲染指纹需另行点击。';
+const modeButtons=['lookupPage','queryPage','selfPage','matrixPage'];
+function mode(i) {
+  $('homeSpace').hidden=i!==0;
+  $('ipSpace').hidden=i!==1;
+  $('selfSpace').hidden=i!==2;
+  $('matrixSpace').hidden=i!==3;
+  $('topHero').classList.toggle('compact',i!==0);
+  $('resetActions').hidden=i!==0;
+  modeButtons.forEach((id,j)=>$(id).setAttribute('aria-pressed',String(j===i)));
+  text('heading',['我的公网 IP','IP 查询','环境检测','平台解锁'][i]);
+  text('introText',['查看本机出口、网络归属和住宅特征。','查 IP 纯度、住宅属性和每一项扣分原因。','查看这台设备的出口、浏览器环境和连接质量。','分开核验站点地区、访问限制和登录后的实际功能。'][i]);
   if(location.hash)try{history.replaceState(null,'',location.pathname+location.search)}catch{}
-  window.IPHome?.setVisible(!local);
+  window.IPHome?.setVisible(i===0);
   window.scrollTo(0,0);
 }
-$('lookupPage').onclick=()=>mode(false);
-$('selfPage').onclick=$('jumpSelf').onclick=()=>mode(true);
-const initial=()=>({r:[],ref:null,geo:null,rtc:null,gpu:null,speed:{},status:''});
+$('lookupPage').onclick=$('brand').onclick=()=>mode(0);
+$('matrixPage').onclick=()=>mode(3);
+$('queryPage').onclick=()=>mode(1);
+$('selfPage').onclick=$('jumpSelf').onclick=$('homeEnv').onclick=$('emptyEnv').onclick=()=>mode(2);
+$('openHome').onclick=()=>$('mine').click();
+$('openSample').onclick=()=>{mode(1);$('sample').click()};
+$('quick').onsubmit=e=>{
+  e.preventDefault();mode(1);
+  if($('single').disabled)return;
+  $('single').click();$('address').value=$('quickValue').value;
+  $('address').dispatchEvent(new Event('input'));$('quickValue').value='';$('form').requestSubmit();
+};
+window.IPGo=target=>{
+  if(target==='report'){
+    if($('homeDetails').disabled)$('mine').click();else $('homeDetails').click();
+    return;
+  }
+  if(target==='environment'){mode(2);return}
+  if(target==='availability'){mode(3);return}
+  mode(2);
+  if(target==='speed'&&!$('runSpeed').disabled&&!jobs.has('speed')&&!Object.keys(data.speed).length)$('runSpeed').click();
+  $(target).scrollIntoView({block:'start'});
+};
+const initial=()=>({r:[],ref:null,geo:null,rtc:null,dns:null,env:null,gpu:null,down:null,speed:{},status:''});
 let data=initial();
 const jobs=new Map();
 function bindings(){
-  $('runNetwork').disabled=jobs.has('speed');
-  $('runSpeed').disabled=jobs.has('network');
-  text('runNetwork',jobs.has('network')?'停止自检':data.status?'重新自检':'开始自检');
+  const downloading=jobs.has('down');
+  $('runDown').disabled=jobs.has('speed')||jobs.has('network');
+  text('runDown',downloading?'取消下行测速':data.down?'重新测速':'开始测速');
+  $('runNetwork').disabled=downloading||jobs.has('speed')||jobs.has('env');
+  $('runEnv').disabled=jobs.has('network')||jobs.has('env');
+  text('runDns',jobs.has('dns')?'取消检测':data.dns?'重测 DNS':'检测 DNS');
+  $('clearVerify').hidden=!hasVerification();
+  $('runSpeed').disabled=downloading||jobs.has('network');
+  text('runNetwork',jobs.has('network')?'停止自检':data.status?'重新检测':'开始环境检测');
   text('runRTC',jobs.has('rtc')?'停止检测':data.rtc?'重测 STUN':'检测 STUN');
   text('runGPU',jobs.has('gpu')?'取消计算':data.gpu?'重新计算':'本机计算');
   text('runSpeed',jobs.has('speed')?'取消测速':'单独测速');
-  $('clearNetwork').hidden=!hasVerification()&&!jobs.size&&!data.status&&!data.rtc&&!data.gpu&&!Object.keys(data.speed).length;
+  $('clearNetwork').hidden=!data.down&&!data.env&&!data.dns&&!jobs.size&&!data.status&&!data.rtc&&!data.gpu&&!Object.keys(data.speed).length;
 }
 const status=s=>{data.status=s;text('networkStatus',s||idle)};
 function pair(name,value,sub=''){
@@ -59,7 +90,7 @@ $('dual').onclick=e=>{
 function local(){
   const ref=data.ref,info=data.geo;
   if(!info){
-    $('localRows').innerHTML='<p class="hint">'+(jobs.has('network')?'正在校验参考出口…':data.status?'未能取得有效参考出口。':'开始自检后，将浏览器设置与本机参考出口的定位结果对比。')+'</p>';
+    $('localRows').innerHTML='<p class="hint">'+(jobs.has('network')?'正在校验参考出口…':data.status?'未能取得有效参考出口。':'开始环境检测后，将浏览器设置与本机参考出口的定位结果对比。')+'</p>';
     return;
   }
   $('localRows').innerHTML=pair('参考出口',ref.ip,ref.name)+
@@ -100,6 +131,7 @@ function matrix(){
         '<div class="service-proof">'+html(result.detail+verifiedAt)+'<small>'+(cc?'参考出口 '+html(cc)+' · '+html(policy)+' · ':'')+
         '<a href="'+s.help+'" target="_blank" rel="noopener noreferrer" aria-label="'+s.name+' 官方地区说明">官方说明 ↗</a></small></div></div>';
     }).join('');
+  overview();
   const dates=valid?[packet.at,...passes]:passes;
   clearTimeout(expiry);
   if(dates.length)expiry=setTimeout(matrix,Math.max(1,(Math.min(...dates)+900)*1000-Date.now()+50));
@@ -120,7 +152,13 @@ function importCode(raw,link=false){
 $('openImport').onclick=()=>{$('verifyForm').hidden=false;$('verifyCode').focus()};
 $('cancelImport').onclick=()=>{$('verifyForm').hidden=true;$('verifyCode').value='';text('verifyMessage','')};
 $('verifyForm').onsubmit=e=>{e.preventDefault();importCode($('verifyCode').value)};
+function overview(){
+  const seen=services.map((s,i)=>({name:s.name,...IPUnlock.verdict(i,packet,verified[i])}));
+  const speed=IPLatency.nodes.map(n=>({name:n.name,ms:data.speed[n.id]?.ms??null}));
+  IPOverview.lab({services:seen,speed});
+}
 function speed(){
+  overview();
   const measured=Object.values(data.speed).filter(r=>r.ms!=null);
   const best=measured.length?Math.min(...measured.map(r=>r.ms)):null;
   const max=Math.max(100,...measured.map(r=>r.ms));
@@ -134,19 +172,74 @@ function speed(){
       (got&&ms===best&&!data.testing?tag('最快','ok'):row?.status==='partial'?tag('部分成功','alert'):row&&!got?tag('不可用','alert'):'')+'</div></div>';
   }).join('');
 }
+function stability(v){return v==null?'样本不足':v?'三次渲染一致':'三次结果有差异'}
 function gpu(){
   const result=data.gpu;
   $('gpuRows').innerHTML=jobs.has('gpu')?'<p class="hint">正在本机计算…</p>':result?
-    pair('厂商',result.vendor)+pair('渲染器',result.renderer)+pair('WebGL',result.webgl)+pair('Canvas',result.canvas)+
+    pair('厂商',result.vendor)+pair('渲染器',result.renderer)+pair('WebGL',result.webgl,stability(result.stable?.webgl))+pair('Canvas',result.canvas,stability(result.stable?.canvas))+
     (result.notes.length?'<p class="hint">'+html(result.notes.join(' '))+'</p>':''):'';
 }
-function draw(){renderAddresses();local();renderRtc();speed();matrix();gpu();bindings()}
+function drawEnv(){
+  const info=data.env;
+  IPOverview.environment(data);
+  const previouslyOpen=new Set(Array.from($('envGroups').querySelectorAll('details[open]'),el=>el.dataset.index));
+  if(!info&&!data.geo&&!data.rtc&&!data.gpu&&!data.r.length){
+    $('envGroups').innerHTML='';
+    text('envScore',jobs.has('env')?'正在检查浏览器公开信息…':'未检测。可在本地检查浏览器身份、语言、时区、屏幕、隐私设置与 API 支持。');
+    return;
+  }
+  const {score,count,checks,match,diff,unknown}=IPConsistency.review(data);
+  const fields=info?.groups.reduce((s,g)=>s+g.rows.length,0)||0;
+  $('envScore').innerHTML='<div class="env-total"><div><b>'+(score??'—')+'</b> / 100</div>'+
+    '<div><strong>'+(count?'可比较 '+count+' / '+checks.length+' 项':'暂无足够的比较数据')+'</strong><p>相符 '+match+' 项　·　有差异 '+diff+' 项　·　未判定 '+unknown+' 项</p></div>'+
+    (fields?'<small>'+fields+' 项本机信息</small>':'')+'</div>';
+  const rows=checks.map(c=>'<div class="criteria"><div>'+html(c.label)+'<small>'+html(c.detail)+'</small></div>'+
+    (c.status==='diff'?tag('有差异','alert'):c.status==='pass'?tag('相符','ok'):tag('未判定'))+'</div>').join('');
+  $('envGroups').innerHTML='<div class="criteria-grid">'+rows+'</div>'+
+    (info?.groups||[]).map((g,i)=>'<details data-index="'+i+'"'+(previouslyOpen.has(String(i))?' open':'')+'><summary>'+html(g.title)+' <small>'+g.rows.length+' 项</small></summary>'+
+      '<div class="env-data">'+g.rows.map(r=>pair(r.label,r.value,r.detail||'')).join('')+'</div></details>').join('');
+}
+async function collectEnv(signal){
+  const info=await IPEnvironment.collect();
+  if(signal.aborted)return;
+  data.env=info;drawEnv();
+}
+$('runEnv').onclick=()=>execute('env',collectEnv);
+function resolver(){
+  const result=data.dns;
+  if(jobs.has('dns'))text('dnsRows','正在查询递归解析器…');
+  else if(!result)text('dnsRows','等待手动检测');
+  else $('dnsRows').innerHTML=(result.status==='ok'?pair('解析器出口',result.ip):'')+'<p>'+html(result.message)+'</p>';
+}
+$('runDns').onclick=()=>execute('dns',async signal=>{
+  data.dns=null;resolver();
+  const result=await IPResolver.check({signal});
+  if(!signal.aborted)data.dns=result;
+});
+$('clearVerify').onclick=()=>{clearVerification();matrix();bindings()};
+function downlink(){
+  const r=data.down;
+  text('downRows',r?.mbps!=null?r.mbps.toFixed(2)+' Mbps　·　'+(r.bytes/1e6).toFixed(1)+' MB　·　'+(r.ms/1000).toFixed(2)+' 秒':r?.message||'等待手动测速');
+}
+$('runDown').onclick=()=>execute('down',async signal=>{
+  data.down={message:'正在连接 Cloudflare…'};downlink();
+  let last=-1;
+  const result=await IPDownlink.run({signal,onProgress:n=>{
+    const current=Math.floor(n*100/IPDownlink.bytes);
+    if(signal.aborted||last===current)return;
+    last=current;
+    data.down={message:'已下载 '+(n/1e6).toFixed(1)+' / 25 MB　·　'+current+'%'};
+    downlink();
+  }});
+  if(!signal.aborted)data.down=result;
+});
+function draw(){downlink();resolver();drawEnv();renderAddresses();local();renderRtc();speed();matrix();gpu();bindings()}
 function clear(){
   for(const job of jobs.values())job.abort();
-  jobs.clear();clearVerification();data=initial();status('');draw();
+  jobs.clear();data=initial();status('');draw();
 }
 $('clearNetwork').onclick=clear;
-addEventListener('pagehide',clear);
+addEventListener('pagehide',()=>{clearVerification();clear()});
 async function execute(key,action){
   if(jobs.has(key)){jobs.get(key).abort();return}
   const controller=new AbortController();jobs.set(key,controller);
@@ -156,6 +249,9 @@ async function execute(key,action){
   catch{
     if(jobs.get(key)!==controller)return;
     const msg=signal.aborted?'已取消':'本项检测未完成，请稍后重试。';
+    if(key==='down')data.down={message:signal.aborted?'已取消下行测速':'未能完整下载测试数据，请稍后重试。'};
+    if(key==='dns')data.dns={status:'error',message:msg};
+    if(key==='env')status(msg);
     if(key==='rtc')data.rtc={ips:[],message:msg};
     if(key==='gpu')data.gpu={webgl:'未知',canvas:'未知',vendor:'未知',renderer:'未知',notes:[msg]};
     if(key==='network')status(msg)
@@ -176,7 +272,7 @@ async function probeSpeed(signal){
 $('runSpeed').onclick=()=>execute('speed',probeSpeed);
 $('runGPU').onclick=()=>execute('gpu',async signal=>{
   data.gpu=null;gpu();
-  const result=await IPDevice.fingerprint({signal});
+  const result=await IPConsistency.repeat(signal);
   if(!signal.aborted)data.gpu=result;
 });
 $('runRTC').onclick=()=>execute('rtc',async signal=>{
@@ -202,9 +298,9 @@ async function observe(signal) {
 }
 $('runNetwork').onclick=()=>execute('network',async signal=>{
   if(jobs.has('rtc')){jobs.get('rtc').abort();jobs.delete('rtc')}
-  data={...initial(),gpu:data.gpu};
+  data={...initial(),gpu:data.gpu,dns:data.dns,down:data.down};
   status('正在获取双栈出口并比较分流…');draw();
-  await observe(signal);
+  await Promise.all([collectEnv(signal),observe(signal)]);drawEnv();
   if(signal.aborted)throw new DOMException('已取消','AbortError');
   matrix();
   status('正在测量五个区域的 HTTP 往返时间…');
@@ -216,7 +312,7 @@ $('runNetwork').onclick=()=>execute('network',async signal=>{
 status('');draw();
 if(location.hash.startsWith('#verify=')){
   const raw=location.hash.slice(8);
-  mode(true);importCode(raw,true);
-  $('availability').scrollIntoView({block:'start'});
+  mode(3);importCode(raw,true);
+  window.scrollTo(0,0);
 }
 })();

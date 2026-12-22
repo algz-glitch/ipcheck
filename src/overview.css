@@ -1,0 +1,208 @@
+/* Keep the three instruments in one uninterrupted surface. */
+#dashboard{
+  container:overview / inline-size;
+  color:var(--text);
+  --ov-track:color-mix(in srgb,#007aff 12%,var(--surface));
+  --ov-line:color-mix(in srgb,var(--line) 72%,transparent);
+}
+#dashboard .ov-panel{
+  --ov-gap:31px;
+  display:grid;
+  grid-template-columns:22% minmax(0,1fr) 36%;
+  gap:var(--ov-gap);
+  padding:31px 32px;
+  background:var(--surface);
+  background:color-mix(in srgb,var(--surface) 87%,transparent);
+  border-radius:23px;
+  box-shadow:0 16px 40px #0c467c08,0 0 0 1px var(--line);
+}
+#dashboard .ov-panel>*{min-width:0}
+#dashboard button{
+  display:flex;
+  width:100%;
+  border:0;
+  padding:0;
+  min-height:0;
+  background:none;
+  color:inherit;
+  font:inherit;
+  cursor:pointer;
+  gap:8px;
+  align-items:center;
+}
+#dashboard button:focus-visible{outline:2px solid var(--blue);outline-offset:5px}
+#dashboard .ov-quality{
+  justify-content:center;
+  flex-direction:column;
+  border-right:1px solid var(--line);
+  border-radius:0;
+  text-align:center;
+  padding-right:var(--ov-gap);
+  gap:17px;
+}
+#dashboard .ov-ring{
+  width:139px;
+  aspect-ratio:1;
+  padding:8.5px;
+  display:grid;
+  align-content:center;
+  justify-items:center;
+  border-radius:50%;
+  margin-top:9px;
+  color:var(--muted);
+  font-size:13px;
+  line-height:1.45;
+  gap:2px;
+  position:relative;
+  background:var(--surface);
+}
+#dashboard .ov-ring::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  background:
+    conic-gradient(transparent 0 var(--ov-score),var(--ov-track) var(--ov-score) 100%),
+    conic-gradient(#0062d5,#40b5ff 61%,#007aff 92%,#0062d5);
+  mask:radial-gradient(closest-side,transparent calc(100% - 9px),#000 calc(100% - 8px));
+}
+#dashboard .ov-ring strong{
+  font:700 47px/1.07 "Segoe UI",system-ui,sans-serif;
+  letter-spacing:-2px;
+  color:var(--text);
+}
+#dashboard .ov-ring.ov-empty strong{letter-spacing:0;font-family:inherit;font-size:21px;font-weight:600;line-height:1.75}
+#dashboard .ov-panel h2,#dashboard .ov-summary b{
+  font:600 19px/1.4 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  margin:0;
+  letter-spacing:0;
+}
+#dashboard .ov-summary{display:grid;justify-items:center;gap:8px}
+#dashboard .ov-panel h2{margin-bottom:16px}
+#dashboard .ov-panel h2 button{justify-content:space-between}
+#dashboard .ov-action{
+  display:inline-flex;
+  align-items:center;
+  gap:3px;
+  color:var(--blue);
+  font:500 13px/1.5 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  white-space:nowrap;
+}
+#dashboard .ov-action svg{transition:transform .17s ease}
+#dashboard button:is(:hover,:focus-visible) .ov-action svg{transform:translateX(3px)}
+#dashboard button:is(:hover,:focus-visible) .ov-action span{text-decoration:underline;text-underline-offset:4px}
+#dashboard ul{list-style:none;margin:0;padding:0;cursor:pointer}
+#dashboard li:hover .ov-app b,#dashboard .ov-speed li:hover span:first-child{color:var(--blue)}
+#dashboard .ov-apps ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:26px}
+#dashboard .ov-apps li{
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  gap:9px;
+  align-items:center;
+  border-top:1px solid var(--ov-line);
+  padding:15px 0;
+}
+#dashboard .ov-mark{
+  display:grid;
+  place-items:center;
+  height:34px;
+  width:34px;
+  background:color-mix(in srgb,currentColor 7%,var(--surface));
+  border-radius:11px;
+}
+#dashboard .ov-mark svg{width:21px;height:21px;fill:currentColor}
+#dashboard .ov-apps li:nth-child(2){--ov-brand:#ce5b2d}
+#dashboard .ov-apps li:nth-child(3){--ov-brand:#386ee5}
+#dashboard .ov-apps li:nth-child(4){--ov-brand:#dc1b32}
+#dashboard .ov-apps li:nth-child(5){--ov-brand:#ef202f}
+#dashboard .ov-apps li:nth-child(6){--ov-brand:#079661}
+#dashboard .ov-apps li .ov-mark{color:var(--ov-brand,var(--text))}
+#dashboard .ov-app b{display:block;font:600 14px/1.3 "Segoe UI",Arial,sans-serif;overflow-wrap:anywhere}
+#dashboard .ov-app small{display:block;margin-top:4px;color:var(--muted);font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+#dashboard .ov-state{font-size:13px;line-height:1.4;display:flex;align-items:center;gap:5px;color:var(--muted);white-space:nowrap}
+#dashboard .ov-state::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+#dashboard .ov-state[data-tone=""]::before{background:none;box-shadow:inset 0 0 0 1px currentColor}
+#dashboard .ov-state[data-tone="ok"]{color:var(--green,#0e8060)}
+#dashboard .ov-state[data-tone="alert"]{color:var(--warn,#8a5d16)}
+#dashboard .ov-state[data-tone="accent"]{color:var(--blue)}
+#dashboard .ov-state[data-tone="bad"]{color:var(--red,#bc2b4a)}
+#dashboard .ov-secondary{grid-template-columns:minmax(0,1fr) 36%;margin-top:22px}
+#dashboard :is(.ov-speed,.ov-env){padding-left:var(--ov-gap);border-left:1px solid var(--line)}
+#dashboard :is(.ov-facts,.ov-env) h2{margin-bottom:12px}
+#dashboard .ov-facts dl{margin:0}
+#dashboard .ov-facts dl div,#dashboard .env-path{
+  display:flex;align-items:center;gap:10px;min-height:47px;
+  font-size:14px;border-top:1px solid var(--ov-line);padding:7px 0;border-radius:0
+}
+#dashboard .ov-facts dt{color:var(--sub);flex-shrink:0}
+#dashboard .ov-facts dd,#dashboard .env-path strong{margin:0 0 0 auto;overflow-wrap:anywhere;text-align:right;font-weight:600}
+#dashboard .env-path .ico{width:18px;height:18px;flex-shrink:0;color:var(--blue)}
+#dashboard .env-path>span{flex-shrink:0}
+#dashboard .env-path strong{font-weight:500;color:var(--muted);font-size:13px}
+#dashboard .env-path>svg:last-child{flex-shrink:0;color:var(--muted)}
+#dashboard .env-path:hover,#dashboard .env-path:hover>svg:last-child{color:var(--blue)}
+#dashboard .env-path strong[data-tone="ok"]{color:var(--green)}
+#dashboard .env-path strong[data-tone="accent"]{color:var(--blue);font-weight:600}
+#dashboard .env-path strong[data-tone="alert"],#dashboard .ov-facts dd[data-tone="alert"]{color:var(--warn)}
+
+#dashboard .ov-speed ul{display:grid;grid-template-rows:repeat(5,1fr);min-height:205px}
+#dashboard .ov-speed li{
+  display:grid;
+  align-items:center;
+  grid-template-columns:62px minmax(28px,1fr) 68px;
+  gap:9px;
+  font-size:13px;
+}
+#dashboard .ov-track{height:7px;border-radius:6px;background:var(--ov-track)}
+#dashboard .ov-track i{display:block;height:100%;background:linear-gradient(90deg,#007aff,#67c4ff);border-radius:inherit}
+#dashboard .ov-speed strong{text-align:right;font:600 14px/1.2 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+@container overview (max-width:1160px){
+  #dashboard .ov-panel{--ov-gap:21px;padding:25px 24px;grid-template-columns:22% minmax(0,1fr) 35%}
+  #dashboard .ov-secondary{grid-template-columns:minmax(0,1fr) 33%}
+  #dashboard .ov-apps ul{column-gap:16px}
+  #dashboard .ov-apps li{gap:7px}
+  #dashboard .ov-mark{width:31px;height:31px;border-radius:10px}
+  #dashboard .ov-app b{font-size:13px}
+  #dashboard .ov-state{font-size:12px}
+  #dashboard .ov-panel h2,#dashboard .ov-summary b{font-size:17px}
+  #dashboard .ov-speed li{grid-template-columns:55px minmax(26px,1fr) 62px;gap:6px}
+}
+@container overview (max-width:970px){
+  #dashboard .ov-panel{grid-template-columns:23% minmax(0,1fr) 35%;--ov-gap:16px;padding:22px 18px}
+  #dashboard .ov-panel.ov-secondary{grid-template-columns:1fr}
+  #dashboard .ov-ring{width:114px}
+  #dashboard .ov-ring strong{font-size:40px}
+  #dashboard .ov-summary b{font-size:15px}
+  #dashboard .env-path,#dashboard .ov-facts dl div{font-size:13px;gap:6px}
+  #dashboard .env-path strong{font-size:12px}
+  #dashboard .ov-speed{grid-column:1/-1;border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:20px}
+  #dashboard .ov-speed h2{margin-bottom:7px}
+  #dashboard .ov-speed ul{min-height:174px}
+  #dashboard .ov-speed li{grid-template-columns:70px 1fr 70px;gap:10px}
+}
+@container overview (max-width:720px){
+  #dashboard .ov-panel{display:flex;flex-direction:column;padding:20px;gap:17px}
+  #dashboard .ov-quality{flex-direction:row;gap:28px;padding:0 0 18px;border-right:0;border-bottom:1px solid var(--line)}
+  #dashboard .ov-ring{width:114px;margin:0}
+  #dashboard .ov-ring strong{font-size:39px}
+  #dashboard .ov-summary{justify-items:start;text-align:left}
+  #dashboard .ov-panel h2{margin-bottom:10px}
+  #dashboard .ov-speed{padding-top:16px}
+  #dashboard .ov-apps li{padding:13px 0}
+}
+@container overview (max-width:535px){
+  #dashboard .ov-panel{padding:18px;gap:16px;border-radius:18px}
+  #dashboard .ov-apps ul{display:block}
+  #dashboard .ov-apps li{padding:11px 0;gap:10px}
+  #dashboard .ov-apps li:last-child{padding-bottom:0}
+  #dashboard .ov-app b{font-size:14px}
+  #dashboard .ov-state{font-size:13px}
+  #dashboard .ov-mark{width:34px;height:34px}
+  #dashboard .ov-speed li{grid-template-columns:56px 1fr 65px}
+  #dashboard .ov-quality{gap:20px;justify-content:space-evenly}
+  #dashboard .ov-ring{width:106px;flex-shrink:0}
+  #dashboard .ov-ring strong{font-size:35px}
+  #dashboard .ov-ring span{font-size:11px}
+  #dashboard .ov-summary b{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){#dashboard .ov-action svg{transition:none}}
