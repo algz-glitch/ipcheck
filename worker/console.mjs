@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { authRequest } from './auth.mjs';
 import { readState, getImage, mutate, publicFeed } from './store.mjs';
+import { recordTraffic, readTraffic } from './traffic.mjs';
 
 const image = /^\/media\/placements\/[a-f0-9]{64}\.webp$/;
 const json = (data,status=200) => Response.json(data,{status,headers:{'cache-control':'no-store'}});
@@ -32,8 +33,8 @@ async function commandBody(request,limit=maxBytes) {
   return read<2 || (expected!==null && expected!==read) ? null : bytes.subarray(0,read);
 }
 
-// No internet-facing binding to the object. Only two read operations are
-// reachable from the separate public worker.
+// The public worker can request published content and submit a single
+// reduced page-view event. It cannot read reports, drafts or sessions.
 export class Placements extends DurableObject {
   async fetch(request) {
     const path = new URL(request.url).pathname;
@@ -44,7 +45,18 @@ export class Placements extends DurableObject {
     if((path==='/api/login' || path==='/api/logout') && request.method==='POST') {
       return this.ctx.blockConcurrencyWhile(()=>authRequest(request,storage,this.env.TOTP_SECRET));
     }
+    if (request.method==='POST' && path==='/internal/overview') {
+      const event=await request.json();
+      // A failure to update counters must not suppress published ads.
+      const counted=await this.ctx.blockConcurrencyWhile(async()=>{
+        try { return await recordTraffic(storage,event) } catch { return false }
+      });
+      const response=json(await publicFeed(storage));
+      response.headers.set('X-IPCheck-View',counted?'counted':'skipped');
+      return response;
+    }
     if (request.method==='GET') {
+      if (path==='/api/traffic') return json(await readTraffic(storage,true));
       if (path==='/api/state') return json(await readState(storage));
       if (path==='/v1/placements') return json(await publicFeed(storage));
       const privateMedia = path.startsWith('/api/media/');
@@ -67,7 +79,7 @@ export class Placements extends DurableObject {
   }
 }
 
-const loginAssets=new Set(['/admin/','/admin/index.html','/admin/start.js','/admin/admin.css',
+const loginAssets=new Set(['/admin/','/admin/index.html','/admin/start.js','/admin/admin.css','/admin/traffic.css',
   '/src/placements.css','/blue/ipcheck.svg','/blue/ipcheck-mark.svg']);
 function secure(response) {
   const out = new Response(response.body,response);
@@ -106,7 +118,8 @@ async function route(request,env) {
     return stub.fetch('https://store/api/change',{method:'POST',body});
   }
   if (!read||signing) return error('不支持此操作。',405);
-  if (pathname==='/api/state' || (pathname.startsWith('/api/') && image.test(pathname.slice(4)))) {
+  if (pathname==='/api/state' || pathname==='/api/traffic' ||
+      (pathname.startsWith('/api/') && image.test(pathname.slice(4)))) {
     return stub.fetch('https://store'+pathname);
   }
   if (pathname.startsWith('/api/')) return error('无此内容。',404);

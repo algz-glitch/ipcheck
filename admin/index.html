@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow,noarchive">
-<title>广告管理 · IPCheck</title>
+<title>站点管理 · IPCheck</title>
 <link rel="icon" href="../blue/ipcheck-mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../src/placements.css">
 <link rel="stylesheet" href="./admin.css">
+<link rel="stylesheet" href="./traffic.css">
 </head>
 <body>
 <svg width="0" height="0" aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
@@ -24,16 +25,16 @@
 <symbol id="moon" viewBox="0 0 24 24"><path d="M21 14A9.4 9.4 0 0 1 10 3 9.4 9.4 0 1 0 21 14Z"/></symbol>
 </svg>
 <header class="top"><div class="wrap">
- <img src="../blue/ipcheck.svg" alt="IPCheck" width="126" height="35"><span class="divider"></span><b>广告管理</b>
+ <img src="../blue/ipcheck.svg" alt="IPCheck" width="126" height="35"><span class="divider"></span><b>站点管理</b>
  <a class="site" href="https://ipck.top/" target="_blank" rel="noopener noreferrer">访问网站<svg><use href="#arrow"/></svg></a>
  <button id="logout" class="text" hidden><svg><use href="#out"/></svg>退出</button>
 </div></header>
 <main class="wrap">
 <section class="gate" id="gate">
  <div class="intro">
-  <div class="eyebrow"><i></i> IPCheck · 站点管理</div>
-  <h1>广告管理</h1>
-  <p>管理首页与页尾的广告，发布前可预览不同屏幕上的效果。</p>
+  <div class="eyebrow"><i></i> IPCheck · 管理员工作区</div>
+  <h1>站点管理</h1>
+  <p>查看访问趋势，管理首页与页尾的广告。发布前可预览电脑和手机上的展示效果。</p>
   <div class="illustration" aria-hidden="true"><div class="mock-top"><i></i><i></i><i></i></div><div class="mock-page"><div class="mock-chart"><b></b><i></i><i></i><i></i><i></i></div><div class="mock-art"><i></i><i></i><i></i></div><div class="mock-footer"></div></div></div>
  </div>
  <div class="card login">
@@ -58,6 +59,12 @@
  </div>
 </section>
 <section id="studio" hidden>
+ <nav class="sections" aria-label="站点管理">
+  <button id="adsTab" type="button" aria-controls="adWorkspace" aria-pressed="true"><svg aria-hidden="true"><use href="#desktop"/></svg>广告位</button>
+  <button id="trafficTab" type="button" aria-controls="traffic" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4v16h16M8 15l4-5 4 2 5-7"/></svg>访客统计</button>
+ </nav>
+ <section id="traffic" aria-label="访客统计" hidden></section>
+ <section id="adWorkspace" aria-label="广告位">
  <div class="heading"><h1>广告位</h1><button class="text" id="refresh">刷新状态</button></div>
  <nav aria-label="选择广告位" id="slots">
   <button class="slot" data-slot="primary" aria-pressed="true">
@@ -114,6 +121,7 @@
    <p id="draftInfo"></p>
   </div>
  </div>
+ </section>
 </section>
 </main>
 <div id="toast" role="status" hidden></div>

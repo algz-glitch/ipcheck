@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import * as auth from '../worker/auth.mjs';
 import { publicFeed, readState } from '../worker/store.mjs';
+import { readTraffic, recordTraffic } from '../worker/traffic.mjs';
 
 const site = 'https://ipck.top';
 const consoleOrigin = 'https://manage.example.test';
@@ -49,7 +50,7 @@ function fixture() {
   };
   const {worker:admin,Placements}=loadWorker('console',{
     DurableObject:class {constructor(ctx,env){this.ctx=ctx;this.env=env}},
-    ...auth,readState,publicFeed,
+    ...auth,readState,publicFeed,readTraffic,recordTraffic,
     async getImage(storage,path,privateAccess){
       return path===media || (privateAccess && path===draftMedia) ? Uint8Array.of(1,2) : null;
     },
@@ -57,9 +58,12 @@ function fixture() {
   });
   const data=new Map([['placements:state',state]]);
   const storage={
-    async get(k){return structuredClone(data.get(k))},
+    async get(k){
+      if(Array.isArray(k)) return structuredClone(new Map(k.filter(key=>data.has(key)).map(key=>[key,data.get(key)])));
+      return structuredClone(data.get(k));
+    },
     async put(k,v){data.set(k,structuredClone(v))},
-    async delete(k){return data.delete(k)}
+    async delete(k){return Array.isArray(k)?k.map(key=>data.delete(key)):data.delete(k)}
   };
   let gate=Promise.resolve();
   const object=new Placements({storage,blockConcurrencyWhile(fn){
@@ -76,7 +80,7 @@ function fixture() {
   const {worker:publicWorker}=loadWorker('public');
   return {
     calls,assets,writes,env,
-    publicRequest:(path,init)=>publicWorker.fetch(new Request('https://feed.example.test'+path,init),env),
+    publicRequest:(path,init,cf={})=>publicWorker.fetch(Object.assign(new Request('https://feed.example.test'+path,init),{cf}),env),
     adminRequest:(path,init)=>admin.fetch(new Request(consoleOrigin+path,init),env)
   };
 }
@@ -155,7 +159,7 @@ test('登录页可匿名加载，后台数据、脚本、草稿图和修改操�
   }
   for(const headers of [{},{Cookie:'__Host-ipck=invalid'},{'Cf-Access-Jwt-Assertion':'old-login'}]) {
     await checkSession(f,headers,false);
-    for(const path of ['/admin/admin.mjs','/api/state','/api'+draftMedia,'/api/change']) {
+    for(const path of ['/admin/admin.mjs','/admin/traffic.mjs','/api/traffic','/api/state','/api'+draftMedia,'/api/change']) {
       const res=await f.adminRequest(path,path==='/api/change'?post({...writeHeaders,...headers}):{headers});
       assert.equal(res.status,401,path);
       assert.match(res.headers.get('Cache-Control'),/no-store/);
@@ -164,6 +168,52 @@ test('登录页可匿名加载，后台数据、脚本、草稿图和修改操�
   }
   assert.equal(f.writes.length,0);
   assert.equal(f.assets.length,2);
+});
+
+test('两个版本共用每日估算，公开统计请求只返回已发布的广告，报表要求管理员会话',async t=>{
+  freeze(t);
+  const f=fixture();
+  const headers={Origin:site,'User-Agent':'Mozilla/5.0 (iPhone)','CF-Connecting-IP':'192.0.2.9',Cookie:'not-forwarded'};
+  for(const body of ['home.57','blue.57','blue.191','home']){
+    const res=await f.publicRequest('/v1/overview',{method:'POST',body,headers},{country:'JP'});
+    assert.equal(res.headers.get('X-IPCheck-View'),'counted');
+    assert.deepEqual(await res.json(),{primary:state.primary.live,footer:null});
+    const req=f.calls.at(-1);
+    assert.equal(req.url,'https://store/internal/overview');
+    for(const h of Object.keys(headers)) assert.equal(req.headers.get(h),null,h);
+  }
+  const identity=await signIn(f);
+  const report=await f.adminRequest('/api/traffic',{headers:identity});
+  assert.equal(report.status,200);
+  assert.match(report.headers.get('cache-control'),/no-store/);
+  const data=await report.json();
+  assert.equal(data.days.length,30);
+  const day=data.days.at(-1);
+  assert.equal(day.visitors,2);
+  assert.equal(day.views,4);
+  assert.deepEqual(day.pages,{home:2,blue:2});
+  assert.equal(day.devices.mobile,4);
+  assert.deepEqual(day.countries,{JP:4});
+  assert.doesNotMatch(JSON.stringify(data),/bucket|bits|Mozilla|192\.0\.2|Cookie|not-forwarded/);
+  for(const path of ['/api/traffic','/internal/overview']){
+    assert.equal((await f.publicRequest(path,{headers:identity})).status,404);
+  }
+  assert.equal((await f.adminRequest('/internal/overview',{method:'POST',body:'home',headers})).status,401);
+});
+
+test('拒绝其他来源，忽略机器人和隐私偏好，非法内容不写入统计',async t=>{
+  freeze(t);
+  const f=fixture();
+  const visit=(body,headers={})=>f.publicRequest('/v1/overview',{method:'POST',body,headers:{Origin:site,...headers}});
+  for(const origin of ['null','https://example.test','https://ipck.top.example']) {
+    assert.equal((await visit('home',{Origin:origin})).status,404);
+  }
+  for(const h of [{DNT:'1'},{'Sec-GPC':'1'},{'User-Agent':'Googlebot/1.0'},{'Sec-Purpose':'prefetch'}]){
+    assert.equal((await visit('home.77',h)).headers.get('X-IPCheck-View'),'skipped');
+  }
+  for(const body of ['https://example.test/?ip=8.8.8.8','blue.65536','home.-1','home.1.2','other','admin','8.8.8.8'])await visit(body);
+  const report=await f.adminRequest('/api/traffic',{headers:await signIn(f)});
+  assert.equal((await report.json()).since,null);
 });
 
 test('动态码保留开头的零，允许相邻 30 秒时段，过期或超前两段不能登录',async t=>{

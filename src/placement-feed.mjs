@@ -1,11 +1,20 @@
-// Load only published, structured content. Nothing from the visitor's report
-// or browser storage is passed to the feed or to image requests.
-export async function published(origin) {
+import { pageView, privacyControl } from './traffic-client.mjs';
+
+// One request serves both published placements and optional aggregate counts.
+// No report data, address, full URL, referrer or cookies are included.
+export async function published(origin,win) {
   if (!/^https:\/\/ipck-feed-71c4d\.[a-z0-9-]+\.workers\.dev$/.test(origin)) return null;
-  const r = await fetch(origin+'/v1/placements',{
-    method:'GET',credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',
+  const view=win?pageView(win):null;
+  const options={
+    credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',
     redirect:'error',signal:AbortSignal.timeout(4500)
-  });
+  };
+  let r;
+  if(view) {
+    try { r=await fetch(origin+'/v1/overview',{...options,method:'POST',body:view}) }
+    catch { /* If metrics are blocked, keep the existing read-only route. */ }
+  }
+  if(!r?.ok) r=await fetch(origin+'/v1/placements',{...options,method:'GET'});
   if (!r.ok || !r.headers.get('Content-Type')?.includes('application/json')) return null;
   const data=await r.json();
   if(!data || !(data.primary || data.footer))return null;
@@ -22,10 +31,11 @@ function sheet(){
   });
 }
 export async function displayPublished(origin) {
+  privacyControl(window);
   const root=document.getElementById('dashboard');
   const secondary=root?.querySelector('.ov-secondary');
   if(!secondary || root.querySelector('.pc-card,.pc-tail'))return;
-  const data=await published(origin);
+  const data=await published(origin,window);
   if(!data)return;
   const [{renderPlacement}]=await Promise.all([import('../tools/render-placement.mjs'),sheet()]);
   const make=slot=>{

@@ -1,11 +1,26 @@
 import { prepareImage } from './image.mjs';
 import { renderPlacement } from '../tools/render-placement.mjs';
+import { createTraffic } from './traffic.mjs';
 
 const $ = id => document.getElementById(id);
 const slots = [...document.querySelectorAll('.slot')];
 const fields = ['brand','title','description','url','cta'];
 const date = value => new Date(value).toLocaleString('zh-CN',{dateStyle:'short',timeStyle:'short'});
 let state,slot='primary',currentImage='',upload,source='',blobURL='',phone=false,locked=false,timer;
+const traffic=createTraffic($('traffic'),()=>window.dispatchEvent(new Event('login-required')));
+function showSection(stats) {
+  $('adWorkspace').hidden=stats;
+  $('adsTab').setAttribute('aria-pressed',String(!stats));
+  $('trafficTab').setAttribute('aria-pressed',String(stats));
+  if (stats) traffic.show();
+  else {
+    traffic.hide();
+    if (state) resizePreview();
+  }
+}
+$('trafficTab').onclick=()=>{if (!locked && !$('adWorkspace').hidden) showSection(true)};
+$('adsTab').onclick=()=>{if (!locked && $('adWorkspace').hidden) showSection(false)};
+addEventListener('login-required',()=>traffic.clear());
 const item = () => ({...Object.fromEntries(fields.map(k=>[k,$(k).value.trim()])),image:currentImage});
 const same = (a,b) => [...fields,'image'].every(k=>(a?.[k]||'')===(b?.[k]||''));
 const dirty = () => !!state && !same(item(),state[slot].draft || state[slot].live);
@@ -67,6 +82,7 @@ function showImage(path='',uploaded=null){
     path?'已保存 · WebP':'JPG、PNG 或 WebP，最大 8 MB';
 }
 function resizePreview(){
+  if ($('adWorkspace').hidden) return;
   const width=$('stage').clientWidth;
   const footer=slot==='footer';
   const size=footer?960:phone?350:404;
@@ -223,6 +239,7 @@ $('tone').onclick=()=>{
 };
 function conceal(){
   document.body.hidden=true;
+  traffic.clear();
   $('confirmBox').close();
   state=upload=null;
   for(const k of fields)$(k).value='';
@@ -257,6 +274,7 @@ export async function enterEditor(){
   // After re-authentication keep unsaved edits and let the user retry explicitly.
   $('gate').hidden=true;
   $('studio').hidden=$('logout').hidden=false;
+  if ($('adWorkspace').hidden) return showSection(true);
   $('editorProblem').textContent='已重新登录。请检查内容后再次操作。';
   resizePreview();
 }

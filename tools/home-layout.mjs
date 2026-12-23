@@ -59,7 +59,7 @@ export function withHomeLayout(html, placements={}, options={}) {
       throw Error('Check the public placement feed');
     const loader = `<script type="module">
 if(location.origin==='https://ipck.top'){
-  import('/src/placement-feed.mjs').then(m=>m.displayPublished('${placements.feed}')).catch(()=>{});
+  import('/src/placement-feed.mjs?v=traffic1').then(m=>m.displayPublished('${placements.feed}')).catch(()=>{});
 }
 </script>`;
     return inject(html,'placements','</body>',loader);

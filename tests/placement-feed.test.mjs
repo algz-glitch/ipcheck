@@ -11,7 +11,7 @@ test('后台启用后只加载本站模块，重复构建不会留下旧广告�
   assert.equal(withHomeLayout(page,{feed}),page);
   assert.equal(withHomeLayout(page),clean);
   assert.ok(page.includes(feed));
-  assert.equal(page.split("import('/src/placement-feed.mjs')").length,2);
+  assert.equal(page.split("import('/src/placement-feed.mjs?v=traffic1')").length,2);
   assert.doesNotMatch(page,/id="pc-placements"|pc-card|data-ad-slot|\/api\/state/);
   assert.throws(()=>withHomeLayout(clean,{feed:'https://untrusted.example/'}));
 });

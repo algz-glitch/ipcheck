@@ -160,6 +160,10 @@ body:has(.gate:not([hidden])) {
 
 /* Slot picker */
 #studio {padding:30px 0 56px}
+.sections {display:flex;gap:28px;border-bottom:1px solid var(--edge);margin-bottom:24px}
+.sections button {min-height:42px;font-weight:590;position:relative;color:var(--body);padding:0 2px 10px;font-size:15px}
+.sections button[aria-pressed=true],.sections button:hover {color:var(--accent)}
+.sections button[aria-pressed=true]::after {content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;background:var(--accent);border-radius:2px}
 .heading,.section-title,.image-head,.legend,.live-info>div,.actions,.switches,.seg {
   display:flex;align-items:center;justify-content:space-between;gap:12px;
 }
