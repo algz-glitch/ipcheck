@@ -6,15 +6,22 @@ import verifier from '../local/verify.cjs';
 const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8').replaceAll('\r', '');
 const site = 'https://ipck.top/';
 
-test('主域名和 /blue/ 共用页面，下载链接都指向根目录的工具包', () => {
+test('主站和蓝版共用首页布局，保留各自功能与蓝版工具下载地址', () => {
   const main = read('index.html'), blue = read('blue/index.html');
   const download = /href="([^"]*IPCheck-Local\.zip)"/;
-  for (const [base, html] of [[site, main], [site + 'blue/', blue]]) {
-    const link = html.match(download)?.[1];
-    assert.ok(link);
-    assert.equal(new URL(link, base).href, site + 'IPCheck-Local.zip');
+  for (const html of [main,blue]) {
+    assert.ok(html.includes(read('src/home-layout.css').trim()));
+    assert.match(html,/id="homeLocal"/);
+    assert.match(html,/id="homeProfile"/);
+    assert.match(html,/id="heroIP"/);
   }
-  assert.ok(blue.replaceAll('href="../IPCheck-Local.zip"', 'href="./IPCheck-Local.zip"') === main);
+  assert.doesNotMatch(main,/class="ov-apps"|id="runPlatforms"/);
+  assert.match(main,/class="contact"/);
+  assert.match(blue,/class="ov-apps"/);
+  assert.match(blue,/id="runPlatforms"/);
+  const link = blue.match(download)?.[1];
+  assert.ok(link);
+  assert.equal(new URL(link, site + 'blue/').href, site + 'IPCheck-Local.zip');
 });
 
 test('本机工具在 HTTPS 主域名导入检测结果，跳过自动 IP 查询', () => {

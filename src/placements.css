@@ -1,0 +1,107 @@
+/* Only the homepage changes. .pc-row wraps the latency card when a campaign is active. */
+#dashboard .pc-row {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 35.5%;
+  gap:22px;
+  margin-top:22px;
+}
+#dashboard .pc-row > .ov-panel {margin:0;min-width:0}
+#dashboard .pc-row > .ov-panel .ov-speed {border:0;padding:0}
+.pc-card {
+  color:#fff;
+  position:relative;isolation:isolate;overflow:hidden;
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;
+  background:radial-gradient(ellipse 100% 128% at 103% 95%,#168dff 0,#0656b6 42%,transparent 90%),linear-gradient(105deg,#092447,#0b3d7b);
+  border-radius:23px;
+  padding:clamp(22px,2.2cqi,31px);
+  gap:15px;min-width:0;line-height:1.45;
+  box-shadow:0 14px 32px #0a367810,inset 0 0 0 1px #96caff36;
+}
+.pc-card .pc-globe {position:absolute;right:-18%;bottom:-14%;width:80%;height:auto;z-index:-2;pointer-events:none}
+.pc-card::before {content:"";position:absolute;inset:0;background:linear-gradient(95deg,#09274edb 0%,#08285496 38%,transparent 83%);z-index:-1}
+.pc-action,.pc-top,.pc-brand {display:flex;align-items:center}
+.pc-top {width:100%;justify-content:space-between;gap:12px}
+.pc-brand {gap:9px;font-weight:650;font-size:16px;letter-spacing:.03em;overflow-wrap:anywhere}
+.pc-brand svg {flex:none;width:28px;height:28px}
+.pc-disclosure {display:inline-flex;align-items:center;justify-content:center;border:1px solid #c7e2ff70;border-radius:6px;color:#e5f1ff;font:500 11px/1.65 "Microsoft YaHei",sans-serif;padding:1px 7px;white-space:nowrap;letter-spacing:.05em}
+.pc-copy {overflow-wrap:anywhere;display:grid;gap:9px;max-width:100%}
+.pc-copy b {font-size:clamp(20px,1.88cqi,26px);line-height:1.36;letter-spacing:.01em;color:inherit;font-weight:650}
+.pc-copy span {font-size:14px;color:#d4e8ff;line-height:1.55}
+.pc-action {gap:10px;border-radius:10px;padding:10px 15px;background:#f8fbff;color:#0e3c7b;font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap;line-height:1.4}
+.pc-action:focus-visible {outline:3px solid var(--blue);outline-offset:3px}
+.pc-action:hover {text-decoration:underline}
+.pc-action svg {width:16px;height:16px}
+.pc-card.pc-strip {margin-top:22px;padding:21px 28px;flex-direction:row;align-items:center;gap:26px;justify-content:flex-start;border-radius:20px}
+.pc-strip .pc-top {width:auto;gap:20px}
+.pc-strip .pc-globe {width:310px;bottom:-184px;right:6%;opacity:.64}
+.pc-strip .pc-copy {display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
+.pc-strip .pc-copy b {font-size:18px}
+.pc-strip .pc-action {margin-left:auto}
+.pc-tail {
+  position:relative;isolation:isolate;overflow:hidden;
+  display:flex;align-items:center;gap:22px;margin-top:22px;
+  padding:22px 30px;
+  border-radius:20px;background:linear-gradient(104deg,var(--surface),color-mix(in srgb,var(--surface) 91%,#19bdc2));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--line) 80%,#10b4b63a);
+}
+.pc-tail .pc-wave {position:absolute;width:440px;top:50%;right:0;transform:translateY(-50%);z-index:-1;opacity:.6}
+.pc-tail .pc-brand {letter-spacing:0;color:var(--text)}
+.pc-tail .pc-disclosure {border-color:color-mix(in srgb,var(--muted) 37%,transparent);color:var(--muted)}
+.pc-tail .pc-line {overflow-wrap:anywhere;font-size:15px;color:var(--sub);border-left:1px solid var(--line);padding-left:22px;line-height:1.4}
+.pc-tail .pc-action {color:#00666a;margin-left:auto;background:#fff;box-shadow:0 0 0 1px #27999440}
+[data-theme=dark] .pc-tail .pc-action {color:#8deeea;background:#123c42}
+[data-theme=dark] .pc-card {box-shadow:inset 0 0 0 1px #78b8ff42}
+[data-theme=dark] .pc-card .pc-globe {opacity:.86}
+@container overview (min-width:801px) and (max-width:970px) {
+  #dashboard .pc-row {grid-template-columns:minmax(0,1fr) 37%;gap:17px}
+  .pc-copy span {font-size:13px}
+  .pc-tail {padding:18px;gap:15px}
+  .pc-strip .pc-copy span {display:none}
+}
+@container overview (max-width:800px) {
+  #dashboard .pc-row {display:flex;flex-direction:column;gap:16px;margin-top:16px}
+  #dashboard .pc-card {order:-1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 12px;padding:16px 20px;border-radius:17px}
+  .pc-card.pc-strip {margin-top:16px}
+  .pc-card .pc-top {width:auto;align-self:end;justify-content:flex-start;gap:12px}
+  .pc-card .pc-brand {font-size:13px;gap:7px}
+  .pc-brand svg {width:20px;height:20px}
+  .pc-card .pc-disclosure {font-size:10px;padding:0 5px;line-height:1.6;border-radius:5px}
+  .pc-card .pc-copy {grid-row:2;align-self:start}
+  .pc-card .pc-copy b {font-size:16px;line-height:1.4}
+  .pc-card .pc-copy span {display:none}
+  .pc-card .pc-action {grid-column:2;grid-row:1/3;font-size:13px;gap:5px;padding:9px 12px}
+  .pc-card .pc-globe {height:236px;width:236px;top:-14px;right:-22px;bottom:auto;opacity:.7}
+  .pc-tail {display:none}
+}
+@container overview (max-width:380px) {
+  #dashboard .pc-card {padding:14px 16px;column-gap:8px}
+  .pc-card .pc-copy b {font-size:15px}
+  .pc-card .pc-action {font-size:12px;padding:9px 10px}
+}
+@container overview (max-width:315px) {
+  .pc-action .pc-label {display:none}
+  .pc-card .pc-action {padding:10px}
+}
+/* Low-contrast creative on light backgrounds. Keep the "ad" marker legible. */
+:root:not([data-theme=dark]) .pc-card {
+  background:radial-gradient(ellipse 77% 110% at 99% 75%,#a4d8ff,transparent),linear-gradient(125deg,#f5fbff,#d8ebff);
+  box-shadow:inset 0 0 0 1px #97bfe35c,0 14px 32px #0a367806;
+  color:#0b2f5e;
+}
+:root:not([data-theme=dark]) .pc-card::before {background:linear-gradient(97deg,#f2f9ff 2%,#eaf5ffed 34%,#e3f3ff20 79%);inset:1px;border-radius:inherit}
+:root:not([data-theme=dark]) .pc-card .pc-brand svg {filter:brightness(.84) saturate(2)}
+:root:not([data-theme=dark]) .pc-card .pc-brand path:nth-child(2) {stroke:#319afe}
+:root:not([data-theme=dark]) .pc-card .pc-brand path:last-child {stroke:#0068d6}
+:root:not([data-theme=dark]) .pc-card .pc-copy span {color:#3b5879}
+:root:not([data-theme=dark]) .pc-card .pc-action {color:#0057b8;background:#fff;box-shadow:0 0 0 1px #9abdd660,0 4px 10px #0f509708}
+:root:not([data-theme=dark]) .pc-card .pc-disclosure {color:#425d7f;background:#f5fbffbf;border-color:#789ac45e}
+:root:not([data-theme=dark]) .pc-card .pc-globe {opacity:.82}
+@container overview (max-width:800px) {
+  :root:not([data-theme=dark]) .pc-card .pc-globe {opacity:.55}
+  :root:not([data-theme=dark]) .pc-card::before {background:linear-gradient(94deg,#eff7ff 22%,#e3f2ffeb 39%,transparent 80%)}
+  .pc-card .pc-action {min-height:40px}
+}
+@media print {
+  .pc-card,.pc-tail {display:none!important}
+  #dashboard .pc-row {display:block}
+}

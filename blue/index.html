@@ -888,6 +888,45 @@ header{background:none;border:0}
   .rep-row>div:first-of-type{grid-row:2;grid-column:1/-1;font-size:13px}
   .rep-row small{margin:0 0 0 6px;display:inline-block}
 }</style>
+<!-- ipcheck:home-layout -->
+<style>
+/* IP and environment remain the first results on small screens. */
+#dashboard .ov-panel.ov-secondary:has(>.ov-speed:only-child) .ov-speed {border:0;padding:0}
+@container overview (max-width:800px) {
+  #dashboard .ov-panel.ov-secondary:has(>.ov-speed:only-child) ul {min-height:185px}
+}
+@media(max-width:720px) {
+  .bar:has(#lookupPage[aria-pressed=true]) #quick {display:none}
+  .bar:has(#lookupPage[aria-pressed=true]) .pages {grid-row:2}
+  #topHero:not(.compact) .layers {display:none}
+  #topHero:not(.compact) :is(#homePanel,.empty-home) {padding:21px 0 22px}
+  #dashboard .ov-facts dl div,#dashboard .env-path {min-height:42px}
+  #dashboard .ov-quality {justify-content:center;gap:24px}
+  footer.wrap {flex-wrap:wrap;gap:14px;padding-block:20px;height:auto}
+  footer.wrap .contact {order:1;flex-basis:100%}
+}
+@media(min-width:1101px) {
+  .bar {height:78px}
+  #topHero:not(.compact) {min-height:clamp(324px,24vw,365px)}
+  #topHero:not(.compact) .layers {width:min(46%,509px);right:2%}
+  #homePanel,.empty-home {padding-block:24px}
+  #homePanel .home-info {margin:16px 0 21px}
+  #homePanel #homeEdit {margin-bottom:7px}
+}
+@container overview (min-width:971px) {
+  #dashboard > .ov-panel:first-child {padding-block:25px;row-gap:22px}
+  #dashboard .ov-facts dl div {min-height:42px}
+  #dashboard .env-path {min-height:52.5px}
+  #dashboard #homeSupplement {padding-top:17px}
+  #dashboard .supp-head {margin-bottom:14px}
+}
+@container overview (max-width:315px) {
+  #dashboard .ov-quality {gap:15px}
+  #dashboard .ov-ring {width:94px}
+  #dashboard .ov-summary b {font-size:14px;text-wrap:balance}
+}
+</style>
+<!-- /ipcheck:home-layout -->
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="sprite" width="0" height="0">
