@@ -21,7 +21,7 @@ const homepage=fs.readFileSync('index.html','utf8').replaceAll('\r','');
 const placements=JSON.parse(text('placements.json'));
 const outputs={
   'index.html':withHomeLayout(homepage,placements),
-  'blue/index.html':withHomeLayout(result,placements),
+  'blue/index.html':withHomeLayout(result,placements,{blue:true}),
   'blue/ipcheck.svg':logo+'\n',
   'blue/ipcheck-dark.svg':logo.replace('color="#131e2f"','color="#f4f8fc"')+'\n',
   'blue/ipcheck-mark.svg':mark+'\n'

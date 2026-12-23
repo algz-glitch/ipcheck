@@ -28,6 +28,8 @@
 .pc-copy b {font-size:clamp(20px,1.88cqi,26px);line-height:1.36;letter-spacing:.01em;color:inherit;font-weight:650}
 .pc-copy span {font-size:14px;color:#d4e8ff;line-height:1.55}
 .pc-action {gap:10px;border-radius:10px;padding:10px 15px;background:#f8fbff;color:#0e3c7b;font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap;line-height:1.4}
+/* One keyboard stop. The same link covers the art, copy and button. */
+.pc-action::after {content:"";position:absolute;inset:0;z-index:1}
 .pc-action:focus-visible {outline:3px solid var(--blue);outline-offset:3px}
 .pc-action:hover {text-decoration:underline}
 .pc-action svg {width:16px;height:16px}
@@ -100,6 +102,38 @@
   :root:not([data-theme=dark]) .pc-card .pc-globe {opacity:.55}
   :root:not([data-theme=dark]) .pc-card::before {background:linear-gradient(94deg,#eff7ff 22%,#e3f2ffeb 39%,transparent 80%)}
   .pc-card .pc-action {min-height:40px}
+}
+/* Reserve space for the complete uploaded image, including its edges and text. */
+.pc-photo {
+  display:block;min-width:0;width:clamp(96px,11cqi,148px);height:58px;flex:none;
+  object-fit:contain;border-radius:10px;background:#fff9;box-shadow:inset 0 0 0 1px #8eb3ce42;
+}
+[data-theme=dark] .pc-photo {background:#06193478}
+.pc-tail.pc-with-photo,.pc-strip.pc-with-photo {gap:clamp(12px,1.5cqi,20px);padding-block:15px}
+.pc-with-photo .pc-brand,.pc-with-photo .pc-copy,.pc-with-photo .pc-top {min-width:0}
+@container overview (min-width:801px) {
+  .pc-card.pc-with-photo:not(.pc-strip) {padding-block:20px;gap:10px}
+  .pc-card.pc-with-photo:not(.pc-strip) .pc-top {order:-1}
+  .pc-card.pc-with-photo:not(.pc-strip) .pc-photo {width:100%;height:clamp(94px,10cqi,120px);border-radius:12px}
+  .pc-card.pc-with-photo:not(.pc-strip) .pc-copy {gap:5px}
+  .pc-card.pc-with-photo:not(.pc-strip) .pc-copy b {font-size:clamp(18px,1.7cqi,22px)}
+  .pc-card.pc-with-photo:not(.pc-strip) .pc-copy span {font-size:13px}
+}
+@container overview (max-width:800px) {
+  #dashboard .pc-card.pc-with-photo {grid-template-columns:auto minmax(0,1fr) auto;gap:5px 12px;padding:12px 15px}
+  .pc-card.pc-with-photo .pc-photo {grid-column:1;grid-row:1/3;width:clamp(60px,21cqi,110px);height:58px}
+  .pc-card.pc-with-photo .pc-top,.pc-card.pc-with-photo .pc-copy {grid-column:2;gap:7px}
+  .pc-card.pc-with-photo .pc-action {grid-column:3}
+}
+@container overview (max-width:465px) {
+  #dashboard .pc-card.pc-with-photo {gap:4px 9px;padding-inline:12px}
+  .pc-card.pc-with-photo .pc-label {display:none}
+  .pc-card.pc-with-photo .pc-action {padding:10px}
+}
+@container overview (max-width:315px) {
+  .pc-card.pc-with-photo .pc-photo {width:54px;height:52px}
+  .pc-card.pc-with-photo .pc-brand {font-size:12px}
+  .pc-card.pc-with-photo .pc-copy b {font-size:14px}
 }
 @media print {
   .pc-card,.pc-tail {display:none!important}

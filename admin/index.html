@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>广告管理 · IPCheck</title>
+<link rel="icon" href="../blue/ipcheck-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../src/placements.css">
+<link rel="stylesheet" href="./admin.css">
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+<symbol id="icon-save" viewBox="0 0 24 24"><path d="M4 4h13l4 4v12H4zM8 4v6h8V4M8 20v-6h9v6"/></symbol>
+<symbol id="out" viewBox="0 0 24 24"><path d="M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5"/></symbol>
+<symbol id="icon-publish" viewBox="0 0 24 24"><path d="M3 15v5h18v-5M12 16V3m-6 6 6-6 6 6"/></symbol>
+<symbol id="desktop" viewBox="0 0 24 24"><rect x="2" y="3.5" width="20" height="13.5" rx="2"/><path d="M7 21h10m-5-4v4"/></symbol>
+<symbol id="phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.3"/><path d="M11 18.5h2"/></symbol>
+<symbol id="picture" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m3 17 5-4 3 2 5-5 5 6"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 4v3"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M21 14A9.4 9.4 0 0 1 10 3 9.4 9.4 0 1 0 21 14Z"/></symbol>
+</svg>
+<header class="top"><div class="wrap">
+ <img src="../blue/ipcheck.svg" alt="IPCheck" width="126" height="35"><span class="divider"></span><b>广告管理</b>
+ <a class="site" href="https://ipck.top/" target="_blank" rel="noopener noreferrer">访问网站<svg><use href="#arrow"/></svg></a>
+ <button id="logout" class="text" hidden><svg><use href="#out"/></svg>退出</button>
+</div></header>
+<main class="wrap">
+<section class="gate" id="gate">
+ <div class="intro">
+  <div class="eyebrow"><i></i> IPCheck · 站点管理</div>
+  <h1>广告管理</h1>
+  <p>管理首页与页尾的广告，发布前可预览不同屏幕上的效果。</p>
+  <div class="illustration" aria-hidden="true"><div class="mock-top"><i></i><i></i><i></i></div><div class="mock-page"><div class="mock-chart"><b></b><i></i><i></i><i></i><i></i></div><div class="mock-art"><i></i><i></i><i></i></div><div class="mock-footer"></div></div></div>
+ </div>
+ <div class="card login">
+  <div class="key"><svg><use href="#lock"/></svg></div>
+  <h2>管理员登录</h2>
+  <p id="loginNote">正在检查登录状态…</p>
+  <div id="loginForm" hidden>
+   <button class="btn primary" type="button" id="login">使用邮箱验证码登录</button>
+  </div>
+  <p id="loginProblem" role="alert"></p>
+  <noscript>请开启 JavaScript 后登录。</noscript>
+ </div>
+</section>
+<section id="studio" hidden>
+ <div class="heading"><h1>广告位</h1><button class="text" id="refresh">刷新状态</button></div>
+ <nav aria-label="选择广告位" id="slots">
+  <button class="slot" data-slot="primary" aria-pressed="true">
+   <span class="diagram"><i></i><i></i><i></i></span>
+   <span><b>首页主广告</b><small>全球延迟旁 · 手机端横幅</small></span>
+   <span class="state">未上架</span>
+  </button>
+  <button class="slot" data-slot="footer" aria-pressed="false">
+   <span class="diagram bottom"><i></i><i></i><i></i></span>
+   <span><b>页尾横幅</b><small>环境报告下方 · 仅宽屏</small></span>
+   <span class="state">未上架</span>
+  </button>
+ </nav>
+ <div class="work">
+  <form id="editor" class="card" novalidate>
+   <div class="section-title"><h2>广告内容</h2><span class="subtle" id="changes" aria-live="polite"></span></div>
+   <fieldset id="fields">
+    <div class="image-head"><span>广告图片 <small>选填</small></span><button type="button" class="text danger" id="removeImage" hidden>移除图片</button></div>
+    <input id="upload" type="file" hidden accept="image/png,image/jpeg,image/webp">
+    <button type="button" id="drop"><span id="thumb"><svg><use href="#picture"/></svg></span>
+     <span><b id="selectImage">上传图片</b><small id="imageDetail">JPG、PNG 或 WebP，最大 8 MB</small></span>
+    </button>
+    <div class="pair">
+     <label>品牌名 <input id="brand" placeholder="品牌或产品名称" maxlength="8" autocomplete="off"></label>
+     <label>按钮文字 <input id="cta" placeholder="了解服务" maxlength="6" autocomplete="off"></label>
+    </div>
+    <label>广告标题 <span class="meter" id="titleCount"></span><input id="title" maxlength="12" autocomplete="off" placeholder="用一句话突出卖点"></label>
+    <label id="descField">补充文案 <span class="meter" id="descriptionCount"></span><input id="description" maxlength="18" autocomplete="off" placeholder="简要介绍产品或服务"></label>
+    <label>跳转链接 <input id="url" type="url" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="2048" placeholder="https://"></label>
+   </fieldset>
+   <p id="editorProblem" role="alert"></p>
+   <div class="actions">
+    <button type="button" class="btn danger" id="unpublish" hidden>下架</button>
+    <button type="button" class="btn" id="save"><svg><use href="#icon-save"/></svg>保存草稿</button>
+    <button type="submit" class="btn primary" id="publish"><svg><use href="#icon-publish"/></svg><span>上架</span></button>
+   </div>
+  </form>
+  <div class="preview card">
+   <div class="section-title"><h2>效果预览</h2>
+    <div class="switches">
+     <div class="seg" role="group" aria-label="预览尺寸">
+      <button id="desktopView" aria-label="桌面" title="桌面" aria-pressed="true"><svg><use href="#desktop"/></svg></button>
+      <button id="phoneView" aria-label="手机" title="手机" aria-pressed="false"><svg><use href="#phone"/></svg></button>
+     </div>
+     <button id="tone" aria-label="深色预览" title="切换深浅色预览"><svg><use href="#moon"/></svg></button>
+    </div>
+   </div>
+   <div id="stage" data-theme="light"><div id="dashboard"></div></div>
+   <div class="legend"><span id="where"></span><span id="scale"></span></div>
+   <div class="live-info">
+    <div><b id="liveTitle"></b><button class="text" id="restore" hidden>载入线上版本</button></div>
+    <p id="liveDetail"></p>
+   </div>
+   <p id="draftInfo"></p>
+  </div>
+ </div>
+</section>
+</main>
+<div id="toast" role="status" hidden></div>
+<dialog id="confirmBox" aria-labelledby="dialogTitle"><form method="dialog">
+ <h2 id="dialogTitle"></h2>
+ <p id="dialogBody"></p>
+ <div class="actions"><button class="btn" value="cancel" autofocus>取消</button><button class="btn primary" id="proceed" value="yes">确认</button></div>
+</form></dialog>
+<script type="module" src="./start.js"></script>
+</body></html>

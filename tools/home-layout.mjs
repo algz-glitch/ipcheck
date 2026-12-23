@@ -1,36 +1,8 @@
 import { readFileSync } from 'node:fs';
-import { globe, wave } from './placement-art.mjs';
+import { renderPlacement } from './render-placement.mjs';
+export { renderPlacement };
 
 const css = name => readFileSync(new URL('../src/'+name+'.css', import.meta.url),'utf8').replaceAll('\r','').trim();
-const escape = text => text.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const field = (value, max) => {
-  if (typeof value !== 'string') return '';
-  const clean = value.trim();
-  return [...clean].length <= max ? escape(clean) : '';
-};
-const label = '<span class="pc-disclosure">广告</span>';
-const primaryMark = '<svg viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke-width="4.3" stroke-linecap="round"><path d="M3 22 11 8" stroke="#69dfff"/><path d="M11 22 19 8" stroke="#b7efff"/><path d="M19 22 24 14 29 22" stroke="white" stroke-linejoin="round"/></g></svg>';
-const tailMark = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2v21H1Z" fill="#009caa"/><path d="m19 7 11 16H19Z" fill="#45d2c2"/><path d="M3 25h26l-4 5H7Z" fill="#007e90"/></svg>';
-
-// Plain text and a single user-initiated HTTPS link. Never embed an ad script, pixel or remote asset.
-function render(item, primary) {
-  if (!item || typeof item.url !== 'string') return '';
-  let url;
-  try { url = new URL(item.url) } catch { return '' }
-  if (url.protocol !== 'https:' || url.username || url.password || !url.hostname) return '';
-  const brand = field(item.brand, 8);
-  const title = field(item.title, primary ? 12 : 30);
-  const description = field(item.description, 18);
-  if (!brand || !title || (primary && !description)) return '';
-  const name = '<div class="pc-brand">'+(primary ? primaryMark : tailMark)+brand+'</div>';
-  const action = '<a class="pc-action" href="'+escape(url.href)+'" target="_blank" rel="sponsored noopener noreferrer" referrerpolicy="no-referrer" aria-label="了解'+brand+'（广告，新窗口）">'+
-    '<span class="pc-label">'+(primary ? '了解服务' : '了解方案')+'</span>'+
-    '<svg viewBox="0 0 18 18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="m4 14 10-10M5 4h9v9"/></svg></a>';
-  const body = primary
-    ? globe+'<div class="pc-top">'+name+label+'</div><div class="pc-copy"><b>'+title+'</b><span>'+description+'</span></div>'
-    : wave+name+label+'<span class="pc-line">'+title+'</span>';
-  return '<aside class="'+(primary ? 'pc-card' : 'pc-tail')+'" aria-label="广告">'+body+action+'</aside>';
-}
 
 function placementBlock(primary, footer) {
   if (!primary && !footer) return '';
@@ -74,10 +46,23 @@ function inject(html, key, anchor, markup) {
   return html.replace(anchor, () => block + anchor);
 }
 
-export function withHomeLayout(html, placements={}) {
+export function withHomeLayout(html, placements={}, options={}) {
   if (!html.includes('id="dashboard"') || !html.includes('ov-secondary')) throw Error('Missing IP dashboard');
-  const active = placementBlock(render(placements?.primary, true), render(placements?.footer, false));
+  const active = placementBlock(
+    renderPlacement(placements?.primary, 'primary', options),
+    renderPlacement(placements?.footer, 'footer', options)
+  );
   const style = css('home-layout') + (active ? '\n' + css('placements') : '');
   html = inject(html,'home-layout','</head>','<style>\n'+style+'\n</style>');
+  if (placements?.feed) {
+    if (active || !/^https:\/\/ipck-feed-71c4d\.[a-z0-9-]+\.workers\.dev$/.test(placements.feed))
+      throw Error('Check the public placement feed');
+    const loader = `<script type="module">
+if(location.origin==='https://ipck.top'){
+  import('/src/placement-feed.mjs').then(m=>m.displayPublished('${placements.feed}')).catch(()=>{});
+}
+</script>`;
+    return inject(html,'placements','</body>',loader);
+  }
   return inject(html,'placements','</body>',active);
 }

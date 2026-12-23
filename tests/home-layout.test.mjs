@@ -14,7 +14,7 @@ for (const file of ['index.html','blue/index.html']) {
     assert.doesNotMatch(clean,/pc-(?:placements|card|tail|row|globe|wave)|广告示例/);
     assert.equal(withHomeLayout(clean,{primary:null,footer:null}),clean);
     assert.equal(withHomeLayout(withHomeLayout(page,both)),clean);
-    assert.equal(withHomeLayout(page,JSON.parse(read('src/placements.json'))),page);
+    assert.equal(withHomeLayout(page,JSON.parse(read('src/placements.json')),{blue:file.startsWith('blue/')}),page);
   });
   test(file+' 两个位置相互独立，可重复构建和撤下', () => {
     const primary = withHomeLayout(clean,{primary:ad});
