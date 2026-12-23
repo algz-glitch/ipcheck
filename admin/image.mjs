@@ -130,7 +130,11 @@ async function finish(blob, width, height) {
   return {image:'media/placements/'+hex+'.webp',blob:clean,width,height};
 }
 
-export async function prepareImage(file) {
+// The codec is served alongside the protected console. Only browsers without
+// native WebP export pay for it. Pixels stay in the browser in both cases.
+const loadWebP = () => import(new URL('../vendor/webp/encode.js',import.meta.url).href);
+
+export async function prepareImage(file, loadEncoder = loadWebP) {
   if (!file?.size || typeof file.arrayBuffer !== 'function') throw new Error('请选择一张非空图片。');
   if (file.size > maxSource) throw new Error('原图不能超过 8 MiB，请压缩后重试。');
   const info = sourceInfo(new Uint8Array(await file.arrayBuffer()));
@@ -147,15 +151,28 @@ export async function prepareImage(file) {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('浏览器无法处理图片，请换用新版浏览器。');
     const longest = Math.max(bitmap.width,bitmap.height);
-    let edge = Math.min(longest,maxEdge);
+    let edge = Math.min(longest,maxEdge), encode;
     while (edge) {
       canvas.width = Math.max(1,Math.round(bitmap.width * edge / longest));
       canvas.height = Math.max(1,Math.round(bitmap.height * edge / longest));
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+      let pixels;
       for (const quality of [0.9,0.74]) {
-        const blob = await new Promise(resolve => canvas.toBlob(resolve,'image/webp',quality));
-        if (blob?.type !== 'image/webp') throw new Error('当前浏览器无法导出 WebP，请改用新版 Chrome 或 Edge。');
+        let blob;
+        if (!encode && typeof canvas.toBlob === 'function') {
+          blob = await new Promise(resolve => canvas.toBlob(resolve,'image/webp',quality)).catch(()=>null);
+        }
+        if (blob?.type !== 'image/webp' || !blob.size) {
+          try {
+            encode ??= (await loadEncoder()).default;
+            pixels ??= ctx.getImageData(0,0,canvas.width,canvas.height);
+            const bytes = await encode(pixels,{quality:Math.round(quality*100)});
+            blob = new Blob([bytes],{type:'image/webp'});
+          } catch {
+            throw new Error('当前浏览器无法导出 WebP，请刷新后台重试或换用其他浏览器。');
+          }
+        }
         if (blob.size <= maxOutput) return await finish(blob,canvas.width,canvas.height);
       }
       edge = edge <= 320 ? 0 : Math.max(320,Math.floor(edge * 0.75));

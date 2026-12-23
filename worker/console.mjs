@@ -7,6 +7,31 @@ const json = (data,status=200) => Response.json(data,{status,headers:{'cache-con
 const error = (message,status) => json({error:message},status);
 const maxBytes = 715000;
 
+// HTTP/2 clients can omit Content-Length. Bound the bytes we actually read
+// before passing the command to the object, even if a length was supplied.
+async function commandBody(request) {
+  const length=request.headers.get('Content-Length');
+  const expected=length===null ? null : Number(length);
+  if (!request.body || (expected!==null &&
+      (!Number.isSafeInteger(expected) || expected<2 || expected>maxBytes))) return null;
+  const reader=request.body.getReader();
+  const bytes=new Uint8Array(expected??maxBytes);
+  let read=0;
+  try {
+    while(true) {
+      const {value,done}=await reader.read();
+      if (done) break;
+      if (value.length>bytes.length-read) {
+        await reader.cancel();
+        return null;
+      }
+      bytes.set(value,read);
+      read+=value.length;
+    }
+  } finally { reader.releaseLock() }
+  return read<2 || (expected!==null && expected!==read) ? null : bytes.subarray(0,read);
+}
+
 // No internet-facing binding to the object. Only two read operations are
 // reachable from the separate public worker.
 export class Placements extends DurableObject {
@@ -59,7 +84,7 @@ function secure(response) {
   h.set('Referrer-Policy','no-referrer');
   h.set('X-Content-Type-Options','nosniff');
   h.set('X-Frame-Options','DENY');
-  h.set('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+  h.set('Content-Security-Policy',"default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
   return out;
 }
 async function route(request,env) {
@@ -70,9 +95,9 @@ async function route(request,env) {
     if (request.headers.get('Origin')!==origin ||
         request.headers.get('X-IPCheck-Admin')!=='1' ||
         !/^application\/json(?:;|$)/i.test(request.headers.get('Content-Type')||'')) return error('请从管理后台提交。',403);
-    const size = Number(request.headers.get('Content-Length'));
-    if (!Number.isSafeInteger(size) || size<2 || size>maxBytes) return error('提交的内容过大或不完整。',413);
-    return stub.fetch('https://store/api/change',{method:'POST',body:request.body});
+    const body=await commandBody(request);
+    if (!body) return error('提交的内容过大或不完整。',413);
+    return stub.fetch('https://store/api/change',{method:'POST',body});
   }
   if (request.method!=='GET' && request.method!=='HEAD') return error('不支持此操作。',405);
   if (pathname==='/api/state' || (pathname.startsWith('/api/') && image.test(pathname.slice(4)))) {

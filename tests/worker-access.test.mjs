@@ -145,3 +145,23 @@ test('指定管理员可以读取私有状态、草稿图片并从本站提交�
   assert.equal(f.writes.length,1);
   assert.deepEqual(f.writes[0],{});
 });
+
+test('手机提交可以省略长度，超限、截断及长度不符的请求无法写入',async()=>{
+  const f=fixture();
+  const headers={...writeHeaders};
+  delete headers['Content-Length'];
+  assert.equal((await f.adminRequest('/api/change',post(headers))).status,200);
+  for (const size of ['3','1','NaN','800000']) {
+    const response=await f.adminRequest('/api/change',post({...headers,'Content-Length':size}));
+    assert.equal(response.status,413);
+  }
+  for (const request of [
+    {...post(headers),body:' '.repeat(715001)},
+    {...post(writeHeaders),body:'{} '},
+    {...post(headers),body:''}
+  ]) {
+    const response=await f.adminRequest('/api/change',request);
+    assert.equal(response.status,413);
+  }
+  assert.equal(f.writes.length,1);
+});

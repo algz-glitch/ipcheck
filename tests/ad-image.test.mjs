@@ -85,7 +85,68 @@ test('画布压缩会重试，清理元数据并使用实际 WebP 内容生成�
     canvas.toBlob=done=>done(asFile(alpha));
     assert.deepEqual(Buffer.from(await (await prepareImage(asFile(alpha))).blob.arrayBuffer()),alpha);
     canvas.toBlob=done=>done(asFile('','image/png'));
-    await assert.rejects(prepareImage(asFile(lossless)),/浏览器无法导出/);
+    await assert.rejects(prepareImage(asFile(lossless),async()=>{throw Error('offline')}),/浏览器无法导出/);
+  } finally {
+    delete globalThis.document;
+    delete globalThis.createImageBitmap;
+  }
+});
+
+test('仅当浏览器无法导出 WebP 时才加载本地编码器，重试复用同一份缩小后的像素',async()=>{
+  let loads=0, reads=0, attempts=0, closes=0;
+  const qualities=[];
+  const pixels={width:3,height:2,data:new Uint8ClampedArray(24)};
+  const canvas={
+    getContext(){return {
+      drawImage(){},
+      getImageData(...args){assert.deepEqual(args,[0,0,3,2]); reads++; return pixels}
+    }},
+    toBlob(done){attempts++;done(asFile(lossy))}
+  };
+  const loader=async()=>{
+    loads++;
+    return {default:async(image,{quality})=>{
+      assert.equal(image,pixels);
+      qualities.push(quality);
+      return quality===90 ? new Uint8Array(524289).buffer : Uint8Array.from(exif).buffer;
+    }};
+  };
+  globalThis.document={createElement:()=>canvas};
+  globalThis.createImageBitmap=async()=>({width:3,height:2,close(){closes++}});
+  try {
+    await prepareImage(asFile(lossy),loader);
+    assert.equal(loads,0);
+    assert.equal(reads,0);
+    canvas.toBlob=done=>{attempts++;done(asFile('png','image/png'))};
+    const converted=await prepareImage(asFile(exif),loader);
+    assert.equal(loads,1);
+    assert.equal(reads,1);
+    assert.equal(attempts,2);
+    assert.equal(closes,2);
+    assert.deepEqual(qualities,[90,74]);
+    assert.deepEqual(Buffer.from(await converted.blob.arrayBuffer()),lossy);
+    assert.equal(converted.image,'media/placements/'+createHash('sha256').update(lossy).digest('hex')+'.webp');
+    assert.equal(canvas.width,0);
+    assert.equal(canvas.height,0);
+  } finally {
+    delete globalThis.document;
+    delete globalThis.createImageBitmap;
+  }
+});
+
+test('画布没有返回图片时也能保留透明图，替代编码同样拒绝损坏和超限的输出',async()=>{
+  const canvas={getContext(){return {drawImage(){},getImageData(){return {width:3,height:2}}}}};
+  globalThis.document={createElement:()=>canvas};
+  globalThis.createImageBitmap=async()=>({width:3,height:2});
+  const convert=bytes=>prepareImage(asFile(alpha),async()=>({default:async()=>bytes}));
+  try {
+    for (const native of [undefined,done=>done(null),()=>{throw Error('unsupported')}]) {
+      canvas.toBlob=native;
+      const result=await convert(alpha);
+      assert.deepEqual(Buffer.from(await result.blob.arrayBuffer()),alpha);
+    }
+    await assert.rejects(convert(new Uint8Array(32)),/图片格式无效/);
+    await assert.rejects(convert(new Uint8Array(524289)),/超过 512 KiB/);
   } finally {
     delete globalThis.document;
     delete globalThis.createImageBitmap;

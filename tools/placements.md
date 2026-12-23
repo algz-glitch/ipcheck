@@ -25,7 +25,7 @@
 
 ## 维护人员部署说明
 
-1. 选用仓库外的空目录，安装 Wrangler 4 和 jose 6。运行 `node tools/stage-workers.mjs <目录>`，并在该目录中分别执行 `wrangler deploy --dry-run -c console.jsonc` 和 `wrangler deploy --dry-run -c feed.jsonc`。只使用专用目录，不要混入其他静态文件。
+1. 选用仓库外的空目录，安装 `wrangler@4.177.0`、`jose@6.3.1` 和 `@jsquash/webp@1.5.0`。运行 `node tools/stage-workers.mjs <目录>`，并在该目录中分别执行 `wrangler deploy --dry-run -c console.jsonc` 和 `wrangler deploy --dry-run -c feed.jsonc`。只使用专用目录，不要混入其他静态文件。手机浏览器无法直接导出 WebP 时，后台按需加载同源的本地编码器，原始素材不发给第三方。
 2. 在授权的免费账号内确认服务名没有冲突，先部署 console，再部署 feed。只有 console Worker 托管编辑器和存储。未配置身份验证时 console 默认禁止访问。不要把管理服务的 Access 策略套用到公开 feed。
 3. 仅给 console 的生产域名启用 Cloudflare Access，限定允许的管理员邮箱，使用 One-time PIN。将 Access 团队的 HTTPS 根地址（无末尾斜杠）、应用 AUD 和获准邮箱分别设置为管理服务的 `ACCESS_ISSUER`、`ACCESS_AUD`、`ADMIN_EMAIL`。禁止把上述值或会话写入仓库。
 4. 检查匿名访问管理接口被拒绝、公开服务的 `/v1/placements` 仅返回已上架内容、管理员能通过验证码登录。把 `admin/start.js` 中的 `consoleOrigin` 指向管理服务 HTTPS 根地址，把 `src/placements.json` 的 `feed` 设为公开服务 HTTPS 根地址。重新构建、测试并发布主站。完成后撤销本次临时 Wrangler 登录。

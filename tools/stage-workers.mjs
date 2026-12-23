@@ -14,6 +14,16 @@ const copy=(name,target=name)=>{
 };
 for(const f of ['worker/console.mjs','worker/public.mjs','worker/store.mjs','tools/render-placement.mjs','tools/placement-art.mjs','admin/image.mjs'])copy(f);
 for(const f of ['admin/index.html','admin/admin.css','admin/admin.mjs','admin/image.mjs','admin/start.js','tools/render-placement.mjs','tools/placement-art.mjs','src/placements.css','blue/ipcheck.svg','blue/ipcheck-mark.svg'])copy(f,'static/'+f);
+// Serve only the portable encoder, behind the same login. No CDN or third-party uploads.
+const webp=resolve(dir,'node_modules/@jsquash/webp');
+const target=resolve(dir,'static/vendor/webp');
+mkdirSync(target,{recursive:true});
+for(const [from,to] of [
+  ['meta.js','meta.js'],['codec/enc/webp_enc.js','webp_enc.js'],
+  ['codec/enc/webp_enc.wasm','webp_enc.wasm'],['LICENSE','LICENSE.txt'],
+  ['codec/LICENSE.codec.md','LICENSE.codec.txt']
+])copyFileSync(resolve(webp,from),resolve(target,to));
+copy('worker/mobile-encoder.mjs','static/vendor/webp/encode.js');
 const base={compatibility_date:'2026-06-10',workers_dev:true,preview_urls:false,observability:{enabled:false}};
 const name='ipck-console-71c4d';
 const binding={name:'PLACEMENTS',class_name:'Placements'};
