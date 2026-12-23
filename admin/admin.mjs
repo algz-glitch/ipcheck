@@ -36,8 +36,12 @@ async function request(command) {
     headers:{'X-IPCheck-Admin':'1',...(command?{'Content-Type':'application/json'}:{})},
     body:command ? JSON.stringify(command):undefined,signal:AbortSignal.timeout(25000)
   }).catch(()=>{throw Error('连接失败，请检查网络，重新读取状态后再试。')});
-  if ([0,401,403].includes(res.status)||!(res.headers.get('content-type')||'').includes('application/json'))
-    throw Error('登录已过期或没有权限。请刷新并通过管理员邮箱重新登录。');
+  if ([0,401,403].includes(res.status)) {
+    window.dispatchEvent(new Event('login-required'));
+    throw Error('请重新验证后再操作。');
+  }
+  if (!(res.headers.get('content-type')||'').includes('application/json'))
+    throw Error('未收到有效的后台响应，请刷新后再试。');
   const data=await res.json();
   if (!res.ok) throw Error(data.error||'无法完成操作，请刷新后检查。');
   if(!data.primary||!data.footer||!Number.isSafeInteger(data.revision))throw Error('状态读取失败。');
@@ -136,11 +140,10 @@ async function load(){
     select();
   } catch(e) {
     if(state)$('editorProblem').textContent=e.message;
-    else {
-      $('loginNote').textContent='需要通过 Cloudflare Access 验证管理员邮箱。';
+    else if ($('loginForm').hidden) {
+      $('loginNote').textContent='暂时无法读取广告内容。';
       $('loginProblem').textContent=e.message;
-      $('loginForm').hidden=false;
-      $('login').onclick=()=>location.reload();
+      $('retry').hidden=false;
     }
   } finally {lock(false)}
 }
@@ -218,8 +221,42 @@ $('tone').onclick=()=>{
   $('tone').querySelector('use').setAttribute('href',dark?'#sun':'#moon');
   $('tone').setAttribute('aria-label',dark?'浅色预览':'深色预览');
 };
-$('logout').onclick=async()=>{if(await canLeave()){state=null;location.assign('/cdn-cgi/access/logout')}};
+function conceal(){
+  document.body.hidden=true;
+  $('confirmBox').close();
+  state=upload=null;
+  for(const k of fields)$(k).value='';
+  if(blobURL) URL.revokeObjectURL(blobURL);
+}
+let sessions;
+try {
+  sessions=new BroadcastChannel('ipcheck-admin-session');
+  sessions.onmessage=e=>{if(e.data==='logout'){conceal();location.reload()}};
+} catch { /* Some browsers disable messaging between tabs. */ }
+$('logout').onclick=async()=>{
+  if(locked || !await canLeave())return;
+  lock(true);
+  try {
+    const res=await fetch('/api/logout',{method:'POST',credentials:'same-origin',redirect:'error',
+      headers:{'Content-Type':'application/json','X-IPCheck-Admin':'1'},body:'{}',
+      cache:'no-store',signal:AbortSignal.timeout(15000)});
+    if(res.status!==401 && (!res.ok || (await res.json()).authenticated!==false)) throw Error();
+    conceal();
+    sessions?.postMessage('logout');
+    location.replace(location.pathname);
+  } catch {
+    lock(false);
+    message('未能确认退出。请检查网络并重新退出。');
+  }
+};
 addEventListener('beforeunload',e=>{if(dirty()){e.preventDefault();e.returnValue=''}});
-addEventListener('pageshow',e=>{if(e.persisted) location.reload()});
+addEventListener('pagehide',conceal);
 new ResizeObserver(()=>{if(state)resizePreview()}).observe($('stage'));
-load();
+export async function enterEditor(){
+  if(!state)return load();
+  // After re-authentication keep unsaved edits and let the user retry explicitly.
+  $('gate').hidden=true;
+  $('studio').hidden=$('logout').hidden=false;
+  $('editorProblem').textContent='已重新登录。请检查内容后再次操作。';
+  resizePreview();
+}

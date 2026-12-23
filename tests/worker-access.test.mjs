@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHmac, webcrypto } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
+import * as auth from '../worker/auth.mjs';
 import { publicFeed, readState } from '../worker/store.mjs';
 
 const site = 'https://ipck.top';
@@ -14,14 +16,27 @@ const state = {
   footer:{draft:{title:'未公开'},live:null}
 };
 
-// Execute the two worker entry points in isolated contexts. No network APIs
-// or signing keys are supplied. Only the result of Access validation is mocked.
+// Public RFC 6238 SHA-1 test fixture. The six-digit variant starts with a zero
+// at this timestamp, so the client must submit the entire code as a string.
+const testSecret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
+const freeze = t => t.mock.timers.enable({apis:['Date'],now:1111111109000});
+function codeAt(offset=0) {
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now()/30000)+offset));
+  const bytes = createHmac('sha1','12345678901234567890').update(counter).digest();
+  const value = bytes.readUInt32BE(bytes.at(-1)&15) & 0x7fffffff;
+  return String(value%1000000).padStart(6,'0');
+}
+
+// Exercise the real auth module and both Worker entry points in memory.
+// Cloudflare's storage and request dispatch are local to each fixture.
 function loadWorker(name, bindings={}) {
   const source = readFileSync(new URL('../worker/'+name+'.mjs',import.meta.url),'utf8')
-    .replace(/^import .*?;\s*$/gm,'')
+    .replace(/^import [^;]+;\s*$/gm,'')
     .replace('export class Placements','globalThis.Placements = class Placements')
     .replace('export default {','globalThis.worker = {');
-  const context = {Request,Response,Headers,URL,TextEncoder,TextDecoder,Uint8Array,...bindings};
+  const context = {Request,Response,Headers,URL,TextEncoder,TextDecoder,Uint8Array,
+    crypto:webcrypto,atob,btoa,Date,...bindings};
   runInNewContext(source,context,{filename:name+'.mjs'});
   return context;
 }
@@ -29,28 +44,29 @@ function loadWorker(name, bindings={}) {
 function fixture() {
   const calls=[],assets=[],writes=[];
   const env={
-    ADMIN_EMAIL:'admin@example.test',ACCESS_ISSUER:'https://unit-test.cloudflareaccess.com',
-    ACCESS_AUD:'unit-test-app',
+    TOTP_SECRET:testSecret,
     ASSETS:{async fetch(req){assets.push(req.url);return new Response('后台页面')}}
   };
   const {worker:admin,Placements}=loadWorker('console',{
-    DurableObject:class {constructor(ctx){this.ctx=ctx}},
-    createRemoteJWKSet:()=>({}),
-    async jwtVerify(identity){
-      if (identity==='denied') throw new Error('已拒绝');
-      return {payload:{type:identity==='service'?'service':'app',
-        email:identity==='other'?'another@example.test':env.ADMIN_EMAIL}};
-    },
-    readState,publicFeed,
+    DurableObject:class {constructor(ctx,env){this.ctx=ctx;this.env=env}},
+    ...auth,readState,publicFeed,
     async getImage(storage,path,privateAccess){
       return path===media || (privateAccess && path===draftMedia) ? Uint8Array.of(1,2) : null;
     },
     async mutate(storage,command){writes.push(command);return state}
   });
-  const object=new Placements({
-    storage:{async get(){return state}},
-    blockConcurrencyWhile:async fn=>fn()
-  },env);
+  const data=new Map([['placements:state',state]]);
+  const storage={
+    async get(k){return structuredClone(data.get(k))},
+    async put(k,v){data.set(k,structuredClone(v))},
+    async delete(k){return data.delete(k)}
+  };
+  let gate=Promise.resolve();
+  const object=new Placements({storage,blockConcurrencyWhile(fn){
+    const result=gate.then(fn);
+    gate=result.catch(()=>{});
+    return result;
+  }},env);
   const stub={async fetch(input,init){
     const request=new Request(input,{...init,...(init?.body ? {duplex:'half'} : {})});
     calls.push(request);
@@ -65,21 +81,45 @@ function fixture() {
   };
 }
 
-const identity={'Cf-Access-Jwt-Assertion':'approved'};
-const writeHeaders={...identity,Origin:consoleOrigin,'X-IPCheck-Admin':'1',
-  'Content-Type':'application/json; charset=utf-8','Content-Length':'2'};
-const post=headers=>({method:'POST',headers,body:'{}'});
+const writeHeaders={Origin:consoleOrigin,'X-IPCheck-Admin':'1','CF-Connecting-IP':'192.0.2.1',
+  'Content-Type':'application/json; charset=utf-8'};
+function post(headers,payload={}) {
+  const body=JSON.stringify(payload);
+  return {method:'POST',headers:{'Content-Length':String(Buffer.byteLength(body)),...headers},body};
+}
+const login=(f,code=codeAt(),headers={})=>
+  f.adminRequest('/api/login',post({...writeHeaders,...headers},{code}));
+
+async function signIn(f,code=codeAt()) {
+  const res=await login(f,code);
+  assert.equal(res.status,200);
+  assert.deepEqual(await res.json(),{authenticated:true});
+  const header=res.headers.get('Set-Cookie');
+  assert.match(header,/^__Host-ipck=[^;]+;/);
+  for (const option of ['Path=/','Secure','HttpOnly','SameSite=Strict','Max-Age=28800']) {
+    assert.ok(header.split(/;\s*/).includes(option),option);
+  }
+  assert.doesNotMatch(header,/;\s*Domain=/i);
+  return {Cookie:header.split(';')[0]};
+}
+
+async function checkSession(f,headers,authenticated) {
+  const res=await f.adminRequest('/api/session',{headers});
+  assert.equal(res.status,200);
+  assert.match(res.headers.get('Cache-Control'),/no-store/);
+  assert.deepEqual(await res.json(),{authenticated});
+}
 
 test('公开入口只允许 GET 已发布列表和准确的图片路径',async()=>{
   const f=fixture();
-  for(const path of ['/','/admin/','/api/state','/api/change','/api'+media,'/v1/placements/',
+  for(const path of ['/','/admin/','/api/session','/api/login','/api/logout','/api/state','/api/change','/api'+media,'/v1/placements/',
     '/v1/placements.json',media+'/extra',media+'.html',media.replace('a'.repeat(64),'A'.repeat(64)),
     media.replace('a'.repeat(64),'a'.repeat(63))]) {
     assert.equal((await f.publicRequest(path)).status,404,path);
   }
   for(const method of ['HEAD','POST','PUT','PATCH','DELETE','OPTIONS']) {
-    for(const path of ['/api/change','/v1/placements',media]) {
-      assert.equal((await f.publicRequest(path,{method,headers:identity})).status,404,method+path);
+    for(const path of ['/api/login','/api/logout','/api/change','/v1/placements',media]) {
+      assert.equal((await f.publicRequest(path,{method,headers:writeHeaders})).status,404,method+path);
     }
   }
   assert.equal(f.calls.length+f.assets.length+f.writes.length,0);
@@ -87,7 +127,7 @@ test('公开入口只允许 GET 已发布列表和准确的图片路径',async()
 
 test('公开读取不转发来访者的请求头、凭据和参数，不返回草稿或私有图片',async()=>{
   const f=fixture();
-  const headers={...identity,Origin:'https://unrelated.example.test',Cookie:'session=fake',
+  const headers={Origin:'https://unrelated.example.test',Cookie:'__Host-ipck=fake',
     Authorization:'Bearer ignored','X-IPCheck-Admin':'1'};
   for (const path of ['/v1/placements',media,draftMedia]) {
     const res=await f.publicRequest(path+'?privateAccess=true&draft=true',{headers});
@@ -106,59 +146,186 @@ test('公开读取不转发来访者的请求头、凭据和参数，不返回�
   assert.equal(f.writes.length,0);
 });
 
-test('未登录、Access 拒绝、管理员邮箱不匹配或服务身份均不能读写后台',async()=>{
+test('登录页可匿名加载，后台数据、脚本、草稿图和修改操作需要有效会话',async()=>{
   const f=fixture();
-  for(const token of ['', 'denied', 'other', 'service']) {
-    const headers={'Cf-Access-Jwt-Assertion':token,'Cf-Access-Authenticated-User-Email':f.env.ADMIN_EMAIL};
-    for(const path of ['/admin/','/api/state','/api'+draftMedia,'/api/change']) {
+  for(const path of ['/admin/','/admin/start.js']) {
+    const res=await f.adminRequest(path);
+    assert.equal(res.status,200,path);
+    assert.match(res.headers.get('Cache-Control'),/no-store/);
+  }
+  for(const headers of [{},{Cookie:'__Host-ipck=invalid'},{'Cf-Access-Jwt-Assertion':'old-login'}]) {
+    await checkSession(f,headers,false);
+    for(const path of ['/admin/admin.mjs','/api/state','/api'+draftMedia,'/api/change']) {
       const res=await f.adminRequest(path,path==='/api/change'?post({...writeHeaders,...headers}):{headers});
-      assert.equal(res.status,403,path);
+      assert.equal(res.status,401,path);
       assert.match(res.headers.get('Cache-Control'),/no-store/);
       assert.equal(res.headers.get('X-Frame-Options'),'DENY');
     }
   }
-  assert.equal(f.calls.length+f.writes.length+f.assets.length,0);
+  assert.equal(f.writes.length,0);
+  assert.equal(f.assets.length,2);
 });
 
-test('管理员写操作要求本站来源、专用请求头及 JSON 格式',async()=>{
+test('动态码保留开头的零，允许相邻 30 秒时段，过期或超前两段不能登录',async t=>{
+  freeze(t);
+  assert.equal(codeAt(),'081804');
+  for(const offset of [-1,0,1]) {
+    const f=fixture();
+    const identity=await signIn(f,codeAt(offset));
+    await checkSession(f,identity,true);
+  }
+  for(const offset of [-2,2]) {
+    const res=await login(fixture(),codeAt(offset));
+    assert.equal(res.status,401);
+    assert.equal(res.headers.get('Set-Cookie'),null);
+  }
+});
+
+test('缺少密钥时禁止登录，动态码必须是六位数字字符串',async t=>{
+  freeze(t);
   const f=fixture();
+  delete f.env.TOTP_SECRET;
+  assert.equal((await login(f)).status,503);
+  for(const invalid of [81804,null,'','81804','0818040','０８１８０４','abcdef']) {
+    const res=await login(fixture(),invalid);
+    assert.equal(res.status,400);
+    assert.equal(res.headers.get('Set-Cookie'),null);
+  }
+});
+
+test('同一时段的动态码并发提交时只有一个成功，跨设备也不能重复使用',async t=>{
+  freeze(t);
+  const f=fixture();
+  const code=codeAt();
+  const responses=await Promise.all([login(f,code),login(f,code,{'CF-Connecting-IP':'192.0.2.2'})]);
+  assert.deepEqual(responses.map(r=>r.status).sort(),[200,401]);
+  assert.equal(responses.find(r=>r.status===401).headers.get('Set-Cookie'),null);
+  t.mock.timers.tick(30000);
+  assert.equal((await login(f,code)).status,401);
+  await signIn(f);
+});
+
+test('连续输错五次后限制该来源，五分钟后可用新动态码登录',async t=>{
+  freeze(t);
+  const f=fixture();
+  for(let i=0;i<5;i++)assert.equal((await login(f,codeAt(-2))).status,401);
+  const limited=await login(f);
+  assert.equal(limited.status,429);
+  assert.equal(limited.headers.get('Retry-After'),'300');
+  assert.equal((await login(f,codeAt(-2),{'CF-Connecting-IP':'192.0.2.2'})).status,401);
+  t.mock.timers.tick(301000);
+  await signIn(f);
+});
+
+test('不同来源十分钟内累计十二次失败也会暂时限制登录',async t=>{
+  freeze(t);
+  const f=fixture();
+  for(let i=1;i<=12;i++) {
+    const res=await login(f,codeAt(-2),{'CF-Connecting-IP':'192.0.2.'+i});
+    assert.equal(res.status,401);
+  }
+  const res=await login(f,codeAt(),{'CF-Connecting-IP':'192.0.2.13'});
+  assert.equal(res.status,429);
+  assert.equal(res.headers.get('Retry-After'),'600');
+  assert.equal(res.headers.get('Set-Cookie'),null);
+  t.mock.timers.tick(601000);
+  await signIn(f);
+});
+
+test('退出清除登录 Cookie 并撤销服务端会话，其他已登录设备仍可编辑',async t=>{
+  freeze(t);
+  const f=fixture();
+  const identity=await signIn(f);
+  t.mock.timers.tick(30000);
+  const phone=await signIn(f);
+  await checkSession(f,identity,true);
+  const res=await f.adminRequest('/api/logout',post({...writeHeaders,...identity}));
+  assert.equal(res.status,200);
+  assert.deepEqual(await res.json(),{authenticated:false});
+  assert.match(res.headers.get('Set-Cookie'),/^__Host-ipck=;.*Max-Age=0/i);
+  await checkSession(f,identity,false);
+  assert.equal((await f.adminRequest('/api/state',{headers:identity})).status,401);
+  await checkSession(f,phone,true);
+  assert.equal((await f.adminRequest('/api/change',post({...writeHeaders,...phone}))).status,200);
+  assert.equal((await f.adminRequest('/api/logout',post(writeHeaders))).status,200);
+});
+
+test('会话八小时后失效，更换验证器密钥也会注销旧会话',async t=>{
+  freeze(t);
+  const f=fixture();
+  const identity=await signIn(f);
+  t.mock.timers.tick(8*3600000-1000);
+  await checkSession(f,identity,true);
+  t.mock.timers.tick(2000);
+  await checkSession(f,identity,false);
+  const second=await signIn(f);
+  assert.notEqual(second.Cookie,identity.Cookie);
+  f.env.TOTP_SECRET='JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
+  await checkSession(f,second,false);
+});
+
+test('登录、退出和提交都要求本站来源、专用请求头及 JSON 格式',async t=>{
+  freeze(t);
+  const f=fixture();
+  const identity=await signIn(f);
   for(const change of [{Origin:'https://app.example.test'},{Origin:site},{Origin:'null'},
     {Origin:null},{'X-IPCheck-Admin':null},{'X-IPCheck-Admin':'0'},{'Content-Type':'text/plain'},
     {'Content-Type':'application/x-www-form-urlencoded'},{'Content-Type':'application/jsonp'}]){
-    const headers={...writeHeaders,...change};
+    const headers={...writeHeaders,...identity,...change};
     for (const k of Object.keys(headers)) if (headers[k]===null) delete headers[k];
-    const res=await f.adminRequest('/api/change',post(headers));
-    assert.equal(res.status,403,JSON.stringify(change));
+    for (const path of ['/api/login','/api/logout','/api/change']) {
+      const res=await f.adminRequest(path,post(headers,{code:codeAt(1)}));
+      assert.equal(res.status,403,path+' '+JSON.stringify(change));
+    }
   }
-  assert.equal(f.calls.length+f.writes.length,0);
+  await checkSession(f,identity,true);
+  assert.equal(f.writes.length,0);
 });
 
-test('指定管理员可以读取私有状态、草稿图片并从本站提交更改',async()=>{
+test('登录与退出只接受短小的 POST 请求，缺失、过长和损坏的请求不会建立会话',async t=>{
+  freeze(t);
   const f=fixture();
+  for(const path of ['/api/login','/api/logout']) {
+    assert.equal((await f.adminRequest(path)).status,405);
+    assert.equal((await f.adminRequest(path,post(writeHeaders,{code:codeAt(),extra:'x'.repeat(256)}))).status,413);
+    assert.equal((await f.adminRequest(path,{method:'POST',headers:writeHeaders})).status,413);
+  }
+  const malformed=await f.adminRequest('/api/login',{method:'POST',headers:writeHeaders,body:'{"code":'});
+  assert.equal(malformed.status,400);
+  assert.equal(malformed.headers.get('Set-Cookie'),null);
+  await signIn(f);
+});
+
+test('登录后可以读取私有状态、草稿图片并从本站提交更改',async t=>{
+  freeze(t);
+  const f=fixture();
+  const identity=await signIn(f);
   const res=await f.adminRequest('/api/state',{headers:identity});
   assert.equal(res.status,200);
   assert.deepEqual(await res.json(),state);
   assert.match(res.headers.get('Cache-Control'),/no-store/);
   assert.equal((await f.adminRequest('/api'+draftMedia,{headers:identity})).status,200);
-  const saved=await f.adminRequest('/api/change',post(writeHeaders));
+  const saved=await f.adminRequest('/api/change',post({...writeHeaders,...identity}));
   assert.equal(saved.status,200);
   assert.equal(f.writes.length,1);
   assert.deepEqual(f.writes[0],{});
 });
 
-test('手机提交可以省略长度，超限、截断及长度不符的请求无法写入',async()=>{
+test('手机提交可以省略长度，超限、截断及长度不符的请求无法写入',async t=>{
+  freeze(t);
   const f=fixture();
-  const headers={...writeHeaders};
-  delete headers['Content-Length'];
-  assert.equal((await f.adminRequest('/api/change',post(headers))).status,200);
+  const headers={...writeHeaders,...await signIn(f)};
+  const mobile=post(headers);
+  delete mobile.headers['Content-Length'];
+  assert.equal((await f.adminRequest('/api/change',mobile)).status,200);
   for (const size of ['3','1','NaN','800000']) {
     const response=await f.adminRequest('/api/change',post({...headers,'Content-Length':size}));
     assert.equal(response.status,413);
   }
   for (const request of [
-    {...post(headers),body:' '.repeat(715001)},
-    {...post(writeHeaders),body:'{} '},
-    {...post(headers),body:''}
+    {...mobile,body:' '.repeat(715001)},
+    {...post(headers),body:'{} '},
+    {...mobile,body:''}
   ]) {
     const response=await f.adminRequest('/api/change',request);
     assert.equal(response.status,413);

@@ -4,7 +4,9 @@
 
 ## 管理员操作
 
-启用在线服务后，打开主站的 `/admin/`，点击「使用邮箱验证码登录」，在 Cloudflare Access 验证管理员邮箱。选择首页主广告或页尾横幅，填写文案和 HTTPS 跳转链接。可选填 6 字以内的按钮文字，图片可用 JPG、PNG 或 WebP 静态图，最大 8 MiB。浏览器在上传前会缩放并转换成 WebP。
+打开主站的 `/admin/`，点击「使用手机验证器登录」。在 IPCheck 管理专用域名输入手机验证器生成的 6 位动态码。动态码每 30 秒更新，同一码使用后再登录需等下一组。每台设备的会话持续 8 小时，可随时点「退出」结束本机会话。请勿将绑定二维码、密钥或动态码发给任何人。
+
+选择首页主广告或页尾横幅，填写文案和 HTTPS 跳转链接。可选填 6 字以内的按钮文字，图片可用 JPG、PNG 或 WebP 静态图，最大 8 MiB。浏览器在上传前会缩放并转换成 WebP。
 
 「保存草稿」只更新管理员可见内容。「上架」和「更新上线」需要再次确认跳转地址。下架后保留已保存的草稿，访客下次加载页面时收起该位置。其他设备抢先修改过同一份配置时，先复制未保存的文字，再点「刷新状态」。
 
@@ -25,7 +27,7 @@
 
 ## 维护人员部署说明
 
-1. 选用仓库外的空目录，安装 `wrangler@4.177.0`、`jose@6.3.1` 和 `@jsquash/webp@1.5.0`。运行 `node tools/stage-workers.mjs <目录>`，并在该目录中分别执行 `wrangler deploy --dry-run -c console.jsonc` 和 `wrangler deploy --dry-run -c feed.jsonc`。只使用专用目录，不要混入其他静态文件。手机浏览器无法直接导出 WebP 时，后台按需加载同源的本地编码器，原始素材不发给第三方。
-2. 在授权的免费账号内确认服务名没有冲突，先部署 console，再部署 feed。只有 console Worker 托管编辑器和存储。未配置身份验证时 console 默认禁止访问。不要把管理服务的 Access 策略套用到公开 feed。
-3. 仅给 console 的生产域名启用 Cloudflare Access，限定允许的管理员邮箱，使用 One-time PIN。将 Access 团队的 HTTPS 根地址（无末尾斜杠）、应用 AUD 和获准邮箱分别设置为管理服务的 `ACCESS_ISSUER`、`ACCESS_AUD`、`ADMIN_EMAIL`。禁止把上述值或会话写入仓库。
-4. 检查匿名访问管理接口被拒绝、公开服务的 `/v1/placements` 仅返回已上架内容、管理员能通过验证码登录。把 `admin/start.js` 中的 `consoleOrigin` 指向管理服务 HTTPS 根地址，把 `src/placements.json` 的 `feed` 设为公开服务 HTTPS 根地址。重新构建、测试并发布主站。完成后撤销本次临时 Wrangler 登录。
+1. 选用仓库外的空目录，安装 `wrangler@4.177.0` 和 `@jsquash/webp@1.5.0`。运行 `node tools/stage-workers.mjs <目录>`，并在该目录中分别执行 `wrangler deploy --dry-run -c console.jsonc` 和 `wrangler deploy --dry-run -c feed.jsonc`。只使用专用目录，不要混入其他静态文件。手机浏览器无法直接导出 WebP 时，后台按需加载同源的本地编码器，原始素材不发给第三方。
+2. 在授权的免费账号内确认服务名没有冲突，先部署 console，再部署 feed。只有 console Worker 托管编辑器和存储。未配置密钥时可打开登录页，无法读取草稿或修改内容。公开 feed 只提供已上架广告。
+3. 在可信设备上用安全的随机数生成器创建独立的 20 字节密钥。用无填充大写 Base32 编码，通过标准输入写入 console 的 Worker Secret `TOTP_SECRET`。仅在本机生成配对二维码，使用 TOTP、SHA-1、6 位、30 秒。禁止将密钥、二维码、动态码和登录会话写入仓库或命令参数。绑定完成后销毁临时副本。手机遗失时，用有权管理此 Worker 的 Cloudflare 账号更新密钥并重新绑定，旧设备和旧会话会失效。
+4. 检查匿名访问管理接口被拒绝、公开服务的 `/v1/placements` 仅返回已上架内容、管理员能通过手机动态码登录。把 `admin/start.js` 中的 `consoleOrigin` 指向管理服务 HTTPS 根地址，把 `src/placements.json` 的 `feed` 设为公开服务 HTTPS 根地址。重新构建、测试并发布主站。完成后撤销本次临时 Wrangler 登录。

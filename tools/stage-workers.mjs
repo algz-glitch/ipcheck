@@ -12,7 +12,7 @@ const copy=(name,target=name)=>{
   mkdirSync(dirname(dst),{recursive:true});
   copyFileSync(resolve(repo,name),dst);
 };
-for(const f of ['worker/console.mjs','worker/public.mjs','worker/store.mjs','tools/render-placement.mjs','tools/placement-art.mjs','admin/image.mjs'])copy(f);
+for(const f of ['worker/console.mjs','worker/auth.mjs','worker/public.mjs','worker/store.mjs','tools/render-placement.mjs','tools/placement-art.mjs','admin/image.mjs'])copy(f);
 for(const f of ['admin/index.html','admin/admin.css','admin/admin.mjs','admin/image.mjs','admin/start.js','tools/render-placement.mjs','tools/placement-art.mjs','src/placements.css','blue/ipcheck.svg','blue/ipcheck-mark.svg'])copy(f,'static/'+f);
 // Serve only the portable encoder, behind the same login. No CDN or third-party uploads.
 const webp=resolve(dir,'node_modules/@jsquash/webp');

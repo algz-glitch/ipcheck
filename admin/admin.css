@@ -139,9 +139,20 @@ body:has(.gate:not([hidden])) {
 .key svg {width:25px;height:25px}
 .login h2 {font-size:25px}
 #loginNote {font-size:14px;line-height:1.7;color:var(--hint);margin-top:9px}
-#loginForm {margin-top:25px}
-#loginForm input {min-height:47px;font-size:16px}
-#login {width:100%;margin-top:22px;min-height:46px;font-size:15px}
+#loginForm {margin-top:22px}
+#loginForm label {display:block;font-size:13px;color:#263953;font-weight:600}
+#otp {
+  --tracking:clamp(.34em,2vw,.56em);
+  min-height:56px;padding:9px 0 9px var(--tracking);margin-top:8px;border-radius:13px;
+  text-align:center;font:600 26px/1.4 ui-monospace,"SFMono-Regular",Consolas,monospace;
+  font-variant-numeric:tabular-nums;letter-spacing:var(--tracking);caret-color:var(--accent);
+}
+#otp::placeholder {color:#c4d4e7}
+#otp:focus::placeholder {color:transparent}
+#login,#verify {width:100%;margin-top:20px;min-height:47px;font-size:15px}
+.duration {display:flex;align-items:center;justify-content:center;gap:5px;color:var(--hint);font-size:12px;margin-top:14px}
+.duration svg {width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6}
+#retry {margin-top:10px}
 #loginProblem:not(:empty),#editorProblem:not(:empty),.login noscript {
   display:block;color:var(--error);background:#fff4f5;border-radius:10px;overflow-wrap:anywhere;
   font-size:13px;line-height:1.65;padding:10px 12px;margin-top:16px;
@@ -191,8 +202,8 @@ body:has(.gate:not([hidden])) {
 .section-title {min-height:36px;margin-bottom:16px}
 .subtle {font-size:12px;font-weight:500;color:var(--hint);text-align:right}
 #fields {padding:0;border:none;min-inline-size:0}
-#fields label,#authFields label,.image-head {display:block;font-weight:560;font-size:13px;color:#263953}
-#fields>label,#authFields label+label,.pair {margin-top:15px}
+#fields label,.image-head {display:block;font-weight:560;font-size:13px;color:#263953}
+#fields>label,.pair {margin-top:15px}
 .pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
 #fields .image-head {display:flex;min-height:23px;margin-bottom:7px}
 #removeImage {min-height:23px}

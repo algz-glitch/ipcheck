@@ -39,11 +39,21 @@
  <div class="card login">
   <div class="key"><svg><use href="#lock"/></svg></div>
   <h2>管理员登录</h2>
-  <p id="loginNote">正在检查登录状态…</p>
-  <div id="loginForm" hidden>
-   <button class="btn primary" type="button" id="login">使用邮箱验证码登录</button>
-  </div>
+  <p id="loginNote" role="status">正在检查登录状态…</p>
+  <button class="btn primary" type="button" id="login" hidden>使用手机验证器登录 <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+  <template id="codeEntry">
+   <form id="loginForm" method="post" novalidate hidden>
+    <label>动态验证码
+     <input id="otp" type="text" inputmode="numeric" autocomplete="one-time-code" enterkeyhint="go"
+      pattern="[0-9]{6}" maxlength="6" required placeholder="••••••" spellcheck="false"
+      autocapitalize="off" aria-describedby="loginNote loginProblem" dir="ltr">
+    </label>
+    <button class="btn primary" type="submit" id="verify">登录后台</button>
+    <p class="duration"><svg aria-hidden="true"><use href="#lock"/></svg>登录有效期 8 小时，使用后请退出</p>
+   </form>
+  </template>
   <p id="loginProblem" role="alert"></p>
+  <button type="button" id="retry" class="text" hidden>重试</button>
   <noscript>请开启 JavaScript 后登录。</noscript>
  </div>
 </section>
